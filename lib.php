@@ -1,0 +1,308 @@
+<?php
+/* ikiellioran · sunucu kütüphanesi (veritabanı, veri çekme, takım adı eşleme, gol modeli). Doğrudan açılmaz. */
+if (!defined('IKO')) { http_response_code(403); exit; }
+if (!is_file(__DIR__ . '/config.php')) { http_response_code(500); exit('config.php yok: config.sample.php dosyasının adını config.php yapıp doldur.'); }
+require __DIR__ . '/config.php';
+date_default_timezone_set('Europe/Istanbul');
+mb_internal_encoding('UTF-8');
+
+/* ---------- Kapsam ---------- */
+// Ülke ligleri: anahtar => [ESPN kodu, Türkçe ad, 2. lig ESPN kodu, kısaltma]
+const DOM = [
+  'tur' => ['tur.1', 'Türkiye Süper Lig', 'tur.2', 'SL'],
+  'eng' => ['eng.1', 'İngiltere Premier Lig', 'eng.2', 'PL'],
+  'esp' => ['esp.1', 'İspanya LaLiga', 'esp.2', 'LaLiga'],
+  'ita' => ['ita.1', 'İtalya Serie A', 'ita.2', 'Serie A'],
+  'ger' => ['ger.1', 'Almanya Bundesliga', 'ger.2', 'BL'],
+  'fra' => ['fra.1', 'Fransa Ligue 1', 'fra.2', 'L1'],
+  'por' => ['por.1', 'Portekiz Liga', 'por.2', 'Liga'],
+  'den' => ['den.1', 'Danimarka Superliga', 'den.2', 'DSL'],
+];
+// Avrupa kupaları
+const EUR = [
+  'ucl'  => ['uefa.champions', 'UEFA Şampiyonlar Ligi', 'ŞL'],
+  'uel'  => ['uefa.europa', 'UEFA Avrupa Ligi', 'AL'],
+  'uecl' => ['uefa.europa.conf', 'UEFA Konferans Ligi', 'KL'],
+];
+// Büyük ulusal kupalar: anahtar => [ESPN kodu (Türkiye Kupası için TheSportsDB), Türkçe ad, ülke]
+const CUP = [
+  'tk'  => ['tsdb:4960', 'Türkiye Kupası', 'tur'],
+  'fa'  => ['eng.fa', 'İngiltere FA Cup', 'eng'],
+  'efl' => ['eng.league_cup', 'İngiltere Lig Kupası', 'eng'],
+  'cdr' => ['esp.copa_del_rey', 'İspanya Kral Kupası', 'esp'],
+  'cit' => ['ita.coppa_italia', 'İtalya Kupası', 'ita'],
+  'dfb' => ['ger.dfb_pokal', 'Almanya Kupası', 'ger'],
+  'cdf' => ['fra.coupe_de_france', 'Fransa Kupası', 'fra'],
+  'tpt' => ['por.taca.portugal', 'Portekiz Kupası', 'por'],
+];
+// Avrupa kupası modeli için ülke katsayısı (bilinmeyen ülke 0,90)
+const SC = ['eng' => 1.25, 'ita' => 1.2, 'esp' => 1.2, 'ger' => 1.2, 'fra' => 1.15, 'por' => 1.05, 'tur' => 1.0, 'den' => 0.95];
+
+function all_sources() {
+  $o = [];
+  foreach (DOM as $k => $d) { $o[$k] = $d[0]; $o[$k . '2'] = $d[2]; }
+  foreach (EUR as $k => $d) $o[$k] = $d[0];
+  foreach (CUP as $k => $d) $o[$k] = $d[0];
+  return $o; // sıra önemli: önce ülke ligleri (takım adları bunlardan eşlenir)
+}
+function comp_name($lg) {
+  if (isset(DOM[$lg])) return DOM[$lg][1];
+  if (isset(EUR[$lg])) return EUR[$lg][1];
+  if (isset(CUP[$lg])) return CUP[$lg][1];
+  return '';
+}
+function comp_abbr($lg) {
+  if (isset(DOM[$lg])) return DOM[$lg][3];
+  if (substr($lg, -1) === '2' && isset(DOM[substr($lg, 0, -1)])) return '2. lig';
+  if (isset(EUR[$lg])) return EUR[$lg][2];
+  return 'Kupa';
+}
+
+/* ---------- Veritabanı ---------- */
+function db() {
+  static $p = null;
+  if (!$p) {
+    $p = new PDO('mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=utf8mb4', DB_USER, DB_PASS, [
+      PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+    ]);
+    $p->exec("SET time_zone='+00:00'");
+  }
+  return $p;
+}
+function meta($k, $v = null) {
+  if ($v === null) {
+    $s = db()->prepare('SELECT v FROM meta WHERE k=?'); $s->execute([$k]);
+    $r = $s->fetchColumn(); return $r === false ? null : $r;
+  }
+  db()->prepare('INSERT INTO meta(k,v) VALUES(?,?) ON DUPLICATE KEY UPDATE v=VALUES(v)')->execute([$k, (string)$v]);
+  return $v;
+}
+function lock_get($name, $sec = 600) {
+  $now = time(); $until = (int)meta('lock_' . $name);
+  if ($until > $now) return false;
+  meta('lock_' . $name, $now + $sec);
+  return true;
+}
+function lock_free($name) { meta('lock_' . $name, 0); }
+function logm($msg) {
+  $l = meta('log') ?: '';
+  $l = date('d.m H:i') . ' ' . $msg . "\n" . $l;
+  meta('log', mb_substr($l, 0, 6000));
+}
+
+/* ---------- HTTP ---------- */
+function http_get($url, $timeout = 25) {
+  if (defined('IKO_MOCK')) return call_user_func(IKO_MOCK, $url); // yalnızca test için
+  $ch = curl_init($url);
+  curl_setopt_array($ch, [
+    CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_TIMEOUT => $timeout,
+    CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_ENCODING => '',
+    CURLOPT_USERAGENT => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36',
+    CURLOPT_HTTPHEADER => ['Accept: application/json, text/plain, */*', 'Accept-Language: tr-TR,tr;q=0.9,en;q=0.8'],
+  ]);
+  $b = curl_exec($ch); $c = curl_getinfo($ch, CURLINFO_HTTP_CODE); curl_close($ch);
+  return ($b !== false && $c >= 200 && $c < 300) ? $b : null;
+}
+function http_json($url, $timeout = 25) {
+  $b = http_get($url, $timeout);
+  if ($b === null) return null;
+  $j = json_decode($b, true);
+  return is_array($j) ? $j : null;
+}
+
+/* ---------- Takım adları ---------- */
+function norm($s) {
+  $s = mb_strtolower($s);
+  $s = strtr($s, ['ı'=>'i','i̇'=>'i','ş'=>'s','ğ'=>'g','ü'=>'u','ö'=>'o','ç'=>'c','á'=>'a','à'=>'a','â'=>'a','ä'=>'a','ã'=>'a','å'=>'a','é'=>'e','è'=>'e','ê'=>'e','ë'=>'e','í'=>'i','ì'=>'i','î'=>'i','ï'=>'i','ó'=>'o','ò'=>'o','ô'=>'o','õ'=>'o','ø'=>'o','ú'=>'u','ù'=>'u','û'=>'u','ñ'=>'n','ß'=>'ss','æ'=>'ae','ć'=>'c','č'=>'c','š'=>'s','ž'=>'z','đ'=>'d','ł'=>'l','ń'=>'n','ś'=>'s','ź'=>'z','ż'=>'z','ř'=>'r','ý'=>'y','ě'=>'e','ů'=>'u','ő'=>'o','ű'=>'u','ț'=>'t','ș'=>'s','ă'=>'a','ţ'=>'t','ş'=>'s']);
+  $s = preg_replace('/[^a-z0-9]+/', ' ', $s);
+  return trim(preg_replace('/\s+/', ' ', $s));
+}
+function toks($s) {
+  static $stop = ['fc'=>1,'cf'=>1,'ac'=>1,'as'=>1,'sc'=>1,'afc'=>1,'ss'=>1,'us'=>1,'club'=>1,'calcio'=>1,'sk'=>1,'fk'=>1,'cd'=>1,'ud'=>1,'rc'=>1,'sv'=>1,'vfb'=>1,'vfl'=>1,'tsg'=>1,'bv'=>1,'fsv'=>1,'de'=>1,'sd'=>1,'ca'=>1,'sad'=>1,'jk'=>1,'kulubu'=>1,'a'=>1,'s'=>1,'k'=>1,'1'=>1,'1907'=>1,'1903'=>1,'1904'=>1,'1905'=>1,'1909'=>1,'1910'=>1,'1899'=>1,'1898'=>1,'04'=>1,'05'=>1,'09'=>1,'cp'=>1,'ogc'=>1,'rcd'=>1,'hsc'=>1,'osc'=>1,'aj'=>1,'and'=>1,'the'=>1];
+  $t = [];
+  foreach (explode(' ', norm($s)) as $w) if ($w !== '' && !isset($stop[$w])) $t[] = $w;
+  return $t ?: explode(' ', norm($s));
+}
+function tokeq($a, $b, $min = 4) {
+  if ($a === $b) return true;
+  $l = min(strlen($a), strlen($b));
+  return $l >= $min && (strpos($a, $b) === 0 || strpos($b, $a) === 0);
+}
+// a'nın kaç tokeni b'de karşılık buluyor (0..1)
+function cover($a, $b, $min = 4) {
+  if (!$a) return 0;
+  $n = 0;
+  foreach ($a as $x) foreach ($b as $y) if (tokeq($x, $y, $min)) { $n++; break; }
+  return $n / count($a);
+}
+const NAME_FIX = [
+  'Bayern Munich' => 'Bayern Münih', 'Paris Saint-Germain' => 'PSG', 'Paris Saint Germain' => 'PSG', 'Internazionale' => 'Inter',
+  'AC Milan' => 'Milan', 'Sporting CP' => 'Sporting', 'Sporting Lisbon' => 'Sporting', 'Red Star Belgrade' => 'Kızılyıldız',
+  'Crvena Zvezda' => 'Kızılyıldız', 'FK Crvena Zvezda' => 'Kızılyıldız', 'Borussia Monchengladbach' => 'Mönchengladbach',
+  "Borussia M'gladbach" => 'Mönchengladbach', 'FC Cologne' => 'Köln', '1. FC Cologne' => 'Köln', '1. FC Köln' => 'Köln',
+  'Istanbul Basaksehir' => 'Başakşehir', 'İstanbul Başakşehir' => 'Başakşehir', 'Atletico Madrid' => 'Atlético Madrid',
+  'Athletic Club' => 'Athletic Bilbao', 'Celta Vigo' => 'Celta Vigo', 'Nottingham Forest' => 'Nottingham Forest',
+  'Wolverhampton Wanderers' => 'Wolverhampton', 'Brighton & Hove Albion' => 'Brighton', 'West Ham United' => 'West Ham',
+  'Tottenham Hotspur' => 'Tottenham', 'AFC Bournemouth' => 'Bournemouth', 'Ipswich Town' => 'Ipswich',
+  'Bayer Leverkusen' => 'Leverkusen', 'Bayer 04 Leverkusen' => 'Leverkusen', 'Eintracht Frankfurt' => 'Eintracht Frankfurt',
+  'FC Porto' => 'Porto', 'SL Benfica' => 'Benfica', 'Benfica' => 'Benfica', 'Sporting Braga' => 'Braga', 'SC Braga' => 'Braga',
+  'Vitoria Guimaraes' => 'Vitória Guimarães', 'Dinamo Zagreb' => 'Dinamo Zagreb', 'Olympique Lyonnais' => 'Lyon',
+  'Olympique Marseille' => 'Marsilya', 'Marseille' => 'Marsilya', 'AS Monaco' => 'Monaco', 'Lille OSC' => 'Lille',
+  'FC Copenhagen' => 'Kopenhag', 'F.C. Copenhagen' => 'Kopenhag', 'FC Midtjylland' => 'Midtjylland', 'Brøndby IF' => 'Brøndby',
+];
+function name_lists() {
+  static $L = null;
+  if ($L === null) { $L = json_decode(@file_get_contents(__DIR__ . '/names.json'), true) ?: ['lg' => [], 'all' => []]; }
+  return $L;
+}
+// ESPN/TheSportsDB takımını sitedeki ada eşler; eşleme teams tablosunda saklanır.
+function team_name($src, $id, $raw, $lg) {
+  static $cache = [];
+  $key = $src . ':' . $id;
+  if (isset($cache[$key])) return $cache[$key];
+  $s = db()->prepare('SELECT name FROM teams WHERE tid=?'); $s->execute([$key]);
+  $n = $s->fetchColumn();
+  if ($n !== false) return $cache[$key] = $n;
+  $used = array_flip(db()->query('SELECT name FROM teams')->fetchAll(PDO::FETCH_COLUMN));
+  $pick = null;
+  if ($src === 't') {
+    /* TheSportsDB takımları: ESPN'den gelen Türk takımlarının adlarıyla eşle (aynı takım, aynı ad) */
+    $c = db()->query("SELECT DISTINCT name FROM teams WHERE lg IN ('tur','tur2')")->fetchAll(PDO::FETCH_COLUMN);
+    $c = array_values(array_unique(array_merge($c, name_lists()['lg']['tur'] ?? [])));
+    $tr = toks($raw); $best = null; $bs = 0;
+    foreach ($c as $n) {
+      $tc = toks($n);
+      if (norm($n) === norm($raw)) { $best = $n; break; }
+      $short = count($tc) <= count($tr) ? $tc : $tr; $long = $short === $tc ? $tr : $tc;
+      if (cover($short, $long) < 1) continue;
+      $sc = cover($tc, $tr) + cover($tr, $tc);
+      if ($sc > $bs) { $bs = $sc; $best = $n; } elseif ($sc == $bs) $best = null;
+    }
+    $pick = $best ?: $raw;
+    db()->prepare('INSERT IGNORE INTO teams(tid,name,raw,lg) VALUES(?,?,?,?)')->execute([$key, $pick, $raw, 'tk']);
+    return $cache[$key] = $pick;
+  }
+  if (isset(NAME_FIX[$raw]) && !isset($used[NAME_FIX[$raw]])) $pick = NAME_FIX[$raw];
+  if (!$pick) {
+    $L = name_lists(); $tr = toks($raw); $nr = norm($raw);
+    $base = substr($lg, 0, 3);
+    $hint = $L['lg'][$base] ?? [];
+    $best = null; $bs = 0;
+    foreach ($L['all'] as $c) if (norm($c) === $nr && !isset($used[$c])) { $best = $c; $bs = 9; break; }
+    if (!$best && isset(DOM[$lg])) {
+      foreach ($hint as $c) {
+        if (isset($used[$c])) continue;
+        $tc = toks($c);
+        $sc = min(cover($tc, $tr), 1) + min(cover($tr, $tc), 1) * 0.5;
+        $short = count($tc) <= count($tr) ? $tc : $tr; $long = $short === $tc ? $tr : $tc;
+        if (cover($short, $long) < 1) continue;
+        if ($sc > $bs) { $bs = $sc; $best = $c; } elseif ($sc == $bs) { $best = null; }
+      }
+    }
+    if (!$best) {
+      foreach ($L['all'] as $c) {
+        if (isset($used[$c])) continue;
+        $tc = toks($c);
+        if (cover($tc, $tr) == 1 && cover($tr, $tc) == 1) { $best = $c; break; }
+      }
+    }
+    $pick = $best ?: $raw;
+    if (isset($used[$pick])) $pick = $raw . (isset($used[$raw]) ? ' (' . $id . ')' : '');
+  }
+  db()->prepare('INSERT IGNORE INTO teams(tid,name,raw,lg) VALUES(?,?,?,?)')->execute([$key, $pick, $raw, $lg]);
+  return $cache[$key] = $pick;
+}
+
+/* ---------- ESPN ---------- */
+function espn_url($slug, $from, $to) {
+  return 'https://site.api.espn.com/apis/site/v2/sports/soccer/' . $slug . '/scoreboard?dates=' . $from . ($to && $to !== $from ? '-' . $to : '') . '&limit=1000';
+}
+const ROUND_TR = ['Round of 64' => 'son 64 turu', 'Round of 32' => 'son 32 turu', 'Round of 16' => 'son 16 turu', 'Quarterfinals' => 'çeyrek final', 'Quarterfinal' => 'çeyrek final', 'Semifinals' => 'yarı final', 'Semifinal' => 'yarı final', 'Final' => 'final', '1st Leg' => '1. maç', '2nd Leg' => '2. maç', 'Leg 1' => '1. maç', 'Leg 2' => '2. maç', 'League Phase' => 'lig aşaması', 'Knockout Round Playoffs' => 'play-off', 'Playoff' => 'play-off', 'Round' => 'tur'];
+function espn_store($lg, $events) {
+  $n = 0;
+  $q = db()->prepare('INSERT INTO games(id,lg,ts,home,away,hid,aid,hs,as_,st,x,upd) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
+    ON DUPLICATE KEY UPDATE lg=VALUES(lg),ts=VALUES(ts),home=VALUES(home),away=VALUES(away),hs=VALUES(hs),as_=VALUES(as_),st=VALUES(st),x=VALUES(x),upd=VALUES(upd)');
+  foreach ($events as $ev) {
+    $c = $ev['competitions'][0] ?? null; if (!$c || empty($c['competitors'])) continue;
+    $H = $A = null;
+    foreach ($c['competitors'] as $t) { if (($t['homeAway'] ?? '') === 'home') $H = $t; else $A = $t; }
+    if (!$H || !$A) continue;
+    $S = $ev['status'] ?? ($c['status'] ?? []); $ty = $S['type'] ?? [];
+    $st = $ty['state'] ?? 'pre'; $nm = $ty['name'] ?? '';
+    if (preg_match('/POSTPONED|CANCEL|SUSPENDED|ABANDON|DELAYED/', $nm)) $st = 'pp';
+    $hn = team_name('e', $H['team']['id'], $H['team']['displayName'] ?? ($H['team']['name'] ?? '?'), $lg);
+    $an = team_name('e', $A['team']['id'], $A['team']['displayName'] ?? ($A['team']['name'] ?? '?'), $lg);
+    $x = ['min' => $S['displayClock'] ?? '', 'per' => $S['period'] ?? 0, 'det' => $ty['shortDetail'] ?? ''];
+    $note = '';
+    foreach (($c['notes'] ?? []) as $nn) if (!empty($nn['headline'])) { $note = $nn['headline']; break; }
+    if ($note) $x['note'] = strtr($note, ROUND_TR);
+    if ($st === 'in' || $st === 'post') {
+      $lh = $H['linescores'][0]['value'] ?? null; $la = $A['linescores'][0]['value'] ?? null;
+      if ($lh !== null && $la !== null && ($st === 'post' || ($S['period'] ?? 1) >= 2)) $x['ht'] = [(int)$lh, (int)$la];
+      $stat = function ($T, $n) { foreach (($T['statistics'] ?? []) as $z) if (($z['name'] ?? '') === $n) return (int)$z['displayValue']; return null; };
+      $ch = $stat($H, 'wonCorners'); $ca = $stat($A, 'wonCorners'); if ($ch !== null && $ca !== null) $x['c'] = [$ch, $ca];
+      $yh = $stat($H, 'yellowCards'); $ya = $stat($A, 'yellowCards'); if ($yh !== null && $ya !== null) $x['y'] = [$yh, $ya];
+      $th = $stat($H, 'totalShots'); $ta = $stat($A, 'totalShots'); if ($th !== null && $ta !== null) $x['sh'] = [$th, $ta];
+      $oh = $stat($H, 'shotsOnTarget'); $oa = $stat($A, 'shotsOnTarget'); if ($oh !== null && $oa !== null) $x['sot'] = [$oh, $oa];
+      $side = [$H['team']['id'] => 'h', $A['team']['id'] => 'a']; $evs = [];
+      foreach (($c['details'] ?? []) as $d) {
+        $k = !empty($d['redCard']) ? 'r' : (!empty($d['yellowCard']) ? 'y' : (!empty($d['ownGoal']) ? 'o' : ((!empty($d['penaltyKick']) && !empty($d['scoringPlay'])) ? 'p' : (!empty($d['scoringPlay']) ? 'g' : null))));
+        if (!$k) continue;
+        $p = $d['athletesInvolved'][0]['displayName'] ?? '';
+        $pp = explode(' ', $p);
+        $evs[] = ['k' => $k, 't' => $side[$d['team']['id'] ?? ''] ?? 'h', 'm' => $d['clock']['displayValue'] ?? '', 'p' => end($pp) ?: ''];
+      }
+      if ($evs) $x['ev'] = $evs;
+    }
+    $hs = ($st === 'in' || $st === 'post') ? (int)($H['score'] ?? 0) : null;
+    $as = ($st === 'in' || $st === 'post') ? (int)($A['score'] ?? 0) : null;
+    $q->execute(['e' . $ev['id'], $lg, strtotime($ev['date']), $hn, $an, 'e' . $H['team']['id'], 'e' . $A['team']['id'], $hs, $as, $st, json_encode($x, JSON_UNESCAPED_UNICODE), time()]);
+    $n++;
+  }
+  return $n;
+}
+function espn_pull($lg, $slug, $from, $to) {
+  $j = http_json(espn_url($slug, $from, $to));
+  if (!$j || !isset($j['events'])) return -1;
+  return espn_store($lg, $j['events']);
+}
+
+/* ---------- TheSportsDB (Türkiye Kupası) ---------- */
+function tsdb_pull($lg, $leagueId) {
+  $n = 0; $ok = false;
+  $q = db()->prepare('INSERT INTO games(id,lg,ts,home,away,hid,aid,hs,as_,st,x,upd) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
+    ON DUPLICATE KEY UPDATE ts=VALUES(ts),home=VALUES(home),away=VALUES(away),hs=IF(VALUES(hs) IS NULL,hs,VALUES(hs)),as_=IF(VALUES(as_) IS NULL,as_,VALUES(as_)),st=IF(st=\'post\' AND VALUES(st)<>\'post\',st,VALUES(st)),x=VALUES(x),upd=VALUES(upd)');
+  foreach (['eventspastleague', 'eventsnextleague'] as $ep) {
+    $j = http_json('https://www.thesportsdb.com/api/v1/json/3/' . $ep . '.php?id=' . $leagueId);
+    if (!$j) continue; $ok = true;
+    foreach (($j['events'] ?? $j['results'] ?? []) ?: [] as $e) {
+      $ts = !empty($e['strTimestamp']) ? strtotime($e['strTimestamp'] . (preg_match('/[Z+]/', $e['strTimestamp']) ? '' : 'Z')) : strtotime(($e['dateEvent'] ?? '') . 'T' . ($e['strTime'] ?? '00:00:00') . 'Z');
+      if (!$ts) continue;
+      $fin = ($e['intHomeScore'] ?? '') !== '' && $e['intHomeScore'] !== null && preg_match('/FT|Finished|AET|AP|PEN/i', $e['strStatus'] ?? 'FT');
+      $st = $fin ? 'post' : (preg_match('/Postp|Cancel/i', $e['strStatus'] ?? '') ? 'pp' : 'pre');
+      $hn = team_name('t', $e['idHomeTeam'] ?? $e['strHomeTeam'], $e['strHomeTeam'], 'tur');
+      $an = team_name('t', $e['idAwayTeam'] ?? $e['strAwayTeam'], $e['strAwayTeam'], 'tur');
+      $x = ['note' => !empty($e['intRound']) ? $e['intRound'] . '. tur' : ''];
+      $q->execute(['t' . $e['idEvent'], $lg, $ts, $hn, $an, 't' . ($e['idHomeTeam'] ?? ''), 't' . ($e['idAwayTeam'] ?? ''), $fin ? (int)$e['intHomeScore'] : null, $fin ? (int)$e['intAwayScore'] : null, $st, json_encode($x, JSON_UNESCAPED_UNICODE), time()]);
+      $n++;
+    }
+  }
+  return $ok ? $n : -1;
+}
+function pull($lg, $src, $from, $to) {
+  if (strpos($src, 'tsdb:') === 0) return tsdb_pull($lg, substr($src, 5));
+  return espn_pull($lg, $src, $from, $to);
+}
+
+/* ---------- Tarih yardımcıları ---------- */
+function today() { return date('Y-m-d'); }
+function addday($d, $n) { return date('Y-m-d', strtotime($d . ' 12:00 ' . ($n >= 0 ? '+' : '') . $n . ' day')); }
+function season_start($ts = null) {
+  $ts = $ts ?: time(); $y = (int)date('Y', $ts); if ((int)date('n', $ts) < 7) $y--;
+  return strtotime($y . '-07-01 00:00:00');
+}
+const AYLAR = ['', 'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+const GUNLER = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+function gunay($ts) { return (int)date('j', $ts) . ' ' . AYLAR[(int)date('n', $ts)]; }
+function r05($x) { return round(max(0.25, min(3.8, $x)) * 20) / 20; }
+function f2($x) { return number_format($x, 2, ',', ''); }

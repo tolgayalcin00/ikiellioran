@@ -1,0 +1,33 @@
+Options -Indexes
+DirectoryIndex index.html
+
+# Ayar ve kütüphane dosyalarına dışarıdan erişimi kapat
+<FilesMatch "^(config|config\.sample|lib|jobs)\.php$|\.json$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+<Files "manifest.webmanifest">
+  <IfModule mod_authz_core.c>
+    Require all granted
+  </IfModule>
+</Files>
+
+# Sabit dosyalar önbelleğe alınabilir, veri dosyası alınmaz
+<IfModule mod_headers.c>
+  <FilesMatch "\.(js|css|svg|png)$">
+    Header set Cache-Control "public, max-age=3600"
+  </FilesMatch>
+  <FilesMatch "^data\.php$">
+    Header set Cache-Control "no-cache, no-store, max-age=0"
+  </FilesMatch>
+</IfModule>
+
+# Sıkıştırma
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript text/javascript application/json image/svg+xml
+</IfModule>

@@ -1,0 +1,71 @@
+ikiellioran · kendi sunucuna kurulum
+=====================================
+
+GEREKENLER
+- PHP 7.4 veya üstü, cURL eklentisi açık (çoğu hostingde varsayılan olarak açık)
+- MySQL ya da MariaDB veritabanı
+
+1) VERİTABANI
+   Hosting panelinde (cPanel, Plesk vb.) "MySQL Veritabanları" bölümünden:
+   - yeni bir veritabanı oluştur,
+   - bir kullanıcı oluştur, ona bir şifre ver,
+   - kullanıcıyı veritabanına "tüm yetkilerle" ekle.
+   Veritabanı adını, kullanıcı adını ve şifreyi bir yere not et.
+
+2) AYAR DOSYASI
+   config.sample.php dosyasının adını config.php yap ve içini doldur:
+   - DB_NAME, DB_USER, DB_PASS: 1. adımda not ettiklerin. DB_HOST çoğu zaman "localhost" kalır.
+   - CRON_KEY: harf ve rakamlardan oluşan uzun, rastgele bir anahtar (örnek: k7Hq29xLmP4vT8wZ).
+     Kurulum ve zamanlanmış görev adresleri bu anahtarla korunur; kimseyle paylaşma.
+
+3) YÜKLEME
+   Zip'teki her şeyi FTP ile sitenin klasörüne yükle (örneğin public_html).
+   .htaccess dosyası da yüklenmeli; FTP programında gizli dosyaları göstermeyi açman gerekebilir.
+   "cache" klasörünün yazılabilir olması gerekir (genelde zaten öyledir; değilse izinlerini 755 yap).
+
+4) KURULUM
+   Tarayıcıda şu adresi aç:
+     https://alanadin.com/install.php?key=CRON_KEY
+   (CRON_KEY yerine config.php'ye yazdığın anahtarı yaz.)
+   Sayfa tabloları kurar ve sezonun maçlarını adım adım indirir. Birkaç dakika sürer.
+   "Kurulum tamam" yazınca bitti. Sonra install.php dosyasını sunucudan silebilirsin.
+
+5) OTOMATİK GÜNCELLEME
+   Cron kurmasan da site kendini günceller: siteye biri girdiğinde zamanı gelmiş iş arka planda çalışır.
+   - Fikstür, sonuçlar, puan tabloları ve gol tahminleri: saatte bir, ayrıca her gece yarısından sonraki ilk ziyarette
+   - iddaa oranları: 30 dakikada bir
+   - Canlı skorlar: maç saatlerinde 2 dakikada bir (sayfa açıkken skorlar tarayıcıda da yenilenir)
+
+   Ziyaretçi az olsa da düzenli güncellenmesi için cron kurmak daha iyidir.
+   Panelde "Cron Jobs / Zamanlanmış Görevler" bölümüne 5 dakikada bir çalışacak bu komutu ekle:
+     wget -q -O /dev/null "https://alanadin.com/cron.php?key=CRON_KEY"
+   (wget çalışmıyorsa: curl -s "https://alanadin.com/cron.php?key=CRON_KEY" > /dev/null)
+
+   Durumu görmek için:  https://alanadin.com/cron.php?key=CRON_KEY&log=1
+   Hemen güncellemek için: https://alanadin.com/cron.php?key=CRON_KEY&force=full
+                           (force=odds yalnızca iddaa oranlarını, force=live yalnızca skorları yeniler)
+
+VERİ KAYNAKLARI
+- Fikstür, sonuçlar ve canlı skorlar: ESPN'in herkese açık skor servisi
+- Türkiye Kupası: TheSportsDB (ücretsiz servis; canlı skor yok, sonuç maçtan sonra gelir)
+- Oranlar: iddaa.com bülteni (sportsbookv2.iddaa.com). Oranlar yalnızca bilgi içindir ve maç başlayınca dondurulur.
+Bu servisler resmi bir anlaşmayla kullanılmıyor; biçimlerini değiştirirlerse ilgili bölüm çalışmayı durdurabilir.
+cron.php?key=...&log=1 sayfasında "alınamayan" diye görünen kaynak varsa haber ver.
+
+KAPSAM
+- Ligler: Süper Lig, Premier Lig, LaLiga, Serie A, Bundesliga, Ligue 1, Portekiz Liga, Danimarka Superliga
+- Avrupa: Şampiyonlar Ligi, Avrupa Ligi, Konferans Ligi
+- Kupalar: Türkiye Kupası, FA Cup, İngiltere Lig Kupası, Kral Kupası, İtalya Kupası, Almanya Kupası, Fransa Kupası, Portekiz Kupası
+Kupalardaki alt lig takımları için, 2. ligler de modelin güç hesabına katılır (sitede maç olarak gösterilmez).
+
+GOL MODELİ (otomatik)
+- Lig maçları: sezonun iç saha/deplasman tablosu (%45) + son 6 lig maçı (%55) + aralarındaki son 4 lig maçı (en fazla %17).
+  xG verisi ve eksik oyuncular otomatik güncellemede yok.
+- Avrupa kupaları: turnuvadaki gol kayıtları ve ülke ligi seviyesi.
+- Ulusal kupalar: takımların lig kayıtları ve lig seviyesi, rotasyon payı.
+Tahminler yalnızca maçtan önceki sonuçlarla yapılır. Maç başladıktan sonra tahmin ve oran değişmez,
+böylece geçmiş günlerin kupon isabeti dürüstçe ölçülür.
+
+PROFİLLER
+Ziyaretçiler kullanıcı adı ve şifreyle hesap açar. Şifreler veritabanında şifrelenmiş (hash) olarak saklanır.
+Favori maçlar ve kuponlar hesaba yazılır; aynı hesapla her cihazdan görülür.
