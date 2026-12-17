@@ -510,7 +510,7 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
   /* Alt bilgi (bülten, maç ve profil sayfalarında) */
   const footHTML = () => `<footer class="ft">
 <div class="ft-top"><a class="ft-brand" href="#" data-ft=""><img src="logo.svg?v=2" alt="" width="34" height="34">ikiellioran</a><p>İstatistiğe dayalı toplam gol tahminleri, Üst sinyalleri, iddaa oranları ve günün kuponu.</p></div>
-<nav class="ft-nav" aria-label="Alt menü"><button type="button" data-ft="">Bülten</button><button type="button" data-ft="kupon">Kupon</button><button type="button" data-ft="trend">Trendler</button><button type="button" data-ft="dogruluk">Doğruluk</button><button type="button" data-ft="profil">Profilim</button><button type="button" data-ft="top">Yukarı ↑</button></nav>
+<nav class="ft-nav" aria-label="Alt menü"><button type="button" data-ft="">Bülten</button><button type="button" data-ft="trend">Trendler</button><button type="button" data-ft="dogruluk">Doğruluk</button><button type="button" data-ft="profil">Profilim</button><button type="button" data-ft="top">Yukarı ↑</button></nav>
 <dl class="ft-info"><div><dt>Son güncelleme</dt><dd>${esc(DAY.data || "")}</dd></div><div><dt>Kaynaklar</dt><dd>ESPN · iddaa.com · statmuse</dd></div><div><dt>Kapsam</dt><dd>8 lig · 3 Avrupa kupası · 8 ulusal kupa</dd></div></dl>
 <div class="ft-warn"><span class="ft-18">18+</span><p>Tahminler garanti değildir; kaybetmeyi göze alamayacağın parayla oynama. Türkiye'de yalnızca lisanslı kanallar yasaldır. Sonuçlar 90 dakikaya göredir; oranlar yalnızca bilgi içindir.</p></div>
 <p class="ft-copy">© ${String(DAY.today || "").slice(0, 4) || new Date().getFullYear()} ikiellioran</p></footer>`;
@@ -961,13 +961,21 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
     const tot = ht ? ht[0] + ht[1] : null;
     return `<div class="iyb"><small>İlk yarı${m.mdl == "3" ? "" : " (maç golünün %44'ü)"}</small><div><span>gol beklentisi <b class="num">${f1(it)}</b></span><span>skor <b class="num">${b[1]}-${b[2]}</b>${ht ? ` · İY ${ht[0]}-${ht[1]}` : ""}</span></div><div>${r("İY 0,5 Üst", p05, tot == null ? null : tot >= 1)}${r("İY 1,5 Üst", p15, tot == null ? null : tot >= 2)}</div></div>`;
   }
+  /* İlk yarı 1,5 Üst satırı (kullanıcı isteği, 18 Aralık): olasılık ilk yarı gol beklentisinden; iddaa oranı okunmuyor */
+  function iyRow(m, st) {
+    const it = m.ih + m.ia,
+      pu = 1 - Math.exp(-it) * (1 + it),
+      ht = st && st.ht,
+      rs = ht ? (ht[0] + ht[1] >= 2 ? "W" : "L") : "";
+    return `<tr class="${rs ? "b" + rs : ""}"><td><span class="opt"><span class="fav bfav" aria-hidden="true" style="visibility:hidden">${STAR}</span>İY 1,5 Üst</span></td><td class="num">${pc(pu)}</td><td class="num">—</td><td>—${rs ? ` <span class="rs r${rs}">${rs == "W" ? "Kazandı" : "Kaybetti"}</span>` : ""}<small style="display:block;color:var(--mut)">${ht ? "İY " + ht[0] + "-" + ht[1] : "ilk yarı gol tahmini"}</small></td></tr>`;
+  }
   function kgRow(m, st) {
     const k = "KG Var",
       pu = kgP(m),
       bt = btFor(k, pu),
       rs = evalBet(k, st),
       o = iddO(m, k);
-    return `<tr class="${rs ? "b" + rs : ""}"><td><span class="opt">${bfavBtn(m.id, k)}${pu >= 0.6 ? "<b>KG Var</b>" : "KG Var"}</span></td><td class="num">${pc(pu)}</td><td class="num">${o ? oddf(o) + `<small class="vl"><span class="vl ${evOf(pu, o) >= 0.05 ? "vp" : evOf(pu, o) >= 0 ? "v0" : "vn"}">${evTxt(evOf(pu, o))}</span></small>` : "—"}</td><td>${pu >= 0.6 ? "<b>sinyal</b>" : "—"}${rs ? ` <span class="rs r${rs}">${BST[rs][0]}</span>` : ""}<small style="display:block;color:var(--mut)">${bt ? `testte %${Math.round(bt[2] * 100)} tuttu (${bt[1]} maç)` : "test verisi az"}</small></td></tr>`;
+    return `<tr class="${rs ? "b" + rs : ""}"><td><span class="opt">${bfavBtn(m.id, k)}${pu >= 0.6 ? "<b>KG Var</b>" : "KG Var"}</span></td><td class="num">${pc(pu)}</td><td class="num">${o ? oddf(o) + `<small class="vl"><span class="vl ${evOf(pu, o) >= 0.05 ? "vp" : evOf(pu, o) >= 0 ? "v0" : "vn"}">${evTxt(evOf(pu, o))}</span></small>` : "—"}</td><td>${pu >= 0.6 ? '<b class="sgn">SİNYAL</b>' : "—"}${rs ? ` <span class="rs r${rs}">${BST[rs][0]}</span>` : ""}<small style="display:block;color:var(--mut)">${bt ? `testte %${Math.round(bt[2] * 100)} tuttu (${bt[1]} maç)` : "test verisi az"}</small></td></tr>`;
   }
   function pickCard(m) {
     const G = goalPred(m),
@@ -989,11 +997,11 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
         const fr = fairOf(m, l),
           ev = evOf(pu, o);
         return `${oddf(o)}<small class="vl">${fr ? "adil %" + Math.round(fr.p * 100) + "<br>" : ""}<span class="vl ${ev >= 0.05 ? "vp" : ev >= 0 ? "v0" : "vn"}">${evTxt(ev)}</span></small>`;
-      })()}</td><td>${sg ? "<b>sinyal</b>" : "—"}${rs ? ` <span class="rs r${rs}">${BST[rs][0]}</span>` : ""}<small style="display:block;color:var(--mut)">${bt ? `testte %${Math.round(bt[2] * 100)} tuttu (${bt[1]} maç)` : "test verisi az"}</small></td></tr>`;
+      })()}</td><td>${sg ? '<b class="sgn">SİNYAL</b>' : "—"}${rs ? ` <span class="rs r${rs}">${BST[rs][0]}</span>` : ""}<small style="display:block;color:var(--mut)">${bt ? `testte %${Math.round(bt[2] * 100)} tuttu (${bt[1]} maç)` : "test verisi az"}</small></td></tr>`;
     };
     return `<section class="pick"><div class="lb"><span>Gol tahmini</span><span class="conf ${S.length ? "c3" : "c1"}">${S.length ? S.map((s) => esc(mkName(s.k))).join(" · ") : "net sinyal yok"}</span></div>
 <div class="pk"><b class="num">${f1(G.lam)}</b><span>beklenen toplam gol${fin != null ? ` · <em>maçta ${fin} gol</em>` : ""}</span></div>
-<table class="stt" style="margin-top:10px"><thead><tr><th>Seçenek</th><th>Olasılık</th><th>${esc(osrc(m))}</th><th>Durum</th></tr></thead><tbody>${LINES.map(row).join("")}${kgRow(m, st)}</tbody></table>${(() => {
+<table class="stt" style="margin-top:10px"><thead><tr><th>Seçenek</th><th>Olasılık</th><th>${esc(osrc(m))}</th><th>Durum</th></tr></thead><tbody>${LINES.map(row).join("")}${iyRow(m, st)}${kgRow(m, st)}</tbody></table>${(() => {
       const fr = fairOf(m, "2.5") || fairOf(m, "3.5");
       return typeof IDD != "undefined" && IDD[m.id] ? `<p class="hint" style="margin-top:6px">Oranın altındaki TL değeri: modelin olasılığına göre 100 TL'lik bahsin uzun vadede ortalama getirisi (+ ise oran modele göre değerli). "Adil %": iddaa'nın Üst ve Alt oranlarından payı çıkarılınca kalan olasılık.${fr ? ` iddaa'nın bu maçtaki Alt/Üst payı %${(fr.mg * 100).toFixed(1).replace(".", ",")}.` : ""} Modelin kendi isabeti için <button class="sgo" data-ft="dogruluk">Model doğruluğu →</button></p>` : "";
     })()}
@@ -2001,9 +2009,10 @@ ${list ? `<div class="ab"><h4>Önemli eksikler</h4><ul>${list.length ? list.map(
           .sort((a, b) => b.ev - a.ev);
       rows.push([
         "Yorum",
-        `${mx < 0.45 ? "Dengeli bir maç" : `${esc(fav)} önde (${pc(mx)})`}; beklenen toplam gol ${f1(lam)}, yani ${lam >= 3 ? "gollü" : lam <= 2.3 ? "az gollü" : "orta tempoda"} bir maç bekleniyor. ${SG.length ? `Öne çıkan: ${SG.map((x) => esc(mkName(x.k)) + " " + pc(x.p)).join(", ")}.` : "Belirgin bir gol sinyali yok."}${vals.length ? ` Modele göre değerli: ${esc(mkName(vals[0].k))} (oran ${oddf(vals[0].o)}, ${evTxt(vals[0].ev)} / 100 TL).` : ""} Bu yorum model olasılıklarından otomatik oluşturuldu.`,
+        `${mx < 0.45 ? "Dengeli bir maç" : `${esc(fav)} önde (${pc(mx)})`}; beklenen toplam gol ${f1(lam)}, yani ${lam >= 3 ? "gollü" : lam <= 2.3 ? "az gollü" : "orta tempoda"} bir maç bekleniyor. ${SG.length ? `Öne çıkan: ${SG.map((x) => esc(mkName(x.k)) + " " + pc(x.p)).join(", ")}.` : "Belirgin bir gol sinyali yok."}${vals.length ? ` Modele göre değerli: ${esc(mkName(vals[0].k))} (oran ${oddf(vals[0].o)}, ${evTxt(vals[0].ev)} / 100 TL).` : ""}`,
       ]);
     }
+    { const yi = rows.findIndex((x) => x[0] == "Yorum"); if (yi > 0) rows.unshift(rows.splice(yi, 1)[0]); }
     /* gol, skor ve gol olasılıkları zaten üstteki gol tahmini kartında: özette tekrar edilmez */
     if (lk) for (let i = rows.length - 1; i >= 0; i--) if (["Gol tahmini", "Skor tahmini", "Gol"].includes(rows[i][0])) rows.splice(i, 1);
     return `<section class="sum" id="sumx"><h3>Analiz özeti</h3><p class="sint">Maçın tüm analizlerinin kısa hâli. Ayrıntı için satırdaki bağlantıya ya da yukarıdaki sekmelere dokun.</p><div class="sbx">${rows.map((x) => `<div class="sb"><h4>${x[0]}</h4><p>${x[1]}${lk && TG[x[0]] ? ` <button class="sgo" data-tab="${TG[x[0]]}">${{ puan: "Puan durumu", analiz: "Analiz", ozel: "Özel durumlar", form: "Form", h2h: "Aralarında", dakika: "Dakika · Canlı" }[TG[x[0]]]} →</button>` : ""}</p></div>`).join("")}</div></section>`;
@@ -2972,8 +2981,6 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
       profilePage();
     } else if (h == "trend") {
       trendPage();
-    } else if (h == "kupon") {
-      couponPage();
     } else if (h == "dogruluk") {
       calPage();
     } else if (h == "ozel") {
@@ -3419,9 +3426,9 @@ ${chips}
 <div class="ptiles">${tile(KL.length, "favori kupon")}${tile(kd.length ? `${kw.length}/${kd.length}` : "–", "kupon tuttu", kd.length ? (kw.length * 2 >= kd.length ? "g" : "r") : "")}${tile(kd.length ? sgn(net) : "–", "kupon net (100 TL)", kd.length ? (net >= 0 ? "g" : "r") : "")}${tile(BL.length, "favori bahis")}${tile(bd.length ? `${bw.length}/${bd.length}` : "–", "bahis tuttu", bd.length ? (bw.length * 2 >= bd.length ? "g" : "r") : "")}${tile(bo.length ? sgn(bnet) : "–", "bahis net (100 TL)", bo.length ? (bnet >= 0 ? "g" : "r") : "")}${tile(ML.length, "favori maç")}${tile(md.length ? `${mw}/${md.length}` : "–", "maç sinyali tuttu", md.length ? (mw * 2 >= md.length ? "g" : "r") : "")}${tile(KL.filter((x) => !x.r || x.r == "w" || x.r == "l").length + BL.filter((x) => !x.r || x.r == "w" || x.r == "l").length, "bekleyen")}</div>
 <p class="pnote">Net, her favori kupona ve oranı bilinen her favori bahse 100 TL yatırılmış gibi hesaplanır; oran favorilediğin andaki orandır.${PCF != "all" ? " İstatistikler seçili kategoriye göre." : ""}</p></section>
 ${catEd}
-<section class="pcard"><h2>Favori kuponlarım <span>${KL.length}</span></h2>${cards ? `<ul class="pkl">${cards}</ul>` : `<p class="pnote">${PCF == "all" ? "Henüz favori kupon yok. Bültende günün kuponunun yanındaki ☆ Kuponu favorile düğmesini kullan." : "Bu kategoride kupon yok."}</p>`}</section>
+${KL.length ? `<section class="pcard"><h2>Favori kuponlarım <span>${KL.length}</span></h2>${cards ? `<ul class="pkl">${cards}</ul>` : `<p class="pnote">Bu kategoride kupon yok.</p>`}</section>` : ""}
 <section class="pcard"><h2>Favori bahislerim <span>${BL.length}</span></h2>${bd.length ? `<p class="pnote">Sonuçlanan ${bd.length} bahsin ${bw.length}'i tuttu.</p>` : ""}${bts ? `<ul class="plst">${bts}</ul>` : `<p class="pnote">${PCF == "all" ? "Maç sayfasındaki seçenek tablosunda ya da bültendeki gol sinyallerinde seçeneğin yanındaki ☆ ile bahis favorile." : "Bu kategoride bahis yok."}</p>`}</section>
-<section class="pcard"><h2>Favori maçlarım <span>${ML.length}</span></h2>${md.length ? `<p class="pnote">Favori maçlarında gol sinyali ${md.length} maçın ${mw}'inde tuttu.</p>` : ""}${mts ? `<ul class="plst">${mts}</ul>` : `<p class="pnote">${PCF == "all" ? "Bültende, kuponda ya da maç sayfasında maçların yanındaki ☆ ile maç favorile." : "Bu kategoride maç yok."}</p>`}</section>
+<section class="pcard"><h2>Favori maçlarım <span>${ML.length}</span></h2>${md.length ? `<p class="pnote">Favori maçlarında gol sinyali ${md.length} maçın ${mw}'inde tuttu.</p>` : ""}${mts ? `<ul class="plst">${mts}</ul>` : `<p class="pnote">${PCF == "all" ? "Bültende ya da maç sayfasında maçların yanındaki ☆ ile maç favorile." : "Bu kategoride maç yok."}</p>`}</section>
 <p class="pnote pfoot">${TOK ? "Profil ve favoriler hesabında saklanır; aynı ad ve şifreyle başka cihazdan da girebilirsin." : "Profil ve favoriler yalnızca bu tarayıcıda saklanır; tarayıcı verilerini silersen kaybolur."}<br><button class="pedit" id="preset" type="button">${TOK ? "Çıkış yap" : "Profili sil"}</button></p>${footHTML()}</div>`;
     /* kategori ve düzenleme olayları */
     app.querySelectorAll("[data-pcf]").forEach((b) => (b.onclick = () => ((PCF = b.dataset.pcf), profilePage())));

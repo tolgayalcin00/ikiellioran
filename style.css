@@ -4692,3 +4692,17 @@ html .pick .mk span {
   padding: 9px 16px;
   text-align: center;
 }
+
+/* SİNYAL etiketi: hafif neon (18 Aralık) */
+.sgn {
+  font-family: "Orbitron", "Rajdhani", "Segoe UI", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 0.78em;
+  letter-spacing: 0.12em;
+  color: #ff9a4d;
+  text-shadow: 0 0 2px rgba(255, 138, 61, 0.9), 0 0 6px rgba(255, 138, 61, 0.55), 0 0 12px rgba(255, 138, 61, 0.3);
+}
+html:not(.dark) .sgn {
+  color: #d9620f;
+  text-shadow: 0 0 1px rgba(217, 98, 15, 0.6), 0 0 5px rgba(255, 138, 61, 0.35);
+}
