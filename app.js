@@ -738,7 +738,7 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
     const ev = K.legs.map((x) => evalBet(x.k, stOf(x.m))),
       done = ev.every((r) => r == "W"),
       lost = ev.some((r) => r == "L");
-    const st = lost ? '<span class="bv n">Kupon yattı</span>' : done ? '<span class="bv y">Kupon tuttu</span>' : "";
+    const st = lost ? '<span class="bv n">Kupon kaybetti</span>' : done ? '<span class="bv y">Kupon kazandı</span>' : "";
     return `<section class="bnk kpn"><div class="bnh"><h2>${ttl}</h2><span>${K.legs.length} maç · toplam oran <b class="num">${oddf(K.o)}</b>${day < DAY.today ? " · kör test" : ""}</span></div>${st}${kfavBtn(day)}
 <ol>${K.legs
       .map((x, i) => {
@@ -1066,7 +1066,7 @@ ${(() => {
     }
     return null;
   }
-  const BST = { W: ["Tuttu", "✓"], w: ["Tutuyor", "●"], l: ["Tutmuyor", "●"], L: ["Tutmadı", "✗"] };
+  const BST = { W: ["Kazandı", "✓"], w: ["Kazanıyor", "●"], l: ["Kaybediyor", "●"], L: ["Kaybetti", "✗"] };
   const bcls = (r) => (r ? " b" + r : "");
   const scoreTag = (m) => {
     const st = stOf(m);
@@ -3106,8 +3106,8 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
       return g || "";
     }
   };
-  const RLBL = { W: ["tuttu", "W"], L: ["tutmadı", "L"], w: ["tutuyor", "w"], l: ["tutmuyor", "l"] },
-    KLBL = { W: ["tuttu", "W"], L: ["yattı", "L"], w: ["tutuyor", "w"], l: ["tutmuyor", "l"] };
+  const RLBL = { W: ["kazandı", "W"], L: ["kaybetti", "L"], w: ["kazanıyor", "w"], l: ["kaybediyor", "l"] },
+    KLBL = { W: ["kazandı", "W"], L: ["kaybetti", "L"], w: ["kazanıyor", "w"], l: ["kaybediyor", "l"] };
   function profilePage() {
     const H = PBACK && PBACK != "profil" ? PBACK : "";
     const backTxt = H.startsWith("mac-") ? "Maça dön" : "Bülten";
@@ -3292,7 +3292,7 @@ ${catEd}
       (b) =>
         (b.onclick = () => {
           const done = b.dataset.clr == "done";
-          if (!confirm(done ? "Sonuçlanmış (tuttu / tutmadı / yattı) favoriler silinsin mi?" : PCF == "all" ? "Tüm favoriler silinsin mi?" : "Bu kategorideki favoriler silinsin mi?")) return;
+          if (!confirm(done ? "Sonuçlanmış (kazandı / kaybetti) favoriler silinsin mi?" : PCF == "all" ? "Tüm favoriler silinsin mi?" : "Bu kategorideki favoriler silinsin mi?")) return;
           const kill = (x) => (done ? x.r == "W" || x.r == "L" : true);
           KL.filter(kill).forEach((x) => delete PS.coupons[x.id]);
           BL.filter(kill).forEach((x) => delete PS.bets[x.id]);
