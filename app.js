@@ -587,7 +587,10 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
     },
   };
   /* 17 Aralık: yeni algoritma (son 10 maç, iç saha/deplasman, sezon, xG, aralarındaki maçlar); 2,5 Üst sinyal eşiği %65 */
-  const SIGS = [["Üst 2.5", 0.65]];
+  const SIGS = [
+    ["Üst 2.5", 0.65],
+    ["KG Var", 0.6],
+  ];
   const LINES = ["1.5", "2.5", "3.5", "4.5"];
   function goalPred(m) {
     const lam = m.lh + m.la,
@@ -631,9 +634,10 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
     return r;
   }
   function goalSigs(m) {
-    const G = goalPred(m);
-    return SIGS.filter(([k, t]) => pOf(G, k) >= t).map(([k, t]) => {
-      const p = pOf(G, k);
+    const G = goalPred(m),
+      P = (k) => (k == "KG Var" ? kgP(m) : pOf(G, k));
+    return SIGS.filter(([k, t]) => P(k) >= t).map(([k, t]) => {
+      const p = P(k);
       return { k, p, t: BTT.r[k + "|" + t], th: t };
     });
   }
@@ -828,7 +832,7 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
     const L = [];
     DM.forEach((m) => goalSigs(m).forEach((s) => L.push({ m, s, G: goalPred(m) })));
     const head = `<div class="bnh"><h2>${day == DAY.today ? "Günün gol sinyalleri" : esc(dayShort(day)) + " · gol sinyalleri"}</h2><span>${L.length ? `${new Set(L.map((x) => x.m.id)).size}/${DM.length} maçta testte işe yarayan eşik geçildi` : "Bu gün eşiği geçen maç yok."}</span></div>`;
-    const hint = `<p class="hint">Sinyaller geriye dönük testten (1 Kasım–14 Aralık, ${BTT.n4} lig maçı; her maç yalnızca kendinden önceki sonuçlarla yeniden tahmin edildi). Yalnızca tüm maçların ortalamasından belirgin biçimde daha sık tutan eşik kullanılır: 2,5 Üst ≥ %65 (testte %70, tüm maçlarda %58). Liste olasılığa göre sıralıdır. iddaa oranları ${esc(IDDSRC)} itibarıyla okundu, yalnızca bilgi içindir ve değişebilir; iddaa hafta sonu maçlarını bültene genelde birkaç gün önce ekler, henüz eklenmemiş maçlarda "oran henüz yok" yazar. 1,5 Üst zaten maçların %81'inde geldiği için (model fark yaratmıyor) sinyal verilmez. Örneklem küçük; oranlar garanti değildir.</p>`;
+    const hint = `<p class="hint">Sinyaller geriye dönük testten (1 Kasım–14 Aralık, ${BTT.n4} lig maçı; her maç yalnızca kendinden önceki sonuçlarla yeniden tahmin edildi). Sinyal eşikleri: 2,5 Üst ≥ %65 (testte %70, tüm maçlarda %58) ve KG Var ≥ %60 (testte %62, tüm maçlarda %56; KG Var'da model ortalamadan yalnızca biraz iyi). Liste olasılığa göre sıralıdır. iddaa oranları ${esc(IDDSRC)} itibarıyla okundu, yalnızca bilgi içindir ve değişebilir; iddaa hafta sonu maçlarını bültene genelde birkaç gün önce ekler, henüz eklenmemiş maçlarda "oran henüz yok" yazar. 1,5 Üst zaten maçların %81'inde geldiği için (model fark yaratmıyor) sinyal verilmez. Örneklem küçük; oranlar garanti değildir.</p>`;
     if (!DM.length) return "";
     if (!L.length) return `<section class="bnk">${head}${btTable()}${hint}</section>`;
     const grp = `<ol>${L.sort((a, b) => b.s.p - a.s.p)
@@ -874,14 +878,14 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
     return `<section class="sec"><h3>Takımların maçlarında gol</h3><table class="stt"><thead><tr><th>Maçlar</th><th>Maç başı gol</th><th>2,5 Üst</th><th>KG Var</th></tr></thead><tbody>${rows.join("")}</tbody></table>
 <p class="hint">Bu sezonun lig maçları (football-data.co.uk). Maç başı gol iki takımın toplam golüdür. ${S ? "" : "Avrupa kupası maçında yalnızca lig aşaması maçları var."}</p></section>`;
   }
-  /* Karşılıklı gol (KG Var) satırı: olasılık, iddaa oranı, sonuç. Testte model KG'de fark yaratmadığı için sinyal verilmez. */
+  /* Karşılıklı gol (KG Var) satırı: olasılık, iddaa oranı, sonuç; %60 ve üstü sinyal (kullanıcı isteği, 17 Aralık) */
   function kgRow(m, st) {
     const k = "KG Var",
       pu = kgP(m),
       bt = btFor(k, pu),
       rs = evalBet(k, st),
       o = iddO(m, k);
-    return `<tr class="${rs ? "b" + rs : ""}"><td><span class="opt">${bfavBtn(m.id, k)}KG Var</span></td><td class="num">${pc(pu)}</td><td class="num">${o ? oddf(o) + `<small class="vl"><span class="vl ${evOf(pu, o) >= 0.05 ? "vp" : evOf(pu, o) >= 0 ? "v0" : "vn"}">${evTxt(evOf(pu, o))}</span></small>` : "—"}</td><td>—${rs ? ` <span class="rs r${rs}">${BST[rs][0]}</span>` : ""}<small style="display:block;color:var(--mut)">${bt ? `testte %${Math.round(bt[2] * 100)} tuttu (${bt[1]} maç)` : "test verisi az"}</small></td></tr>`;
+    return `<tr class="${rs ? "b" + rs : ""}"><td><span class="opt">${bfavBtn(m.id, k)}${pu >= 0.6 ? "<b>KG Var</b>" : "KG Var"}</span></td><td class="num">${pc(pu)}</td><td class="num">${o ? oddf(o) + `<small class="vl"><span class="vl ${evOf(pu, o) >= 0.05 ? "vp" : evOf(pu, o) >= 0 ? "v0" : "vn"}">${evTxt(evOf(pu, o))}</span></small>` : "—"}</td><td>${pu >= 0.6 ? "<b>sinyal</b>" : "—"}${rs ? ` <span class="rs r${rs}">${BST[rs][0]}</span>` : ""}<small style="display:block;color:var(--mut)">${bt ? `testte %${Math.round(bt[2] * 100)} tuttu (${bt[1]} maç)` : "test verisi az"}</small></td></tr>`;
   }
   function pickCard(m) {
     const G = goalPred(m),
@@ -1008,7 +1012,7 @@ ${(() => {
     const st = stOf(m),
       r = st && st.st != "pre" && st.s ? evalBet("KG Var", st) : null,
       o = iddO(m, "KG Var");
-    if (!r) return "";
+    if (!r || kgP(m) >= 0.6) return "";
     return `<span class="chip${bcls(r)}">${r ? BST[r][1] + " " : ""}KG Var ${pc(kgP(m))}${r ? " · " + BST[r][0] : ""}${o ? " · " + esc(osrc(m)) + " " + oddf(o) : r ? " · oran yok" : ""}</span>`;
   }
   function rowRes(m) {

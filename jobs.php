@@ -567,9 +567,9 @@ function trends($G) {
 function pois_cdf($l, $k) { $s = 0; $p = exp(-$l); for ($i = 0; $i <= $k; $i++) { if ($i) $p *= $l / $i; $s += $p; } return $s; }
 function calibration($GP, $P) {
   $byId = []; foreach ($GP as $g) $byId[$g['id']] = $g;
-  $O = []; foreach (db()->query('SELECT id,o25,o35 FROM odds') as $r) $O[$r['id']] = $r;
+  $O = []; try { foreach (db()->query('SELECT id,o25,o35,kgv FROM odds') as $r) $O[$r['id']] = $r; } catch (Throwable $e) { foreach (db()->query('SELECT id,o25,o35 FROM odds') as $r) $O[$r['id']] = $r; }
   $mk = ['Üst 1.5' => [], 'Üst 2.5' => [], 'Üst 3.5' => [], 'KG Var' => []];
-  $sig = ['Üst 2.5' => ['t' => 0.65, 'n' => 0, 'w' => 0, 'on' => 0, 'pr' => 0.0]];
+  $sig = ['Üst 2.5' => ['t' => 0.65, 'n' => 0, 'w' => 0, 'on' => 0, 'pr' => 0.0], 'KG Var' => ['t' => 0.60, 'n' => 0, 'w' => 0, 'on' => 0, 'pr' => 0.0]];
   $lgs = []; $now = time(); $days = [];
   foreach ($P as $id => $p) {
     $g = $byId[$id] ?? null;
@@ -581,7 +581,7 @@ function calibration($GP, $P) {
     foreach ($sig as $k => &$S) {
       if ($pr[$k] < $S['t']) continue;
       $S['n']++; $S['w'] += $hit[$k];
-      $o = $O[$id][$k === 'Üst 2.5' ? 'o25' : 'o35'] ?? null;
+      $o = $O[$id][['Üst 2.5' => 'o25', 'Üst 3.5' => 'o35', 'KG Var' => 'kgv'][$k]] ?? null;
       if ($o && $o > 1.001) { $S['on']++; $S['pr'] += $hit[$k] ? $o - 1 : -1; }
     } unset($S);
     $c = comp_name($g['lg']);
