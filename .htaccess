@@ -22,6 +22,9 @@ DirectoryIndex index.html
   <FilesMatch "\.(js|css|svg|png)$">
     Header set Cache-Control "public, max-age=3600"
   </FilesMatch>
+  <FilesMatch "^(index\.html|manifest\.webmanifest)$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
   <FilesMatch "^data\.php$">
     Header set Cache-Control "no-cache, no-store, max-age=0"
   </FilesMatch>
