@@ -392,8 +392,10 @@ function model_dom1($G, $GP, $g) {
 
 /* Model 3 (kullanıcının modeli, 17 Aralık): 1) son 10 lig maçında attığı ve yediği gol ortalaması,
    2) aralarındaki maçların gol ortalaması (son 7 yıl), 3) ilk yarı / ikinci yarı gol istatistiğinden ilk yarı gol tahmini.
-   Ayarlar 1 Kasım–6 Aralık maçlarıyla seçildi: G3 gol ölçeği, H3 aralarındaki maç ağırlığı. */
-const M3P = ['K' => 2, 'g' => 1.05, 'hh' => 0.45, 'hk' => 4, 'iy' => 0.1, 'sk' => 8];
+   18 Aralık eklemeleri: A) ev sahibinin son 6 iç saha, konuğun son 6 deplasman maçı (son 10 maçla yarı yarıya),
+   xG (maç başı ürettiği / izin verdiği, %25), yorgunluk (dinlenme farkı 3+ gün ve ≤3 gün dinlenme: %3).
+   Ayarlar 1 Kasım–6 Aralık maçlarıyla seçildi; xG ve yorgunluk geçmiş veri olmadığı için test edilemedi. */
+const M3P = ['K' => 2, 'g' => 1.05, 'hh' => 0.45, 'hk' => 4, 'iy' => 0.1, 'sk' => 8, 'ven' => 0.5, 'xg' => 0.25, 'rest' => 0.03];
 function m3_index($G) {
   static $I = null, $N = -1;
   if ($I !== null && $N === count($G)) return $I;
@@ -402,12 +404,12 @@ function m3_index($G) {
     if (!isset(DOM[$z['lg']]) || $z['st'] !== 'post' || $z['hs'] === null) continue;
     $ht = $z['xd']['ht'] ?? null; $lg = $z['lg'];
     $I[$lg]['g'][] = [$z['ts'], $z['hs'] + $z['as_'], $ht ? $ht[0] + $ht[1] : null];
-    $I[$lg]['t'][$z['home']][] = [$z['ts'], $z['hs'], $z['as_'], $ht ? $ht[0] : null, $ht ? $ht[1] : null];
-    $I[$lg]['t'][$z['away']][] = [$z['ts'], $z['as_'], $z['hs'], $ht ? $ht[1] : null, $ht ? $ht[0] : null];
+    $I[$lg]['t'][$z['home']][] = [$z['ts'], $z['hs'], $z['as_'], $ht ? $ht[0] : null, $ht ? $ht[1] : null, 1];
+    $I[$lg]['t'][$z['away']][] = [$z['ts'], $z['as_'], $z['hs'], $ht ? $ht[1] : null, $ht ? $ht[0] : null, 0];
   }
   return $I;
 }
-function model_dom3($G, $g, $HH = []) {
+function model_dom3($G, $g, $HH = [], $byT = []) {
   $lg = $g['lg']; $I = m3_index($G); $ts = $g['ts']; $h = $g['home']; $a = $g['away']; $P = M3P;
   if (empty($I[$lg])) return null;
   $n = 0; $ft = 0; $hn = 0; $htg = 0; $hft = 0;
@@ -423,7 +425,19 @@ function model_dom3($G, $g, $HH = []) {
   };
   /* 1) son 10 maç */
   $s10 = [$av($Lh, 1), $av($Lh, 2), $av($La, 1), $av($La, 2)];
-  $lh = ($s10[0] + $s10[3]) / 2; $la = ($s10[2] + $s10[1]) / 2; $c10 = [$lh, $la];
+  /* A) iç saha / deplasman: ev sahibinin son 6 iç saha, konuğun son 6 deplasman maçı; son 10 maçla yarı yarıya */
+  $Vh = array_slice(array_values(array_filter($bef($h, 60), function ($x) { return $x[5] === 1; })), -6);
+  $Va = array_slice(array_values(array_filter($bef($a, 60), function ($x) { return $x[5] === 0; })), -6);
+  $sv = [$av($Vh, 1), $av($Vh, 2), $av($Va, 1), $av($Va, 2)];
+  $v = $P['ven']; $sx = [];
+  for ($i = 0; $i < 4; $i++) $sx[$i] = (1 - $v) * $s10[$i] + $v * $sv[$i];
+  $lh = ($sx[0] + $sx[3]) / 2; $la = ($sx[2] + $sx[1]) / 2; $c10 = [$lh, $la];
+  /* xG: maç başı ürettiği ve rakibe izin verdiği xG (yalnızca oynanmamış maçta, güncel sezon verisi) */
+  $XD = xg_data(); $XH = $XD['x'][$h] ?? null; $XA = $XD['x'][$a] ?? null; $cx = null;
+  if ($ts > time() && $XH && $XA && $XH['k'] === $lg && $XA['k'] === $lg && $XH['m'] > 0 && $XA['m'] > 0) {
+    $cx = [($XH['xg'] / $XH['m'] + $XA['xga'] / $XA['m']) / 2, ($XA['xg'] / $XA['m'] + $XH['xga'] / $XH['m']) / 2];
+    $lh = (1 - $P['xg']) * $lh + $P['xg'] * $cx[0]; $la = (1 - $P['xg']) * $la + $P['xg'] * $cx[1];
+  }
   /* 2) aralarındaki maçlar, son 7 yıl (tüm karşılaşmalar) */
   $y7 = strtotime('-7 years', $ts); $hh = [];
   foreach ($HH as $x) if ($x[0] < $ts && $x[0] >= $y7) $hh[] = $x;
@@ -435,6 +449,13 @@ function model_dom3($G, $g, $HH = []) {
     $lh = (1 - $w) * $lh + $w * $gh; $la = (1 - $w) * $la + $w * ($tg - $gh);
   }
   $lh *= $P['g']; $la *= $P['g'];
+  /* yorgunluk: son maçından bu yana geçen gün (lig, kupa, Avrupa); ≤3 gün dinlenen ve rakibinden 3+ gün az dinlenen takım: hücum -%3, rakip +%3 */
+  $rest = function ($t) use ($byT, $ts) { $p = null; foreach ($byT[$t] ?? [] as $z) if ($z['ts'] < $ts - 3600 && ($p === null || $z['ts'] > $p)) $p = $z['ts']; return $p ? (int)floor(($ts - $p) / 86400) : null; };
+  $rH = $rest($h); $rA = $rest($a); $rf = 0;
+  if ($rH !== null && $rA !== null) {
+    if ($rH <= 3 && $rA - $rH >= 3) { $lh *= 1 - $P['rest']; $la *= 1 + $P['rest']; $rf = -1; }
+    elseif ($rA <= 3 && $rH - $rA >= 3) { $la *= 1 - $P['rest']; $lh *= 1 + $P['rest']; $rf = 1; }
+  }
   /* 3) ilk yarı: sezondaki ilk yarı attığı/yediği ve ilk yarı gol payı */
   $Sh = $bef($h, 40); $Sa = $bef($a, 40);
   $iyH = [$av($Sh, 3), $av($Sh, 4)]; $iyA = [$av($Sa, 3), $av($Sa, 4)];
@@ -451,6 +472,7 @@ function model_dom3($G, $g, $HH = []) {
     'İlk yarı: iki takımın maçlarında ilk yarıda atılan gollerin payı %' . round($rs * 100) . ', ilk yarı gol beklentisi ' . f2($ih + $ia) . '.',
   ];
   $fm = ['v' => 3, 's10' => array_map($p2, $s10), 'n10' => [count($Lh), count($La)], 'c10' => array_map($p2, $c10),
+    'sv' => array_map($p2, $sv), 'nv' => [count($Vh), count($Va)], 'xg' => $cx ? array_map($p2, $cx) : null, 'rest' => [$rH, $rA, $rf],
     'hh' => $hh ? [$p2($tg), count($hh), round($w, 3), $p2($gh)] : null, 'iy' => [array_map($p2, $iyH), array_map($p2, $iyA), round($rs, 3), round($share, 3)], 'g' => $P['g']];
   return ['lh' => $lh, 'la' => $la, 'ih' => $ih, 'ia' => $ia, 'fm' => $fm, 'notes' => $notes];
 }
@@ -547,9 +569,9 @@ function build_base() {
     }
     /* model seçimi: M1 (eski) ve M3 (kullanıcının modeli) lig maçlarında; başlamış maçta yoksa maç öncesi verilerle bir kez hesaplanır */
     $chg = !$started || !isset($P[$id]);
-    if (isset(DOM[$lg]) && !array_key_exists('m1', $p)) {
+    if (isset(DOM[$lg]) && (!array_key_exists('m1', $p) || (!$started && ($p['m3']['fm']['sv'] ?? null) === null))) {
       $q = model_dom1($G, $GP, $g); $p['m1'] = $q ? ['lh' => $q['lh'], 'la' => $q['la'], 'fm' => $q['fm'] ?? null, 'notes' => $q['notes']] : null;
-      $p['m3'] = model_dom3($G, $g, $HHM[$pk($g['home'], $g['away'])] ?? []);
+      $p['m3'] = model_dom3($G, $g, $HHM[$pk($g['home'], $g['away'])] ?? [], $byT);
       $chg = true;
     }
     if ($chg) $save->execute([$id, $g['ts'], json_encode($p, JSON_UNESCAPED_UNICODE)]);
