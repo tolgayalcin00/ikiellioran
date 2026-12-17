@@ -15,6 +15,14 @@ if (!empty($_GET['log'])) {
   echo "Son tam güncelleme: " . date('d.m.Y H:i', (int)meta('t_full')) . "\nSon iddaa okuması: " . date('d.m.Y H:i', (int)meta('iddaa_read')) . "\nSon canlı skor: " . date('d.m.Y H:i', (int)meta('t_live_ok')) . "\nAPI-Football: " . (defined('APIF_KEY') && APIF_KEY ? ((meta('apif_err') ?: 'sorun yok') . ' · son: ' . date('d.m.Y H:i', (int)meta('t_inj'))) : 'anahtar girilmedi') . "\nEski sezonlar (aralarındaki maçlar): " . (meta('hist7_done') === '1' ? 'tamam (7 yıl)' : (meta('hist_done') === '1' ? 'son 5 yıl tamam; 6-7. yıllar iniyor, ' . (int)meta('hist7_pos') . '/' . count(hist_tasks(true)) . ' parça' : 'iniyor, ' . (int)meta('hist_pos') . '/' . count(hist_tasks()) . ' parça')) . "\n\n" . (meta('log') ?: '');
   exit;
 }
+if (!empty($_GET['diag'])) { // sunucudan dış kaynaklara erişim testi
+  echo "PHP " . PHP_VERSION . " · curl " . (curl_version()['version'] ?? '?') . " · " . (curl_version()['ssl_version'] ?? '') . "\n\n";
+  $T = ['ESPN' => espn_url('tur.1', date('Ymd', time() - 86400), date('Ymd')), 'ESPN UEFA' => espn_url('uefa.europa.conf', date('Ymd', time() - 86400), date('Ymd')), 'iddaa' => 'https://sportsbookv2.iddaa.com/sportsbook/events?st=1&type=0&version=0', 'Google' => 'https://www.google.com/generate_204'];
+  foreach ($T as $k => $u) {
+    foreach ([true, false] as $f) { $t = microtime(true); $r = http_try($u, 20, $f); echo str_pad($k . ($f ? '' : ' (yalın)'), 18) . ': ' . ($r[0] !== null ? 'OK ' . strlen($r[0]) . ' bayt' : 'HATA ' . $r[1]) . ' · ' . round(microtime(true) - $t, 1) . " sn\n"; }
+  }
+  exit;
+}
 $force = $cli ? ($argv[1] ?? '') : (string)($_GET['force'] ?? '');
 foreach (run_due($force) as $l) echo $l, "\n";
 echo "tamam\n";

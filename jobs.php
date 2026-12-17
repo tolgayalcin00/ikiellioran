@@ -78,7 +78,7 @@ function job_full() {
   if (meta('xg_day') !== today()) job_xg();
   meta('full_day', today());
   build_base();
-  $m = "full: $n maç" . ($bad ? ' · alınamayan: ' . implode(',', $bad) : '');
+  $m = "full: $n maç" . ($bad ? ' · alınamayan: ' . implode(',', $bad) . (!empty($GLOBALS['HTTP_ERR']) ? ' · hata: ' . $GLOBALS['HTTP_ERR'] : '') : '');
   logm($m);
   return $m;
 }
