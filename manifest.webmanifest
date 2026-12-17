@@ -3,8 +3,8 @@
  "short_name": "ikiellioran",
  "start_url": ".",
  "display": "standalone",
- "background_color": "#1a1b1f",
- "theme_color": "#1a1b1f",
+ "background_color": "#191c1c",
+ "theme_color": "#191c1c",
  "lang": "tr",
  "icons": [
   {

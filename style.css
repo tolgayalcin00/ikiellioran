@@ -11,12 +11,12 @@
   --ink: #14161b;
   --mut: #5c6270;
   --soft: #858b98;
-  --gold: #3d5ce0;
+  --gold: #0f8f7a;
   --wbg: #e7f4ec;
   --lbg: #fdecec;
   --wtx: #1f8a4c;
   --ltx: #c62828;
-  --ac: #3d5ce0;
+  --ac: #0f8f7a;
   --w: #0f7b3f;
   --l: #c0281d;
 }
@@ -630,8 +630,8 @@ button {
   margin: 18px 0 26px;
   border-radius: 22px;
   padding: 18px 16px 14px;
-  background: linear-gradient(160deg, #f6f8ff, #fff 60%);
-  border: 1px solid #dfe5ff;
+  background: linear-gradient(160deg, #f2fbf9, #fff 60%);
+  border: 1px solid #cdeee6;
 }
 .bnh {
   display: flex;
@@ -729,7 +729,7 @@ button {
 .bp b {
   font-size: 22px;
   font-weight: 800;
-  color: #3d5ce0;
+  color: #0f8f7a;
 }
 .bp i {
   display: block;
@@ -742,7 +742,7 @@ button {
 .bp u {
   display: block;
   height: 100%;
-  background: #3d5ce0;
+  background: #0f8f7a;
   text-decoration: none;
 }
 .bp .conf {
@@ -825,8 +825,8 @@ button {
   font-size: 11px;
   font-weight: 700;
   margin-top: 3px;
-  color: #3d5ce0;
-  background: #eef2ff;
+  color: #0f8f7a;
+  background: #e3f5f1;
   border-radius: 999px;
   padding: 1px 7px;
 }
@@ -840,7 +840,7 @@ button {
   color: #c9c9cf;
 }
 .days button[aria-pressed="true"] em {
-  background: #3d5ce0;
+  background: #0f8f7a;
   color: #fff;
 }
 .empty {
@@ -1065,35 +1065,35 @@ button {
 }
 /* tercih & özet */
 .pick {
-  background: linear-gradient(135deg, #3d5ce0, #0b2a99);
+  background: linear-gradient(135deg, #0f8f7a, #0a5e51);
   color: #fff;
   border-radius: 20px;
   padding: 18px 20px;
   margin: 0 0 20px;
-  box-shadow: 0 12px 30px rgba(61, 92, 224, 0.25);
+  box-shadow: 0 12px 30px rgba(15, 143, 122, 0.25);
 }
 .pick .lb {
-  color: #d4dcff !important;
+  color: #c9efe6 !important;
 }
 .pick .pk span {
-  color: #d4dcff !important;
+  color: #c9efe6 !important;
 }
 .pick .pk span em {
   color: #fff !important;
 }
 .pick .alt {
-  color: #d4dcff !important;
+  color: #c9efe6 !important;
   border-color: rgba(255, 255, 255, 0.2) !important;
 }
 .pick .alt b {
   color: #fff !important;
 }
 .pick .hint {
-  color: #b9c6ff !important;
+  color: #a8e6d8 !important;
 }
 .pick .c3 {
   background: #fff;
-  color: #3d5ce0;
+  color: #0f8f7a;
 }
 .pick .c2 {
   background: rgba(255, 255, 255, 0.22);
@@ -1174,7 +1174,7 @@ button {
   border-radius: 999px;
   padding: 4px 10px;
   background: #e8edff;
-  color: #3d5ce0;
+  color: #0f8f7a;
   width: max-content;
 }
 .sum {
@@ -1190,8 +1190,8 @@ button {
 .sgo {
   display: inline-block;
   border: 0;
-  background: #eef2ff;
-  color: #3d5ce0;
+  background: #e3f5f1;
+  color: #0f8f7a;
   font: inherit;
   font-size: 12.5px;
   font-weight: 700;
@@ -1335,14 +1335,14 @@ button {
   font-weight: 700;
 }
 .pl.gk i {
-  background: #c5d0ff;
+  background: #bfeee3;
   color: var(--ink);
   border-color: var(--ink);
 }
 .pl.dq i {
   border-style: dashed;
-  border-color: #3d5ce0;
-  outline: 2px dashed #3d5ce0;
+  border-color: #0f8f7a;
+  outline: 2px dashed #0f8f7a;
   outline-offset: 2px;
 }
 .pl span {
@@ -1597,7 +1597,7 @@ button {
 }
 .lctl input[type="range"] {
   width: 100%;
-  accent-color: #c5d0ff;
+  accent-color: #bfeee3;
   height: 36px;
 }
 .lmin {
@@ -1695,7 +1695,7 @@ button {
 .lw2 .tr i {
   display: block;
   height: 100%;
-  background: #c5d0ff;
+  background: #bfeee3;
   border-radius: 10px;
 }
 .lw2.top .tr i {
@@ -1808,7 +1808,7 @@ button {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: #c5d0ff;
+  background: #bfeee3;
   display: grid;
   place-items: center;
   font-style: normal;
@@ -2154,19 +2154,19 @@ html .days em {
 }
 html.dark {
   color-scheme: dark;
-  --bg: #1a1b1f;
-  --card: #232529;
-  --zone: #232529;
-  --chip: #2b2e36;
-  --hover: #202226;
-  --barbg: rgba(26, 27, 31, 0.94);
-  --line: #30333a;
-  --line2: #3d4048;
-  --ink: #eceef3;
-  --mut: #a3a7b2;
-  --soft: #8a8f9b;
-  --ac: #7c94ff;
-  --gold: #7c94ff;
+  --bg: #191c1c;
+  --card: #222727;
+  --zone: #222727;
+  --chip: #2a3030;
+  --hover: #1f2424;
+  --barbg: rgba(25, 28, 28, 0.94);
+  --line: #2f3636;
+  --line2: #3c4444;
+  --ink: #e9f0ee;
+  --mut: #9fb0ab;
+  --soft: #83938e;
+  --ac: #2ec4a6;
+  --gold: #2ec4a6;
   --wbg: #14231a;
   --lbg: #2d1616;
   --wtx: #5fd08a;
@@ -2515,7 +2515,7 @@ html.dark .bulb {
   border: 1px solid currentColor;
 }
 .ibtn.on {
-  color: var(--gold, #7c94ff);
+  color: var(--gold, #2ec4a6);
   border-color: currentColor;
 }
 .ibtn + .hint,
@@ -3221,7 +3221,7 @@ html .tm .t {
   font-weight: 800;
   font-size: 14px;
   color: #ffffff;
-  background: var(--gold, #7c94ff);
+  background: var(--gold, #2ec4a6);
   width: 100%;
   height: 100%;
   border-radius: 50%;
@@ -4416,7 +4416,7 @@ html .pitch .pl span {
 }
 .spb small {
   grid-column: 1 / -1;
-  color: #d4dcff;
+  color: #c9efe6;
   font-size: 12px;
 }
 .spb b {
@@ -4427,14 +4427,14 @@ html .pitch .pl span {
 .spb em {
   font-style: normal;
   font-size: 12.5px;
-  color: #d4dcff;
+  color: #c9efe6;
 }
 .spt {
   display: grid;
   grid-template-columns: 1fr auto auto;
   gap: 12px;
   font-size: 13px;
-  color: #d4dcff;
+  color: #c9efe6;
 }
 .spt span:first-child {
   color: #fff;
