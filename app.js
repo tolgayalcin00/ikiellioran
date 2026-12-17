@@ -1257,6 +1257,8 @@ ${(() => {
     "CSKA Sofya": "cska",
     "Universitatea Craiova": "craiova",
     "Iberia 1999": "iberia",
+    Aarhus: "agf|aarhus",
+    Hearts: "heart",
     "Kauno Žalgiris": "zalgiris",
     Inter: "internazionale|inter ",
     Milan: "ac milan",
@@ -1307,12 +1309,31 @@ ${(() => {
   async function livePoll() {
     await espnPoll();
   }
+  /* biten maçların skorları tarayıcıda 3 gün saklanır (sunucu gecikse bile sayfa yenilenince kaybolmasın) */
+  const LVK = "lv2fin";
+  try {
+    const sv = JSON.parse(localStorage.getItem(LVK) || "{}"),
+      lim = Date.now() - 3 * 864e5;
+    for (const k in sv) if (sv[k].at > lim && !(typeof LIVE != "undefined" && LIVE[k] && LIVE[k].st == "post")) LV2[k] = sv[k].o;
+  } catch (e) {}
+  const saveFin = () => {
+    try {
+      const sv = JSON.parse(localStorage.getItem(LVK) || "{}");
+      for (const k in LV2) if (LV2[k].st == "post" && !sv[k]) sv[k] = { at: Date.now(), o: LV2[k] };
+      localStorage.setItem(LVK, JSON.stringify(sv));
+    } catch (e) {}
+  };
+  let lateDone = false;
   async function espnPoll() {
     const now = Date.now(),
+      fin = (m) => (typeof LIVE != "undefined" && LIVE[m.id] && LIVE[m.id].st == "post") || (LV2[m.id] && LV2[m.id].st == "post"),
       act = M.filter((m) => {
         const k = kickTs(m);
-        return now > k - 15 * 6e4 && now < k + 150 * 6e4;
+        if (now > k - 15 * 6e4 && now < k + 150 * 6e4) return true;
+        /* sayfa açılışında bir kez: son 36 saatte başlamış ama sonucu hâlâ gelmemiş maçlar */
+        return !lateDone && now > k + 150 * 6e4 && now < k + 36 * 36e5 && !fin(m);
       });
+    lateDone = true;
     if (!act.length && espnOk !== null) return;
     const ds = [
       ...new Set(
@@ -1337,7 +1358,13 @@ ${(() => {
             const H = c.competitors.find((x) => x.homeAway == "home"),
               A = c.competitors.find((x) => x.homeAway == "away");
             if (!H || !A) return;
-            const m = act.find((m) => nmatch(m.h, H.team.displayName || H.team.name) && nmatch(m.a, A.team.displayName || A.team.name));
+            const hn = H.team.displayName || H.team.name,
+              an = A.team.displayName || A.team.name,
+              et = Date.parse(ev.date || "");
+            /* önce iki takım adı; olmazsa aynı başlama saatinde bir takım adı tutan maç (Türkçe adlar: Kızılyıldız, Kopenhag…) */
+            const m =
+              act.find((m) => nmatch(m.h, hn) && nmatch(m.a, an)) ||
+              act.find((m) => Math.abs(kickTs(m) - et) < 6e4 && (nmatch(m.h, hn) || nmatch(m.a, an)));
             if (!m) return;
             const S = ev.status || c.status || {},
               ty = S.type || {},
@@ -1388,6 +1415,7 @@ ${(() => {
       clearInterval(lvTimer);
       lvTimer = null;
     }
+    saveFin();
     if (espnOk) {
       LVSRC = "ESPN canlı · " + new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
       refreshLive();

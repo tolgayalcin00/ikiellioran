@@ -62,7 +62,7 @@ function job_season() {
 function live_window() {
   $now = time();
   $s = db()->prepare("SELECT COUNT(*) FROM games WHERE ts BETWEEN ? AND ? AND st IN ('pre','in')");
-  $s->execute([$now - 3 * 3600, $now + 10 * 60]);
+  $s->execute([$now - 30 * 3600, $now + 10 * 60]);
   return (int)$s->fetchColumn() > 0;
 }
 
@@ -147,10 +147,11 @@ function xg_data() {
 /* ================= Canlı skorlar ================= */
 function job_live() {
   $now = time();
+  /* son 30 saatte başlamış ama hâlâ bitmemiş görünen maçlar da (ziyaret ya da cron gecikse bile sonuçlar gelsin) */
   $s = db()->prepare("SELECT DISTINCT lg FROM games WHERE ts BETWEEN ? AND ? AND st IN ('pre','in')");
-  $s->execute([$now - 3 * 3600, $now + 10 * 60]);
+  $s->execute([$now - 30 * 3600, $now + 10 * 60]);
   $src = all_sources(); $n = 0;
-  $d1 = gmdate('Ymd', $now - 6 * 3600); $d2 = gmdate('Ymd', $now + 3600);
+  $d1 = gmdate('Ymd', $now - 32 * 3600); $d2 = gmdate('Ymd', $now + 3600);
   foreach ($s->fetchAll(PDO::FETCH_COLUMN) as $lg) {
     if (!isset($src[$lg])) continue;
     $r = pull($lg, $src[$lg], $d1, $d2);

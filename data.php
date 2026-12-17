@@ -61,7 +61,9 @@ try {
     return a.some(function (p) { return b.some(function (q) { return tok(p, q); }); });
   };
   B.m.forEach(function (m) {
-    var d = M.find(function (s) { return !s.auto && s.g == m.g && same(s.h, m.h) && same(s.a, m.a); });
+    var d = M.find(function (s) { return !s.auto && s.g == m.g && same(s.h, m.h) && same(s.a, m.a); }) ||
+      /* Türkçe ad farkı (Kızılyıldız / Red Star…): aynı gün ve saatte bir takımı tutan maç */
+      M.find(function (s) { return !s.auto && s.g == m.g && s.t == m.t && (same(s.h, m.h) || same(s.a, m.a)); });
     if (d) {
       /* elle hazırlanmış maçta eksik olan bölümleri otomatik veriden doldur (sekmeler tüm maçlarda aynı olsun) */
       if (B.f[m.id] && !F[d.id]) F[d.id] = B.f[m.id];
