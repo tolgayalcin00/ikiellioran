@@ -201,7 +201,7 @@ button {
 }
 .od {
   display: grid;
-  grid-template-columns: repeat(3, 58px);
+  grid-template-columns: repeat(2, 60px);
   gap: 6px;
 }
 .od div {
@@ -241,7 +241,7 @@ button {
 }
 @media (max-width: 420px) {
   .od {
-    grid-template-columns: repeat(3, 50px);
+    grid-template-columns: repeat(2, 54px);
     gap: 4px;
   }
   .tm .n {

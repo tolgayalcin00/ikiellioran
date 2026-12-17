@@ -538,9 +538,16 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
     th: [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9],
     b4: {"1.5": 0.811, "2.5": 0.58, "3.5": 0.363, "4.5": 0.18},
     b1: {"1.5": 0.87, "2.5": 0.638, "3.5": 0.42, "4.5": 0.246},
+    kg4: 0.563,
     n4: 350,
     n1: 69,
     r: {
+      "KG Var|0.5": [216, 0.602, 43, 0.674],
+      "KG Var|0.55": [153, 0.614, 32, 0.656],
+      "KG Var|0.6": [97, 0.619, 21, 0.619],
+      "KG Var|0.65": [57, 0.649, 11, 0.545],
+      "KG Var|0.7": [22, 0.591, 4, 0.5],
+      "KG Var|0.75": [5, 0.8, 0, null],
       "Üst 1.5|0.5": [349, 0.811, 69, 0.87],
       "Üst 1.5|0.55": [345, 0.812, 69, 0.87],
       "Üst 1.5|0.6": [334, 0.814, 64, 0.875],
@@ -608,6 +615,7 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
     L.sort((a, b) => b[0] - a[0]);
     return L.slice(0, 3);
   }
+  const kgP = (m) => (1 - Math.exp(-m.lh)) * (1 - Math.exp(-m.la));
   const pOf = (G, k) => {
     const [s, l] = k.split(" ");
     return s == "Üst" ? G.ov[l] : 1 - G.ov[l];
@@ -866,6 +874,15 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
     return `<section class="sec"><h3>Takımların maçlarında gol</h3><table class="stt"><thead><tr><th>Maçlar</th><th>Maç başı gol</th><th>2,5 Üst</th><th>KG Var</th></tr></thead><tbody>${rows.join("")}</tbody></table>
 <p class="hint">Bu sezonun lig maçları (football-data.co.uk). Maç başı gol iki takımın toplam golüdür. ${S ? "" : "Avrupa kupası maçında yalnızca lig aşaması maçları var."}</p></section>`;
   }
+  /* Karşılıklı gol (KG Var) satırı: olasılık, iddaa oranı, sonuç. Testte model KG'de fark yaratmadığı için sinyal verilmez. */
+  function kgRow(m, st) {
+    const k = "KG Var",
+      pu = kgP(m),
+      bt = btFor(k, pu),
+      rs = evalBet(k, st),
+      o = iddO(m, k);
+    return `<tr class="${rs ? "b" + rs : ""}"><td><span class="opt">${bfavBtn(m.id, k)}KG Var</span></td><td class="num">${pc(pu)}</td><td class="num">${o ? oddf(o) + `<small class="vl"><span class="vl ${evOf(pu, o) >= 0.05 ? "vp" : evOf(pu, o) >= 0 ? "v0" : "vn"}">${evTxt(evOf(pu, o))}</span></small>` : "—"}</td><td>—${rs ? ` <span class="rs r${rs}">${BST[rs][0]}</span>` : ""}<small style="display:block;color:var(--mut)">${bt ? `testte %${Math.round(bt[2] * 100)} tuttu (${bt[1]} maç)` : "test verisi az"}</small></td></tr>`;
+  }
   function pickCard(m) {
     const G = goalPred(m),
       st = stOf(m),
@@ -890,7 +907,7 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
     };
     return `<section class="pick"><div class="lb"><span>Gol tahmini</span><span class="conf ${S.length ? "c3" : "c1"}">${S.length ? S.map((s) => esc(mkName(s.k))).join(" · ") : "net sinyal yok"}</span></div>
 <div class="pk"><b class="num">${f1(G.lam)}</b><span>beklenen toplam gol${fin != null ? ` · <em>maçta ${fin} gol</em>` : ""}</span></div>
-<table class="stt" style="margin-top:10px"><thead><tr><th>Seçenek</th><th>Olasılık</th><th>${esc(osrc(m))}</th><th>Durum</th></tr></thead><tbody>${LINES.map(row).join("")}</tbody></table>${(() => {
+<table class="stt" style="margin-top:10px"><thead><tr><th>Seçenek</th><th>Olasılık</th><th>${esc(osrc(m))}</th><th>Durum</th></tr></thead><tbody>${LINES.map(row).join("")}${kgRow(m, st)}</tbody></table>${(() => {
       const fr = fairOf(m, "2.5") || fairOf(m, "3.5");
       return typeof IDD != "undefined" && IDD[m.id] ? `<p class="hint" style="margin-top:6px">Oranın altındaki TL değeri: modelin olasılığına göre 100 TL'lik bahsin uzun vadede ortalama getirisi (+ ise oran modele göre değerli). "Adil %": iddaa'nın Üst ve Alt oranlarından payı çıkarılınca kalan olasılık.${fr ? ` iddaa'nın bu maçtaki Alt/Üst payı %${(fr.mg * 100).toFixed(1).replace(".", ",")}.` : ""} Modelin kendi isabeti için <button class="sgo" data-ft="dogruluk">Model doğruluğu →</button></p>` : "";
     })()}
@@ -986,6 +1003,14 @@ ${(() => {
     });
   }
   /* biten maçın bahis sonucu: sinyal varsa sinyaller (hepsi kazandıysa W, biri kaybettiyse L), yoksa 2,5 Üst */
+  /* bültende KG Var: başlamış maçta sonuç ve oran (olasılık zaten sağdaki kutuda) */
+  function kgChip(m) {
+    const st = stOf(m),
+      r = st && st.st != "pre" && st.s ? evalBet("KG Var", st) : null,
+      o = iddO(m, "KG Var");
+    if (!r) return "";
+    return `<span class="chip${bcls(r)}">${r ? BST[r][1] + " " : ""}KG Var ${pc(kgP(m))}${r ? " · " + BST[r][0] : ""}${o ? " · " + esc(osrc(m)) + " " + oddf(o) : r ? " · oran yok" : ""}</span>`;
+  }
   function rowRes(m) {
     const st = stOf(m);
     if (!st || st.st != "post" || !st.s) return null;
@@ -1002,13 +1027,13 @@ ${(() => {
     return `<div class="rw"><button class="row" style="--c1:${rc || H[0]};--c2:${rc || A[0]}" data-id="${m.id}" aria-label="${esc(m.h)} – ${esc(m.a)} analizini aç"><div class="tm">${scoreTag(m)}<span class="t">${sd ? esc(dayShort(m.g || DAY.today)) + " · " : ""}${esc(m.t)} · ${esc(m.c.split(" · ")[1] || "")}</span><span class="n"><i class="dot" style="background:${H[0]}"></i>${esc(m.h)}</span><span class="n"><i class="dot" style="background:${A[0]}"></i>${esc(m.a)}</span>${typeof OZ != "undefined" && OZ[m.id] && (OZ[m.id].tag || OZ[m.id].d) ? `<span class="ozc${OZ[m.id].d ? " d" : ""}">${OZ[m.id].d ? "Derbi" : ""}${OZ[m.id].d && OZ[m.id].tag ? " · " : ""}${esc(OZ[m.id].tag || "")}</span>` : ""}${(() => {
       const G = goalPred(m),
         S = goalSigs(m);
-      return S.length
+      return (S.length
         ? S.map((s) => {
             const r = evalBet(s.k, stOf(m)),
               o = iddO(m, s.k);
             return `<span class="chip${bcls(r)}">${r ? BST[r][1] + " " : ""}${esc(mkName(s.k))} ${pc(s.p)}${r ? " · " + BST[r][0] : ""}${o ? " · " + esc(osrc(m)) + " " + oddf(o) : r ? " · oran yok" : ""}</span>`;
           }).join("")
-        : (() => {
+        : "") + (S.length ? "" : (() => {
             /* sinyal yoksa: biten maçta modelin 2,5 Üst tahmininin sonucu yine yazılsın */
             const st = stOf(m),
               r = st && st.st != "pre" && st.s ? evalBet("Üst 2.5", st) : null;
@@ -1018,10 +1043,10 @@ ${(() => {
                   return o ? " · " + esc(osrc(m)) + " " + oddf(o) : " · oran yok";
                 })()}</span>`
               : `<span class="chip" style="opacity:.6">Beklenen ${f1(G.lam)} gol · net sinyal yok</span>`;
-          })();
+          })()) + kgChip(m);
     })()}</div><div class="od">${(() => {
       const G = goalPred(m);
-      return `<div><small>Gol</small><b class="num">${f1(G.lam)}</b></div><div class="${G.o25 >= 0.6 && G.o35 < 0.5 ? "top" : ""}" style="--bc:#c0392b;--bt:#fff"><small>2,5 Üst</small><b class="num">${pc(G.o25)}</b></div><div class="${G.o35 >= 0.5 ? "top" : ""}" style="--bc:#c0392b;--bt:#fff"><small>3,5 Üst</small><b class="num">${pc(G.o35)}</b></div>`;
+      return `<div><small>Gol</small><b class="num">${f1(G.lam)}</b></div><div class="${G.o25 >= 0.6 && G.o35 < 0.5 ? "top" : ""}" style="--bc:#c0392b;--bt:#fff"><small>2,5 Üst</small><b class="num">${pc(G.o25)}</b></div><div class="${G.o35 >= 0.5 ? "top" : ""}" style="--bc:#c0392b;--bt:#fff"><small>3,5 Üst</small><b class="num">${pc(G.o35)}</b></div><div><small>KG Var</small><b class="num">${pc(kgP(m))}</b></div>`;
     })()}</div></button>${favBtn(m.id)}</div>`;
   }
 

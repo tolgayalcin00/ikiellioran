@@ -23,9 +23,9 @@ try {
       if ($r['st'] === 'in') { $o['min'] = $x['min'] ?? ''; $o['per'] = $x['per'] ?? 1; }
       $live[$r['id']] = $o;
     }
-    try { $s = db()->prepare("SELECT id,o25,o35,u25,u35 FROM odds WHERE id IN ($in)"); $s->execute($ids); }
-    catch (Throwable $e) { $s = db()->prepare("SELECT id,o25,o35 FROM odds WHERE id IN ($in)"); $s->execute($ids); }
-    foreach ($s as $r) { $o = []; foreach (['o25' => 'Üst 2.5', 'o35' => 'Üst 3.5', 'u25' => 'Alt 2.5', 'u35' => 'Alt 3.5'] as $c => $k) if (isset($r[$c]) && $r[$c] !== null) $o[$k] = (float)$r[$c]; if ($o) $idd[$r['id']] = $o; }
+    try { $s = db()->prepare("SELECT id,o25,o35,u25,u35,kgv,kgy FROM odds WHERE id IN ($in)"); $s->execute($ids); }
+    catch (Throwable $e) { $s = db()->prepare("SELECT id,o25,o35,u25,u35 FROM odds WHERE id IN ($in)"); $s->execute($ids); }
+    foreach ($s as $r) { $o = []; foreach (['o25' => 'Üst 2.5', 'o35' => 'Üst 3.5', 'u25' => 'Alt 2.5', 'u35' => 'Alt 3.5', 'kgv' => 'KG Var', 'kgy' => 'KG Yok'] as $c => $k) if (isset($r[$c]) && $r[$c] !== null) $o[$k] = (float)$r[$c]; if ($o) $idd[$r['id']] = $o; }
   }
   $built = (int)($B['built'] ?? 0); $ir = (int)meta('iddaa_read'); $lv = (int)meta('t_live_ok');
   $day = [

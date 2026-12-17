@@ -38,11 +38,12 @@ function run_due($force = '') {
   return $out;
 }
 function migrate() {
-  if ((int)meta('schema') >= 3) return;
+  if ((int)meta('schema') >= 4) return;
   foreach (['ALTER TABLE odds ADD COLUMN u25 DECIMAL(5,2) NULL', 'ALTER TABLE odds ADD COLUMN u35 DECIMAL(5,2) NULL',
+    'ALTER TABLE odds ADD COLUMN kgv DECIMAL(5,2) NULL', 'ALTER TABLE odds ADD COLUMN kgy DECIMAL(5,2) NULL',
     "CREATE TABLE IF NOT EXISTS lineups (id VARCHAR(24) PRIMARY KEY, j TEXT, upd INT) CHARSET=utf8mb4",
     "CREATE TABLE IF NOT EXISTS absences (id VARCHAR(24) PRIMARY KEY, j TEXT, upd INT) CHARSET=utf8mb4"] as $q) { try { db()->exec($q); } catch (Throwable $e) { } }
-  meta('schema', 3);
+  meta('schema', 4);
 }
 function job_season() {
   @set_time_limit(900);
@@ -193,6 +194,13 @@ function job_odds() {
     $d = (int)($e['d'] ?? 0); if ($d > 2e10) $d = intdiv($d, 1000);
     $o = [];
     foreach (($e['m'] ?? []) as $m) {
+      /* Karşılıklı gol: iki sonuçlu "Var" / "Yok" pazarı */
+      $oo = $m['o'] ?? [];
+      if (count($oo) === 2 && empty($m['sov'])) {
+        $kv = null; $ky = null;
+        foreach ($oo as $oc) { $nm = trim($oc['n'] ?? ''); $od = (float)($oc['odd'] ?? 0); if ($nm === 'Var') $kv = $od; elseif ($nm === 'Yok') $ky = $od; }
+        if ($kv > 1.0 && $ky > 1.0 && !isset($o['KG Var'])) { $o['KG Var'] = $kv; $o['KG Yok'] = $ky; continue; }
+      }
       if ((int)($m['t'] ?? 0) !== 2 || (int)($m['st'] ?? 0) !== 101) continue;
       $line = (string)(float)($m['sov'] ?? 0);
       if ($line !== '2.5' && $line !== '3.5') continue;
@@ -206,7 +214,7 @@ function job_odds() {
     $E[] = ['d' => $d, 'hn' => $hn, 'an' => $an, 'o' => $o];
   }
   migrate();
-  $q = db()->prepare('INSERT INTO odds(id,o25,o35,u25,u35,rd) VALUES(?,?,?,?,?,?) ON DUPLICATE KEY UPDATE o25=VALUES(o25),o35=VALUES(o35),u25=VALUES(u25),u35=VALUES(u35),rd=VALUES(rd)');
+  $q = db()->prepare('INSERT INTO odds(id,o25,o35,u25,u35,kgv,kgy,rd) VALUES(?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE o25=VALUES(o25),o35=VALUES(o35),u25=VALUES(u25),u35=VALUES(u35),kgv=VALUES(kgv),kgy=VALUES(kgy),rd=VALUES(rd)');
   $hit = 0;
   foreach ($G as $g) {
     $best = null; $bs = 0;
@@ -216,7 +224,7 @@ function job_odds() {
       $b = max(iddaa_side($e['an'], $g['away']), $g['ar'] ? iddaa_side($e['an'], $g['ar']) : 0); if (!$b) continue;
       if ($a + $b > $bs) { $bs = $a + $b; $best = $e; }
     }
-    if ($best && $best['o']) { $q->execute([$g['id'], $best['o']['Üst 2.5'] ?? null, $best['o']['Üst 3.5'] ?? null, $best['o']['Alt 2.5'] ?? null, $best['o']['Alt 3.5'] ?? null, $now]); $hit++; }
+    if ($best && $best['o']) { $q->execute([$g['id'], $best['o']['Üst 2.5'] ?? null, $best['o']['Üst 3.5'] ?? null, $best['o']['Alt 2.5'] ?? null, $best['o']['Alt 3.5'] ?? null, $best['o']['KG Var'] ?? null, $best['o']['KG Yok'] ?? null, $now]); $hit++; }
   }
   meta('iddaa_read', $now);
   $m = 'odds: ' . count($G) . ' maçın ' . $hit . "'inde iddaa oranı";
