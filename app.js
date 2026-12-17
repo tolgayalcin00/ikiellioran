@@ -886,7 +886,7 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
   function sigRow(m, k, p, o, r, H) {
     const st = stOf(m),
       sc = st && st.s && st.st != "pre" ? `${st.s[0]}-${st.s[1]}` : "";
-    return `<li class="sgr${r ? " b" + r : ""}"><button class="srw" data-id="${m.id}" style="--c1:${H}" aria-label="${esc(mkName(k))}, ${esc(m.h)} – ${esc(m.a)} analizini aç"><span class="sk">${esc(mkName(k))}<small>${m.t ? esc(m.t) : ""}</small></span><span class="sm" title="${esc(comp(m))}"><b><span>${esc(m.h)}</span>${sc ? `<em>${st.s[0]}</em>` : ""}</b><b><span>${esc(m.a)}</span>${sc ? `<em>${st.s[1]}</em>` : ""}</b></span><span class="sp num">${pc(p)}</span><span class="so num">${o && o > 1.001 ? oddf(o) : "—"}</span><span class="sr${r ? " r" + r : ""}">${r ? BST[r][1] : ""}</span></button>${bfavBtn(m.id, k)}</li>`;
+    return `<li class="sgr${r ? " b" + r : ""}"><button class="srw" data-id="${m.id}" style="--c1:${barCol(m, r == "W" || r == "L" ? r : null)}" aria-label="${esc(mkName(k))}, ${esc(m.h)} – ${esc(m.a)} analizini aç"><span class="sk">${esc(mkName(k))}<small>${m.t ? esc(m.t) : ""}</small></span><span class="sm" title="${esc(comp(m))}"><b><span>${esc(m.h)}</span>${sc ? `<em>${st.s[0]}</em>` : ""}</b><b><span>${esc(m.a)}</span>${sc ? `<em>${st.s[1]}</em>` : ""}</b></span><span class="sp num">${pc(p)}</span><span class="so num">${o && o > 1.001 ? oddf(o) : "—"}</span><span class="sr${r ? " r" + r : ""}">${r ? BST[r][1] : ""}</span></button>${bfavBtn(m.id, k)}</li>`;
   }
   function btTable() {
     const pct = (x) => (x == null ? "—" : "%" + Math.round(x * 100));
@@ -1125,11 +1125,21 @@ ${(() => {
       R = (S.length ? S.map((x) => x.k) : ["Üst 2.5"]).map((k) => evalBet(k, st));
     return R.includes("L") ? "L" : R.every((r) => r == "W") ? "W" : null;
   }
+  /* Satır çubuğu rengi (18 Aralık): başlamamış gri, oynanıyor sarı, kazandı yeşil, kaybetti kırmızı */
+  const BARC = { pre: "#8e8e93", in: "#f5c518", W: "#1f9d55", L: "#d93a3a" };
+  function barCol(m, r) {
+    const st = stOf(m);
+    if (st && st.st == "in") return BARC.in;
+    if (st && st.st == "post" && st.s) {
+      const x = r === undefined ? rowRes(m) : r;
+      return x == "W" ? BARC.W : x == "L" ? BARC.L : BARC.pre;
+    }
+    return BARC.pre;
+  }
   function rowHTML(m, sd) {
     const H = tcol(m.h, 0),
       A = tcol(m.a, 1),
-      RR = rowRes(m),
-      rc = RR ? (RR == "W" ? "#1f9d55" : "#d93a3a") : null;
+      rc = barCol(m);
 
     return `<div class="rw"><button class="row" style="--c1:${rc || H[0]};--c2:${rc || A[0]}" data-id="${m.id}" aria-label="${esc(m.h)} – ${esc(m.a)} analizini aç"><div class="tm">${scoreTag(m)}<span class="t">${sd ? esc(dayShort(m.g || DAY.today)) + " · " : ""}${esc(m.t)} · ${esc(m.c.split(" · ")[1] || "")}</span><span class="n"><i class="dot" style="background:${H[0]}"></i>${esc(m.h)}</span><span class="n"><i class="dot" style="background:${A[0]}"></i>${esc(m.a)}</span>${typeof OZ != "undefined" && OZ[m.id] && (OZ[m.id].tag || OZ[m.id].d) ? `<span class="ozc${OZ[m.id].d ? " d" : ""}">${OZ[m.id].d ? "Derbi" : ""}${OZ[m.id].d && OZ[m.id].tag ? " · " : ""}${esc(OZ[m.id].tag || "")}</span>` : ""}${(() => {
       const G = goalPred(m),
