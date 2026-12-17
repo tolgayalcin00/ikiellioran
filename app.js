@@ -968,11 +968,21 @@ ${(() => {
       b.addEventListener("click", () => go(b.dataset.id == "ozel" ? "ozel" : "mac-" + b.dataset.id));
     });
   }
+  /* biten maçın bahis sonucu: sinyal varsa sinyaller (hepsi kazandıysa W, biri kaybettiyse L), yoksa 2,5 Üst */
+  function rowRes(m) {
+    const st = stOf(m);
+    if (!st || st.st != "post" || !st.s) return null;
+    const S = goalSigs(m),
+      R = (S.length ? S.map((x) => x.k) : ["Üst 2.5"]).map((k) => evalBet(k, st));
+    return R.includes("L") ? "L" : R.every((r) => r == "W") ? "W" : null;
+  }
   function rowHTML(m, sd) {
     const H = tcol(m.h, 0),
-      A = tcol(m.a, 1);
+      A = tcol(m.a, 1),
+      RR = rowRes(m),
+      rc = RR ? (RR == "W" ? "#1f9d55" : "#d93a3a") : null;
 
-    return `<div class="rw"><button class="row" style="--c1:${H[0]};--c2:${A[0]}" data-id="${m.id}" aria-label="${esc(m.h)} – ${esc(m.a)} analizini aç"><div class="tm">${scoreTag(m)}<span class="t">${sd ? esc(dayShort(m.g || DAY.today)) + " · " : ""}${esc(m.t)} · ${esc(m.c.split(" · ")[1] || "")}</span><span class="n"><i class="dot" style="background:${H[0]}"></i>${esc(m.h)}</span><span class="n"><i class="dot" style="background:${A[0]}"></i>${esc(m.a)}</span>${typeof OZ != "undefined" && OZ[m.id] && (OZ[m.id].tag || OZ[m.id].d) ? `<span class="ozc${OZ[m.id].d ? " d" : ""}">${OZ[m.id].d ? "Derbi" : ""}${OZ[m.id].d && OZ[m.id].tag ? " · " : ""}${esc(OZ[m.id].tag || "")}</span>` : ""}${(() => {
+    return `<div class="rw"><button class="row" style="--c1:${rc || H[0]};--c2:${rc || A[0]}" data-id="${m.id}" aria-label="${esc(m.h)} – ${esc(m.a)} analizini aç"><div class="tm">${scoreTag(m)}<span class="t">${sd ? esc(dayShort(m.g || DAY.today)) + " · " : ""}${esc(m.t)} · ${esc(m.c.split(" · ")[1] || "")}</span><span class="n"><i class="dot" style="background:${H[0]}"></i>${esc(m.h)}</span><span class="n"><i class="dot" style="background:${A[0]}"></i>${esc(m.a)}</span>${typeof OZ != "undefined" && OZ[m.id] && (OZ[m.id].tag || OZ[m.id].d) ? `<span class="ozc${OZ[m.id].d ? " d" : ""}">${OZ[m.id].d ? "Derbi" : ""}${OZ[m.id].d && OZ[m.id].tag ? " · " : ""}${esc(OZ[m.id].tag || "")}</span>` : ""}${(() => {
       const G = goalPred(m),
         S = goalSigs(m);
       return S.length
@@ -986,7 +996,7 @@ ${(() => {
             const st = stOf(m),
               r = st && st.st != "pre" && st.s ? evalBet("Üst 2.5", st) : null;
             return r
-              ? `<span class="chip${bcls(r)}">${BST[r][1]} 2,5 Üst ${pc(G.o25)} · ${st.s[0] + st.s[1]} gol · ${BST[r][0]}</span><span class="chip" style="opacity:.6">sinyal yoktu</span>`
+              ? `<span class="chip${bcls(r)}">${BST[r][1]} 2,5 Üst ${pc(G.o25)} · ${st.s[0] + st.s[1]} gol · ${BST[r][0]}</span>`
               : `<span class="chip" style="opacity:.6">Beklenen ${f1(G.lam)} gol · net sinyal yok</span>`;
           })();
     })()}</div><div class="od">${(() => {
