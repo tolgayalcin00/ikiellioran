@@ -870,16 +870,23 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
       btv = bt ? `<p class="lvnote" style="margin:4px 0 8px"><b>Dikkat:</b> geriye dönük testte bu tür bahisler ${bt[0].n + bt[1].n} bahiste net ${Math.round((bt[0].pr + bt[1].pr) * 100)} TL ${bt[0].pr + bt[1].pr >= 0 ? "kazandırdı" : "kaybettirdi"} (100 TL'lik bahislerle). Modelin "değer" bulması tek başına güvenilir değil.</p>` : "";
     const note = btv + `<p class="hint">Liste, modele göre 100 TL'lik bahsin ortalama getirisi +5 TL ve üstü olan Üst seçenekleridir (olasılık en az %30). Getiri, model olasılığı × oran − 1 ile hesaplanır; model yanılırsa değer de yanılır, bu yüzden <button class="sgo" data-ft="dogruluk">Model doğruluğu →</button> sayfasındaki isabeti de kontrol et. "Adil %", iddaa'nın Üst ve Alt oranlarından payı çıkarılmış olasılıktır.</p>`;
     if (!L.length) return `<section class="bnk vbk">${head}${note}</section>`;
-    return `<section class="bnk vbk">${head}<ol>${L.sort((a, b) => b.ev - a.ev)
+    return `<section class="bnk vbk">${head}${SGH}<ol class="sgo2">${L.sort((a, b) => b.ev - a.ev)
       .slice(0, 12)
       .map((x, i) => {
         const m = x.m,
           r = evalBet(x.k, stOf(m)),
           H = tcol(m.h, 0)[0],
           A = tcol(m.a, 1)[0];
-        return `<li class="sgl${r ? " b" + r : ""}"><button class="bk" data-id="${m.id}" style="--c1:${H};--c2:${A}" aria-label="${esc(m.h)} – ${esc(m.a)} analizini aç"><span class="bn num${bcls(r)}">${r ? BST[r][1] : i + 1}</span><span class="bm"><small>${m.t ? esc(m.t) + " · " : ""}${esc(comp(m))}</small><b>${esc(mkName(x.k))} · ${esc(m.h)} – ${esc(m.a)}</b><em>beklenen ${f1(goalPred(m).lam)} gol · model %${Math.round(x.p * 100)}${x.fr ? ` · iddaa adil %${Math.round(x.fr.p * 100)}` : ""}${r ? ` <span class="rs r${r}">${BST[r][0]}</span>` : ""}</em><em style="font-weight:700;color:var(--ink)">${esc(osrc(m))} ${oddf(x.o)} · <span class="vl vp">${evTxt(x.ev)} / 100 TL</span></em></span><span class="bp"><b class="num">${pc(x.p)}</b><i><u style="width:${(x.p * 100).toFixed(0)}%"></u></i></span></button>${bfavBtn(m.id, x.k)}</li>`;
+        return sigRow(m, x.k, x.p, x.o, r, H);
       })
       .join("")}</ol>${note}</section>`;
+  }
+  /* Ana sayfa sinyal satırı (18 Aralık, sade liste): seçenek · maç · olasılık · oran · sonuç */
+  const SGH = '<div class="sgh"><span>Seçenek</span><span>Maç</span><span>Olas.</span><span>Oran</span><span></span></div>';
+  function sigRow(m, k, p, o, r, H) {
+    const st = stOf(m),
+      sc = st && st.s && st.st != "pre" ? `${st.s[0]}-${st.s[1]}` : "";
+    return `<li class="sgr${r ? " b" + r : ""}"><button class="srw" data-id="${m.id}" style="--c1:${H}" aria-label="${esc(mkName(k))}, ${esc(m.h)} – ${esc(m.a)} analizini aç"><span class="sk">${esc(mkName(k))}<small>${m.t ? esc(m.t) : ""}</small></span><span class="sm" title="${esc(comp(m))}"><b><span>${esc(m.h)}</span>${sc ? `<em>${st.s[0]}</em>` : ""}</b><b><span>${esc(m.a)}</span>${sc ? `<em>${st.s[1]}</em>` : ""}</b></span><span class="sp num">${pc(p)}</span><span class="so num">${o && o > 1.001 ? oddf(o) : "—"}</span><span class="sr${r ? " r" + r : ""}">${r ? BST[r][1] : ""}</span></button>${bfavBtn(m.id, k)}</li>`;
   }
   function btTable() {
     const pct = (x) => (x == null ? "—" : "%" + Math.round(x * 100));
@@ -904,7 +911,7 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
     const hint = `<p class="hint">Sinyaller geriye dönük testten (1 Kasım–14 Aralık, ${BTT.n4} lig maçı; her maç yalnızca kendinden önceki sonuçlarla yeniden tahmin edildi). Sinyal eşikleri: 2,5 Üst ≥ %65 (testte %70, tüm maçlarda %58) ve KG Var ≥ %60 (testte %62, tüm maçlarda %56; KG Var'da model ortalamadan yalnızca biraz iyi). Liste olasılığa göre sıralıdır. iddaa oranları ${esc(IDDSRC)} itibarıyla okundu, yalnızca bilgi içindir ve değişebilir; iddaa hafta sonu maçlarını bültene genelde birkaç gün önce ekler, henüz eklenmemiş maçlarda "oran henüz yok" yazar. 1,5 Üst zaten maçların %81'inde geldiği için (model fark yaratmıyor) sinyal verilmez. Örneklem küçük; oranlar garanti değildir.</p>`;
     if (!DM.length) return "";
     if (!L.length) return `<section class="bnk">${head}${btTable()}${hint}</section>`;
-    const grp = `<ol>${L.sort((a, b) => b.s.p - a.s.p)
+    const grp = `${SGH}<ol class="sgo2">${L.sort((a, b) => b.s.p - a.s.p)
       .map((x, i) => {
         const m = x.m,
           k = x.s.k,
@@ -912,7 +919,7 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
           r = evalBet(k, stOf(m)),
           H = tcol(m.h, 0)[0],
           A = tcol(m.a, 1)[0];
-        return `<li class="sgl${r ? " b" + r : ""}"><button class="bk" data-id="${m.id}" style="--c1:${H};--c2:${A}" aria-label="${esc(m.h)} – ${esc(m.a)} analizini aç"><span class="bn num${bcls(r)}">${r ? BST[r][1] : i + 1}</span><span class="bm"><small>${m.t ? esc(m.t) + " · " : ""}${esc(comp(m))}</small><b>${esc(mkName(k))} · ${esc(m.h)} – ${esc(m.a)}</b><em>beklenen ${f1(x.G.lam)} gol · testte bu eşikte %${Math.round(T[1] * 100)} tuttu${r ? ` <span class="rs r${r}">${BST[r][0]}</span>` : ""}</em><em style="font-weight:700;color:var(--ink)">${esc(iddTxt(m, k))}${iddO(m, k) ? ` · <span class="vl ${evOf(x.s.p, iddO(m, k)) >= 0 ? "vp" : "vn"}">${evTxt(evOf(x.s.p, iddO(m, k)))}</span>` : ""}${iddO(m, k) ? ` <span style="font-weight:500;color:var(--mut)">(oranın ima ettiği olasılık ~%${Math.round(100 / iddO(m, k))})</span>` : ""}</em></span><span class="bp"><b class="num">${pc(x.s.p)}</b><i><u style="width:${(x.s.p * 100).toFixed(0)}%"></u></i></span></button>${bfavBtn(m.id, k)}</li>`;
+        return sigRow(m, k, x.s.p, iddO(m, k), r, H);
       })
       .join("")}</ol>`;
     return `<section class="bnk">${head}${grp}${btTable()}${hint}</section>`;

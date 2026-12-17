@@ -4706,3 +4706,78 @@ html:not(.dark) .sgn {
   color: #d9620f;
   text-shadow: 0 0 1px rgba(217, 98, 15, 0.6), 0 0 5px rgba(255, 138, 61, 0.35);
 }
+
+/* Ana sayfa sinyal listesi: sade satırlar (18 Aralık) */
+.sgh, .srw {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) 38px 36px 20px;
+  gap: 8px;
+  align-items: center;
+}
+.sgh {
+  padding: 0 46px 4px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--soft);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.sgh span:nth-child(3), .sgh span:nth-child(4) { text-align: right; }
+.bnk ol.sgo2 { border-top: 1px solid var(--line); }
+.bnk li.sgr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 34px;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+.srw {
+  width: 100%;
+  min-height: 54px;
+  padding: 8px 0 8px 9px;
+  border: 0;
+  border-left: 3px solid var(--c1);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.srw:hover { background: var(--chip); }
+.srw .sk {
+  display: grid;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ac);
+  white-space: nowrap;
+}
+.srw .sk small { font-size: 11px; font-weight: 600; color: var(--mut); }
+.srw .sm { display: grid; min-width: 0; }
+.srw .sm b {
+  display: flex;
+  min-width: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+}
+.srw .sm b span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.srw .sm small {
+  font-size: 11.5px;
+  color: var(--mut);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.srw .sm b em { flex: none; margin-left: 6px; font-style: normal; font-weight: 800; color: var(--ac); }
+.srw .sp { font-size: 15px; font-weight: 800; text-align: right; }
+.srw .so { font-size: 13.5px; font-weight: 600; color: var(--mut); text-align: right; }
+.srw .sr {
+  width: 20px; height: 20px; border-radius: 50%;
+  display: grid; place-items: center;
+  font-size: 11px; font-weight: 800; color: #fff;
+}
+.srw .sr.rW { background: #22a45d; }
+.srw .sr.rL { background: #e5484d; }
+.srw .sr.rw { background: transparent; color: #22a45d; }
+.srw .sr.rl { background: transparent; color: #e5484d; }
+.bnk li.sgr.bW .srw { border-left-color: #22a45d; }
+.bnk li.sgr.bL .srw { border-left-color: #e5484d; }
+.bnk li.sgr .fav.bfav { width: 34px; height: 34px; }
