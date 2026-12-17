@@ -4583,3 +4583,36 @@ html.dark .spt b {
 .btc td:nth-child(3) {
   white-space: nowrap;
 }
+/* üst menü: Kupon düğmesi */
+.kbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 17px;
+  border: 1px solid var(--ac);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.kbtn svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+.kbtn,
+.kbtn svg {
+  flex-shrink: 0;
+}
+@media (max-width: 480px) {
+  .bar .date {
+    display: none;
+  }
+}

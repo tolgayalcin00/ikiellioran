@@ -274,6 +274,23 @@
   ];
   const nextOf = (t) =>
     M.filter((m) => (m.g || DAY.today) >= DAY.today && (m.h == t || m.a == t) && !(stOf(m) && stOf(m).st == "post")).sort((a, b) => (a.g + a.t).localeCompare(b.g + b.t))[0];
+  /* Günün kuponu: ayrı sayfa (bültende gösterilmez), üst menüdeki "Kupon" düğmesiyle açılır */
+  function couponPage() {
+    document.getElementById("dl").textContent = dayLong(day);
+    const DM = M.filter((m) => (m.g || DAY.today) == day);
+    app.innerHTML = `<div class="w"><button class="back" id="bk">← Bülten</button><h1 class="pgt">Günün kuponu</h1>${dayStrip()}${couponSec(DM) || `<p class="emptyp">Bu gün maç yok.</p>`}${footHTML()}</div>`;
+    document.getElementById("bk").onclick = () => goBack();
+    wireRows(app);
+    app.querySelectorAll("[data-day]").forEach(
+      (b) =>
+        (b.onclick = () => {
+          day = b.dataset.day;
+          couponPage();
+          scrollTo(0, 0);
+        }),
+    );
+    hiNums(app.querySelector(".w"));
+  }
   function trendPage() {
     const T = typeof TRD != "undefined" ? TRD : {},
       ks = Object.keys(T);
@@ -424,7 +441,7 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
   /* Alt bilgi (bülten, maç ve profil sayfalarında) */
   const footHTML = () => `<footer class="ft">
 <div class="ft-top"><a class="ft-brand" href="#" data-ft=""><img src="logo.svg?v=2" alt="" width="34" height="34">ikiellioran</a><p>İstatistiğe dayalı toplam gol tahminleri, Üst sinyalleri, iddaa oranları ve günün kuponu.</p></div>
-<nav class="ft-nav" aria-label="Alt menü"><button type="button" data-ft="">Bülten</button><button type="button" data-ft="trend">Trendler</button><button type="button" data-ft="dogruluk">Doğruluk</button><button type="button" data-ft="profil">Profilim</button><button type="button" data-ft="top">Yukarı ↑</button></nav>
+<nav class="ft-nav" aria-label="Alt menü"><button type="button" data-ft="">Bülten</button><button type="button" data-ft="kupon">Kupon</button><button type="button" data-ft="trend">Trendler</button><button type="button" data-ft="dogruluk">Doğruluk</button><button type="button" data-ft="profil">Profilim</button><button type="button" data-ft="top">Yukarı ↑</button></nav>
 <dl class="ft-info"><div><dt>Son güncelleme</dt><dd>${esc(DAY.data || "")}</dd></div><div><dt>Kaynaklar</dt><dd>ESPN · iddaa.com · statmuse</dd></div><div><dt>Kapsam</dt><dd>8 lig · 3 Avrupa kupası · 8 ulusal kupa</dd></div></dl>
 <div class="ft-warn"><span class="ft-18">18+</span><p>Tahminler garanti değildir; kaybetmeyi göze alamayacağın parayla oynama. Türkiye'de yalnızca lisanslı kanallar yasaldır. Sonuçlar 90 dakikaya göredir; oranlar yalnızca bilgi içindir.</p></div>
 <p class="ft-copy">© ${String(DAY.today || "").slice(0, 4) || new Date().getFullYear()} ikiellioran</p></footer>`;
@@ -1356,7 +1373,7 @@ ${(() => {
     });
     app.innerHTML = `<div class="w">${dayStrip()}<div class="sbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="q" type="search" placeholder="Takım ya da lig ara (5 gün)" autocomplete="off" aria-label="Maç ara" value="${esc(Q)}"><button type="button" id="qx" aria-label="Aramayı temizle" ${Q ? "" : "hidden"}>×</button></div><div id="sr">${searchHTML(Q)}</div><div id="bl" ${Q.trim() ? "hidden" : ""}><div id="favw">${favHTML()}</div><section class="hero"><h1>${day == DAY.today ? "Günün bülteni" : esc(dayShort(day))}</h1><span class="hsub">${DM.length ? DM.length + " maç" : "Maç yok"}</span></section>
 ${liveBar(DM)}
-${couponSec(DM)}${banko(DM)}${valueSec(DM)}
+${banko(DM)}${valueSec(DM)}
 
 ${DM.length ? "" : `<section class="empty"><b>${esc(dayLong(day))}</b><p>Süper Lig, Premier Lig, LaLiga, Serie A, Bundesliga, Liga Portugal, Superliga ve Ligue 1'de bu tarihte maç yok. Avrupa'da bu günler genelde kupa maçlarına ayrılır. Superliga ve Ligue 1 şu an kış arasında.</p><button class="btn" id="nxd">Maç olan ilk güne git →</button></section>`}
 ${groups.map((g) => `<section class="grp"><div class="gh" style="--gc:${CC[g.n] || "#0c0c0e"}"><h2>${esc(g.n)}</h2><span>${g.m.length} maç</span></div>${g.m.map((m) => rowHTML(m)).join("")}</section>`).join("")}
@@ -2807,6 +2824,8 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
       profilePage();
     } else if (h == "trend") {
       trendPage();
+    } else if (h == "kupon") {
+      couponPage();
     } else if (h == "dogruluk") {
       calPage();
     } else if (h == "ozel") {
@@ -3404,6 +3423,11 @@ ${catEd}
         }),
     );
   }
+  document.getElementById("kbtn") &&
+    document.getElementById("kbtn").addEventListener("click", () => {
+      if (view != "kupon") go("kupon");
+      else scrollTo({ top: 0, behavior: "smooth" });
+    });
   document.getElementById("pbtn").addEventListener("click", () => {
     if (view != "profil") {
       PBACK = view;
