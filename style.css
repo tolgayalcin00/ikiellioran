@@ -1,11 +1,21 @@
 :root {
   color-scheme: light;
-  --bg: #fff;
-  --ink: #0c0c0e;
-  --mut: #6e6e74;
-  --soft: #9a9aa0;
-  --line: #ececea;
-  --zone: #f6f6f4;
+  --bg: #f4f5f8;
+  --card: #fff;
+  --zone: #fff;
+  --chip: #eef1f7;
+  --hover: #eceff5;
+  --barbg: rgba(244, 245, 248, 0.94);
+  --line: #e2e5eb;
+  --line2: #cfd4dd;
+  --ink: #14161b;
+  --mut: #5c6270;
+  --soft: #858b98;
+  --gold: #3d5ce0;
+  --wbg: #e7f4ec;
+  --lbg: #fdecec;
+  --wtx: #1f8a4c;
+  --ltx: #c62828;
   --ac: #3d5ce0;
   --w: #0f7b3f;
   --l: #c0281d;
@@ -693,7 +703,7 @@ button {
 .bm em {
   font-style: normal;
   font-size: 12.5px;
-  color: #4a4f59;
+  color: var(--mut);
 }
 .bv {
   font-size: 11.5px;
@@ -739,7 +749,7 @@ button {
   font-size: 11px;
   padding: 2px 8px;
   background: #eef0f4;
-  color: #4a4f59;
+  color: var(--mut);
 }
 .bp .conf.c3 {
   background: #e3f7ea;
@@ -2096,7 +2106,7 @@ button {
   display: flex;
   align-items: center;
 }
-html.dark .days {
+html .days {
   display: flex;
   gap: 6px;
   overflow-x: auto;
@@ -2104,7 +2114,7 @@ html.dark .days {
   margin: 12px 0 2px;
   padding: 2px 0 4px;
 }
-html.dark .days button {
+html .days button {
   flex: 1 0 56px;
   display: grid;
   grid-template-columns: auto auto;
@@ -2116,21 +2126,21 @@ html.dark .days button {
   border-radius: 12px;
   min-height: 0;
 }
-html.dark .days small {
+html .days small {
   grid-column: 1/-1;
   text-align: center;
   font-size: 11px;
   line-height: 1.2;
   font-weight: 700;
 }
-html.dark .days b {
+html .days b {
   font-size: 16px;
   line-height: 1;
 }
-html.dark .days span {
+html .days span {
   display: none;
 }
-html.dark .days em {
+html .days em {
   margin: 0;
   font-size: 11px;
   min-width: 18px;
@@ -2143,416 +2153,333 @@ html.dark .days em {
   font-weight: 700;
 }
 html.dark {
+  color-scheme: dark;
   --bg: #1a1b1f;
+  --card: #232529;
+  --zone: #232529;
+  --chip: #2b2e36;
+  --hover: #202226;
+  --barbg: rgba(26, 27, 31, 0.94);
+  --line: #30333a;
+  --line2: #3d4048;
   --ink: #eceef3;
   --mut: #a3a7b2;
-  --soft: #757a86;
-  --line: #30333a;
-  --zone: #232529;
+  --soft: #8a8f9b;
   --ac: #7c94ff;
-  --card: #232529;
+  --gold: #7c94ff;
+  --wbg: #14231a;
+  --lbg: #2d1616;
+  --wtx: #5fd08a;
+  --ltx: #ff7a7e;
 }
-html.dark body {
+html body {
   background: var(--bg);
   color: var(--ink);
 }
-html.dark .bar {
-  background: rgba(26, 27, 31, 0.94);
-  border-color: #30333a;
+html .bar {
+  background: var(--barbg);
+  border-color: var(--line);
 }
-html.dark .brand {
+html .brand {
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-html.dark .od div,
-html.dark .cta,
-html.dark .back,
-html.dark .tabs,
-html.dark .bk,
-html.dark .kmb div,
-html.dark .days button,
-html.dark .btn,
-html.dark .dist .bx,
-html.dark .st,
-html.dark .s2,
-html.dark .zr,
-html.dark .cmp div,
-html.dark .iy div,
-html.dark .ex,
-html.dark .kr div,
-html.dark .kp div,
-html.dark .fm input,
-html.dark .prob div,
-html.dark .hc,
-html.dark .ozt,
-html.dark .dby,
-html.dark .lres div,
-html.dark .empty,
-html.dark .gg > div {
+html .od div,
+html .cta,
+html .back,
+html .tabs,
+html .bk,
+html .kmb div,
+html .days button,
+html .btn,
+html .dist .bx,
+html .st,
+html .s2,
+html .zr,
+html .cmp div,
+html .iy div,
+html .ex,
+html .kr div,
+html .kp div,
+html .fm input,
+html .prob div,
+html .hc,
+html .ozt,
+html .dby,
+html .lres div,
+html .empty,
+html .gg > div {
   background: var(--card) !important;
   color: var(--ink);
   border-color: var(--line) !important;
 }
-html.dark .days button[aria-pressed="true"] {
+html .days button[aria-pressed="true"] {
   background: var(--ac) !important;
   color: #ffffff;
 }
-html.dark .days button[aria-pressed="true"] small,
-html.dark .days button[aria-pressed="true"] b {
+html .days button[aria-pressed="true"] small,
+html .days button[aria-pressed="true"] b {
   color: #ffffff;
 }
-html.dark .days em {
-  background: #2b2e36;
+html .days em {
+  background: var(--chip);
   color: var(--ac);
 }
-html.dark .days button[aria-pressed="true"] em {
-  background: #1a1b1f;
+html .days button[aria-pressed="true"] em {
+  background: var(--bg);
   color: var(--ac);
 }
-html.dark .hero h1 {
-  color: #fff;
+html .hero h1 {
+  color: var(--ink);
   font-weight: 700;
 }
-html.dark .hero p {
+html .hero p {
   color: var(--mut);
 }
-html.dark .gh {
+html .gh {
   border-color: var(--ac);
 }
-html.dark .gh h2 {
+html .gh h2 {
   color: var(--ac);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   font-size: 13px;
 }
-html.dark .gh h2::before {
+html .gh h2::before {
   background: var(--ac);
 }
-html.dark .row {
+html .row {
   border-color: var(--line);
 }
-html.dark .row:hover {
-  background: #151514;
+html .row:hover {
+  background: var(--hover);
 }
-html.dark .od .top {
+html .od .top {
   background: var(--ac) !important;
   color: #ffffff !important;
   border-color: var(--ac) !important;
 }
-html.dark .chip {
+html .chip {
   background: none;
   border: 1px solid var(--ac);
   color: var(--ac);
 }
-html.dark .ozc {
-  background: #2b2e36;
-  color: #e9d48a;
+html .ozc {
+  background: var(--chip);
+  color: var(--ac);
 }
-html.dark .bnk {
+html .bnk {
   background: var(--card);
-  border: 1px solid #3a3222;
+  border: 1px solid var(--line);
 }
-html.dark .bnh h2 {
+html .bnh h2 {
   color: var(--ac);
 }
-html.dark .bp b {
+html .bp b {
   color: var(--ac);
 }
-html.dark .bp u {
+html .bp u {
   background: var(--ac);
 }
-html.dark .bp i {
-  background: #2b2e36;
+html .bp i {
+  background: var(--chip);
 }
-html.dark .bn {
+html .bn {
   background: var(--ac);
   color: #ffffff;
 }
-html.dark .mh {
+html .mh {
   background: linear-gradient(
     100deg,
-    color-mix(in srgb, var(--t1) 25%, #232529),
-    #232529 45%,
-    #232529 55%,
-    color-mix(in srgb, var(--t2) 25%, #232529)
+    color-mix(in srgb, var(--t1) 25%, var(--card)),
+    var(--card) 45%,
+    var(--card) 55%,
+    color-mix(in srgb, var(--t2) 25%, var(--card))
   ) !important;
-  border: 1px solid #30333a;
+  border: 1px solid var(--line);
 }
-html.dark .tabs button {
+html .tabs button {
   color: var(--mut);
 }
-html.dark .tabs button[aria-selected="true"] {
+html .tabs button[aria-selected="true"] {
   color: var(--ac);
   border-color: var(--ac);
 }
-html.dark .pick {
-  background: #232529;
+html .pick {
+  background: var(--card);
   border: 1px solid var(--ac);
   box-shadow: none;
 }
-html.dark .pick .pk b {
+html .pick .pk b {
   color: var(--ac);
 }
-html.dark .pick .c3 {
+html .pick .c3 {
   background: var(--ac);
   color: #ffffff;
 }
-html.dark .sum {
+html .sum {
   border-color: var(--ac);
 }
-html.dark .sum h3 {
-  color: #fff;
-}
-html.dark .pick .hint,
-html.dark .pick p {
-  color: var(--mut) !important;
-}
-html.dark .pick .lb,
-html.dark .pick .pk span,
-html.dark .pick .alt {
-  color: var(--mut) !important;
-}
-html.dark .pick .pk span em,
-html.dark .pick .alt b {
-  color: var(--ink) !important;
-}
-html.dark .bnk {
-  box-shadow: none;
-}
-html.dark .bk {
-  box-shadow: none;
-}
-html.dark .bp .conf.c3,
-html.dark .conf.c3 {
-  background: #2b2410;
-  color: var(--ac);
-}
-html.dark .bv.y {
-  background: #1f2a14;
-  color: #b9d98a;
-}
-html.dark .bv.n {
-  background: #2d1616;
-  color: #e8a3a3;
-}
-html.dark .live {
-  background: #060606;
-  border: 1px solid #30333a;
-}
-html.dark .live .lctl input[type="range"] {
-  accent-color: var(--ac);
-}
-html.dark .live .lw2 .tr i {
-  background: #6f6a62;
-}
-html.dark .live .lw2.top .tr i {
-  background: var(--ac);
-}
-html.dark .live .lres div {
-  background: #141414 !important;
-}
-html.dark .sum dt {
-  color: var(--ac);
-}
-html.dark .sum dd {
+html .sum h3 {
   color: var(--ink);
 }
-html.dark .sgo {
-  background: #2b2e36;
+html .pick .hint,
+html .pick p {
+  color: var(--mut) !important;
+}
+html .pick .lb,
+html .pick .pk span,
+html .pick .alt {
+  color: var(--mut) !important;
+}
+html .pick .pk span em,
+html .pick .alt b {
+  color: var(--ink) !important;
+}
+html .bnk {
+  box-shadow: none;
+}
+html .bk {
+  box-shadow: none;
+}
+html .bp .conf.c3,
+html .conf.c3 {
+  background: var(--chip);
   color: var(--ac);
 }
-html.dark .oz li {
+html .bv.y {
+  background: var(--wbg);
+  color: var(--wtx);
+}
+html .bv.n {
+  background: var(--lbg);
+  color: var(--ltx);
+}
+html .live {
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+html .live .lctl input[type="range"] {
+  accent-color: var(--ac);
+}
+html .live .lw2 .tr i {
+  background: var(--soft);
+}
+html .live .lw2.top .tr i {
+  background: var(--ac);
+}
+html .live .lres div {
+  background: var(--card) !important;
+}
+html .sum dt {
+  color: var(--ac);
+}
+html .sum dd {
+  color: var(--ink);
+}
+html .sgo {
+  background: var(--chip);
+  color: var(--ac);
+}
+html .oz li {
   border-color: var(--line);
 }
-html.dark .oz li.oz-g::before {
-  background: #9cc46a;
+html .oz li.oz-g::before {
+  background: var(--wtx);
 }
-html.dark .oz li.oz-r::before {
-  background: #d46a6a;
+html .oz li.oz-r::before {
+  background: var(--ltx);
 }
-html.dark .dby {
-  background: #232529;
+html .dby {
+  background: var(--card);
 }
-html.dark .dby span {
+html .dby span {
   background: var(--ac);
   color: #ffffff;
 }
-html.dark .dby.on {
-  background: #2d1616;
+html .dby.on {
+  background: var(--lbg);
 }
-html.dark .ozt,
-html.dark .hc {
+html .ozt,
+html .hc {
   border-color: var(--line) !important;
 }
-html.dark .cta b {
-  color: #fff;
+html .cta b {
+  color: var(--ink);
 }
-html.dark .foot {
+html .foot {
   color: var(--mut);
 }
-html.dark .prob .top {
+html .prob .top {
   background: var(--bc) !important;
   color: var(--bt, #fff) !important;
   border-color: var(--bc) !important;
 }
-html.dark .dist .bx {
-  background: #1f1e1c !important;
+html .dist .bx {
+  background: var(--chip) !important;
 }
-html.dark .dist .bx i {
-  background: #4a4740;
+html .dist .bx i {
+  background: var(--line2);
 }
-html.dark .dist .on .bx i {
+html .dist .on .bx i {
   background: var(--ac) !important;
 }
-html.dark .seg {
+html .seg {
   border-color: var(--line);
 }
-html.dark .seg button[aria-pressed="true"] {
+html .seg button[aria-pressed="true"] {
   background: var(--ac);
   color: #ffffff;
 }
-html.dark .pos {
-  background: #1f2a14;
-  color: #b9d98a;
+html .pos {
+  background: var(--wbg);
+  color: var(--wtx);
 }
-html.dark .vl div {
+html .vl div {
   border-color: var(--line);
 }
-html.dark .dot {
-  box-shadow: 0 0 0 1px #5a5650;
+html .dot {
+  box-shadow: 0 0 0 1px var(--line2);
 }
-html.dark .club i {
-  box-shadow: 0 0 0 1px #3d4048;
+html .club i {
+  box-shadow: 0 0 0 1px var(--line2);
 }
 html.dark .bulb {
   border-color: #3d4048;
   color: var(--ac);
 }
 
-html:not(.dark) {
-  --ac: #3d5ce0;
-  --gold: #3d5ce0;
-}
-html:not(.dark) .brand {
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-html:not(.dark) .days button {
-  background: #fff;
-  border: 1px solid var(--line);
-}
-html:not(.dark) .days em {
-  background: #e8ecff;
-  color: var(--ac);
-}
-html:not(.dark) .days button[aria-pressed="true"] {
-  background: #111;
-  border-color: #111;
-  color: #fff;
-}
-html:not(.dark) .days button[aria-pressed="true"] small {
-  color: #c9c9cf;
-}
-html:not(.dark) .days button[aria-pressed="true"] em {
-  background: var(--gold);
-  color: #ffffff;
-}
-html:not(.dark) .od .top {
-  background: var(--gold) !important;
-  border-color: var(--gold) !important;
-  color: #ffffff !important;
-}
-html:not(.dark) .gh {
-  border-color: var(--gold);
-}
-html:not(.dark) .gh h2 {
-  color: var(--ac);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  font-size: 13px;
-}
-html:not(.dark) .gh h2::before {
-  background: var(--gold);
-}
-html:not(.dark) .chip {
-  background: none;
-  border: 1px solid var(--gold);
-  color: var(--ac);
-}
-html:not(.dark) .ozc {
-  background: #e8ecff;
-  color: #2c45b8;
-}
-html:not(.dark) .bnk {
-  background: #fff;
-  border: 1px solid #eadfb8;
-  box-shadow: none;
-}
-html:not(.dark) .bnh h2 {
-  color: var(--ac);
-}
-html:not(.dark) .bp b {
-  color: var(--ac);
-}
-html:not(.dark) .bp u {
-  background: var(--gold);
-}
-html:not(.dark) .bn {
-  background: var(--gold);
-  color: #ffffff;
-}
-html:not(.dark) .bp .conf.c3 {
-  background: #e8ecff;
-  color: #2c45b8;
-}
-html:not(.dark) .tabs button[aria-selected="true"] {
-  color: var(--ac);
-  border-color: var(--gold);
-}
-html:not(.dark) .pick {
-  background: #fff;
-  color: var(--ink);
-  border: 1px solid var(--gold);
-  box-shadow: none;
-}
-html:not(.dark) .pick .lb,
-html:not(.dark) .pick .alt,
-html:not(.dark) .pick .hint {
-  color: var(--mut) !important;
-}
-html:not(.dark) .pick .alt b {
-  color: var(--ink) !important;
-}
-html:not(.dark) .pick .c3 {
-  background: var(--gold);
-  color: #ffffff;
-}
-html:not(.dark) .sum {
-  border-color: var(--gold);
-}
-html:not(.dark) .sum dt {
-  color: var(--ac);
-}
-html:not(.dark) .sgo {
-  background: #e8ecff;
-  color: var(--ac);
-}
-html:not(.dark) .dist .on .bx i {
-  background: var(--gold) !important;
-}
-html:not(.dark) .seg button[aria-pressed="true"] {
-  background: #111;
-  color: #fff;
-}
-html:not(.dark) .live .lctl input[type="range"] {
-  accent-color: var(--gold);
-}
-html:not(.dark) .live .lw2 .tr i {
-  background: #8a8f99;
-}
-html:not(.dark) .live .lw2.top .tr i {
-  background: var(--gold);
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 /* sade mobil */
 #app .hint:not(.open),
@@ -2663,11 +2590,11 @@ html:not(.dark) .live .lw2.top .tr i {
 .pane .sec {
   margin-bottom: 22px;
 }
-html.dark body {
-  color: #e9e4d8;
+html body {
+  color: var(--ink);
 }
-html.dark .tm .t {
-  color: #a29c90;
+html .tm .t {
+  color: var(--mut);
 }
 .pick {
   padding: 12px 14px !important;
@@ -3263,23 +3190,6 @@ html.dark .tm .t {
 .days button.past[aria-pressed="true"] {
   opacity: 1;
 }
-html .days.d7 {
-  gap: 4px;
-}
-html .days.d7 button {
-  flex: 1 1 0 !important;
-  min-width: 0;
-  grid-template-columns: 1fr !important;
-  justify-items: center;
-  row-gap: 2px !important;
-  padding: 6px 2px !important;
-}
-.days.d7 small {
-  font-size: 10.5px;
-}
-.days.d7 b {
-  font-size: 15px;
-}
 
 .bar .rgt {
   display: flex;
@@ -3318,7 +3228,7 @@ html .days.d7 button {
   display: grid;
   place-items: center;
 }
-html.dark .pbtn i {
+html .pbtn i {
   background: var(--ac);
 }
 .pcard {
@@ -3327,13 +3237,11 @@ html.dark .pbtn i {
   padding: 16px;
   margin: 12px 0;
 }
-html.dark .pcard {
-  background: #161512;
-  border-color: #30333a;
+html .pcard {
+  background: var(--card);
+  border-color: var(--line);
 }
-html:not(.dark) .pcard {
-  background: #fff;
-}
+
 .pcard h1 {
   font-size: 21px;
   margin: 0;
@@ -3424,10 +3332,7 @@ html:not(.dark) .pcard {
   color: #ffffff;
   cursor: pointer;
 }
-html:not(.dark) .pgo {
-  background: #111;
-  color: #fff;
-}
+
 .phd {
   display: flex;
   align-items: center;
@@ -3601,7 +3506,7 @@ html:not(.dark) .pgo {
   flex: 0 0 54px !important;
   scroll-snap-align: center;
 }
-html.dark .days button {
+html .days button {
   flex: 0 0 54px !important;
 }
 .kpn {
@@ -3777,12 +3682,12 @@ html.dark .days button {
   box-shadow: inset 0 0 0 1px #e5484d;
 }
 .bv.y,
-html.dark .bv.y {
+html .bv.y {
   background: #2f9e5b;
   color: #fff;
 }
 .bv.n,
-html.dark .bv.n {
+html .bv.n {
   background: #e5484d;
   color: #fff;
 }
@@ -4201,7 +4106,7 @@ html.dark .bulb .moon {
   line-height: 1.2;
   white-space: nowrap;
 }
-html.dark .pane .pv {
+html .pane .pv {
   color: hsl(var(--h) 70% 62%);
 }
 .pane .pv i {
@@ -4225,13 +4130,13 @@ html.dark .pane .pv {
 .pane .num .pv {
   color: hsl(var(--h) 72% var(--l));
 }
-html.dark .pane .num .pv {
+html .pane .num .pv {
   color: hsl(var(--h) 70% 62%);
 }
 .pane .num.pvc {
   color: hsl(var(--h) 72% var(--l));
 }
-html.dark .pane .num.pvc {
+html .pane .num.pvc {
   color: hsl(var(--h) 70% 62%);
 }
 
@@ -4257,11 +4162,11 @@ em .vl,
 p .vl {
   display: inline;
 }
-html.dark .vl.vp {
-  color: #5fd08a;
+html .vl.vp {
+  color: var(--wtx);
 }
-html.dark .vl.vn {
-  color: #ff7a7e;
+html .vl.vn {
+  color: var(--ltx);
 }
 .vgood {
   color: #2f9e5b !important;
@@ -4367,7 +4272,7 @@ html.dark .vl.vn {
 .trv.pvc2 b {
   color: hsl(var(--h) 72% var(--l));
 }
-html.dark .trv.pvc2 b {
+html .trv.pvc2 b {
   color: hsl(var(--h) 70% 62%);
 }
 .trv.pvc2 u {
@@ -4401,8 +4306,8 @@ small.vl > .vl {
 }
 /* sahadaki oyuncu adları her temada okunaklı */
 .pitch .pl span,
-html.dark .pitch .pl span {
-  color: #14231a;
+html .pitch .pl span {
+  color: var(--wbg);
 }
 
 /* ===== Kalabalık günlerde kısaltma ===== */
@@ -4541,19 +4446,19 @@ html.dark .pitch .pl span {
 .spt b {
   color: #fff;
 }
-html.dark .spr {
+html .spr {
   border-color: var(--line);
 }
-html.dark .spb small,
-html.dark .spb em,
-html.dark .spt {
+html .spb small,
+html .spb em,
+html .spt {
   color: var(--mut);
 }
-html.dark .spb b {
+html .spb b {
   color: var(--ac);
 }
-html.dark .spt span:first-child,
-html.dark .spt b {
+html .spt span:first-child,
+html .spt b {
   color: var(--ink);
 }
 .tsc {
@@ -4613,4 +4518,17 @@ html.dark .spt b {
 
 .pick .opt {
   white-space: nowrap;
+}
+
+/* tema eşitliği: gol tahmini kartı her iki temada aynı (kart rengi, koyu/açık yazı) */
+html .pick {
+  color: var(--ink);
+}
+html .pick .conf.c1 {
+  background: var(--chip);
+  color: var(--mut);
+}
+html .pick .mr span,
+html .pick .mk span {
+  color: var(--ink);
 }
