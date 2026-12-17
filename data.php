@@ -72,7 +72,8 @@ try {
       if (B.lu[m.id]) { LU[d.id] = B.lu[m.id]; if (typeof LN != "undefined") delete LN[d.id]; }
       if (B.ab[m.id] && typeof AB != "undefined" && !AB[d.id] && !(typeof X != "undefined" && X[d.id])) AB[d.id] = B.ab[m.id];
       if (B.live[m.id] && (!LIVE[d.id] || LIVE[d.id].st != "post")) LIVE[d.id] = B.live[m.id];
-      if (B.idd[m.id] && m.g >= DAY.today) { IDD[d.id] = B.idd[m.id]; IDDS[d.id] = "iddaa"; }
+      /* iddaa oranı varsa her zaman onu kullan (geçmiş maçta: maç başlamadan önce okunan son oran) */
+      if (B.idd[m.id]) { IDD[d.id] = B.idd[m.id]; IDDS[d.id] = "iddaa"; }
       return;
     }
     if (M.some(function (s) { return s.id == m.id; })) return;

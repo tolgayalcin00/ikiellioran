@@ -989,14 +989,17 @@ ${(() => {
         ? S.map((s) => {
             const r = evalBet(s.k, stOf(m)),
               o = iddO(m, s.k);
-            return `<span class="chip${bcls(r)}">${r ? BST[r][1] + " " : ""}${esc(mkName(s.k))} ${pc(s.p)}${o ? " · " + esc(osrc(m)) + " " + oddf(o) : ""}${r ? " · " + BST[r][0] : ""}</span>`;
+            return `<span class="chip${bcls(r)}">${r ? BST[r][1] + " " : ""}${esc(mkName(s.k))} ${pc(s.p)}${r ? " · " + BST[r][0] : ""}${o ? " · " + esc(osrc(m)) + " " + oddf(o) : r ? " · oran yok" : ""}</span>`;
           }).join("")
         : (() => {
             /* sinyal yoksa: biten maçta modelin 2,5 Üst tahmininin sonucu yine yazılsın */
             const st = stOf(m),
               r = st && st.st != "pre" && st.s ? evalBet("Üst 2.5", st) : null;
             return r
-              ? `<span class="chip${bcls(r)}">${BST[r][1]} 2,5 Üst ${pc(G.o25)} · ${st.s[0] + st.s[1]} gol · ${BST[r][0]}</span>`
+              ? `<span class="chip${bcls(r)}">${BST[r][1]} 2,5 Üst ${pc(G.o25)} · ${st.s[0] + st.s[1]} gol · ${BST[r][0]}${(() => {
+                  const o = iddO(m, "Üst 2.5");
+                  return o ? " · " + esc(osrc(m)) + " " + oddf(o) : " · oran yok";
+                })()}</span>`
               : `<span class="chip" style="opacity:.6">Beklenen ${f1(G.lam)} gol · net sinyal yok</span>`;
           })();
     })()}</div><div class="od">${(() => {
