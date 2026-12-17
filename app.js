@@ -10,7 +10,34 @@
  Hücum: eksik oyuncunun takım golündeki payı = (gol + 0,5·asist) / takım lig golü. Yerine oynayan bunun yaklaşık yarısını telafi eder,
  bu yüzden takımın gol beklentisi payın %50'si kadar düşer (şüpheliler yarım sayılır, toplam düşüş en fazla %30).
  Savunma: düzenli oynayan (maçların ≥%60'ı) eksik defans rakibin gol beklentisini %6, kaleci %8 artırır; yarı düzenli olanlar yarısı kadar; maç sayısı bilinmiyorsa %3. Toplam artış en fazla %20. */
-  (function () {
+  /* ===== Model seçimi (M1 eski, M2 şu anki, M3 kullanıcının modeli) =====
+ Her maçın üç modelin gol beklentisi ayrı saklanır; seçili model ana değer olur, eksik etkisi sonra uygulanır.
+ Kupa ve Avrupa maçlarında yalnızca tek model var; tüm seçimlerde o kullanılır. */
+  let MODEL = "2";
+  try {
+    MODEL = localStorage.getItem("model") || "2";
+  } catch (e) {}
+  if (!["1", "2", "3"].includes(MODEL)) MODEL = "2";
+  const MNAME = { 1: "M1 · Eski model", 2: "M2 · Şu anki model", 3: "M3 · Senin modelin" };
+  function setModel() {
+    M.forEach((m) => {
+      if (!m._b) m._b = { lh: m.lh, la: m.la, fm: m.fm, notes: m.notes };
+      const v = MODEL == "1" ? m.m1 : MODEL == "3" ? m.m3 : null,
+        b = v && v.lh ? v : m._b;
+      m.lh = b.lh;
+      m.la = b.la;
+      m.fm = b.fm;
+      m.notes = b.notes;
+      m.mdl = v && v.lh ? MODEL : "2";
+      /* ilk yarı gol beklentisi: M3'te modelden, diğerlerinde maç golünün ilk yarı payı (%44) */
+      const r = MODEL == "3" && m.m3 && m.m3.ih ? [m.m3.ih, m.m3.ia] : [m.lh * 0.44, m.la * 0.44];
+      m.ih = r[0];
+      m.ia = r[1];
+    });
+    if (typeof EF != "undefined") for (const k in EF) delete EF[k];
+    absAdj();
+  }
+  function absAdj() {
     if (typeof AB == "undefined") return;
     const ALLST = typeof ST != "undefined" ? Object.values(ST).flatMap((t) => t.rows || []) : [];
     const tinfo = (t) => {
@@ -121,8 +148,11 @@
       }
       m.lh = nh;
       m.la = na;
+      m.ih *= atk.h * (1 + def.a);
+      m.ia *= atk.a * (1 + def.h);
     });
-  })();
+  }
+  setModel();
   function calc(lh, la) {
     let h = 0,
       d = 0,
@@ -346,6 +376,43 @@
 
   /* ===== Model doğruluğu sayfası ===== */
   /* Geriye dönük kör test: eski ve yeni model karşılaştırması (maç sonuçları bilinmeden) */
+  /* üç modelin aynı maçlarda karşılaştırması (kör test) */
+  function cmp3Sec() {
+    const B = typeof BT10 != "undefined" && BT10 && BT10.m3cmp;
+    if (!B) return "";
+    const pct = (x) => "%" + Math.round(x * 100),
+      f2 = (x) => x.toFixed(2).replace(".", ","),
+      br = (x) => String(x).replace(".", ",");
+    const tb = (X, title) => {
+      const best = (vals, low) => {
+        const v = low ? Math.min(...vals) : Math.max(...vals);
+        return vals.map((x) => x == v);
+      };
+      const row = (lbl, f, raw, low) => {
+        const b = raw ? best(X.map(raw), low) : [0, 0, 0];
+        return `<tr><td class="nohi">${lbl}</td>${X.map((x, i) => `<td class="num${MODEL == String(i + 1) ? " cur" : ""}">${f(x)}${b[i] ? ' <span class="rs rW">✓</span>' : ""}</td>`).join("")}</tr>`;
+      };
+      return `<table class="stt cal btc m3t"><thead><tr><th>${title}</th><th>M1</th><th>M2</th><th>M3</th></tr></thead><tbody>
+${row("2,5 Üst/Alt doğru yön", (x) => `${x.d25}/${x.n}`, (x) => x.d25)}
+${row("3,5 Üst/Alt doğru yön", (x) => `${x.d35}/${x.n}`, (x) => x.d35)}
+${row("KG Var/Yok doğru yön", (x) => `${x.kgd}/${x.n}`, (x) => x.kgd)}
+${row("Toplam gol sapması (düşük iyi)", (x) => f2(x.mae), (x) => x.mae, 1)}
+${row("2,5 Üst olasılık hatası (Brier)", (x) => br(x.b25), (x) => x.b25, 1)}
+${row("Skor birebir", (x) => `${x.sc}/${x.n}`, (x) => x.sc)}
+${row("2,5 Üst sinyali (≥ %65)", (x) => (x.sig.n ? `${x.sig.w}/${x.sig.n}` : "–"), (x) => (x.sig.n ? x.sig.w / x.sig.n : 0))}
+${row("Sinyallere 100 TL", (x) => `<b class="${x.sig.pr >= 0 ? "vgood" : "vbad"}">${x.sig.pr >= 0 ? "+" : "−"}${Math.abs(Math.round(x.sig.pr * 100))}</b>`, (x) => x.sig.pr)}
+${row("İlk yarı gol sapması", (x) => f2(x.imae), (x) => x.imae, 1)}
+${row("İY 1,5 Üst/Alt doğru yön", (x) => `${x.i15}/${x.ih}`, (x) => x.i15)}
+</tbody></table>`;
+    };
+    const T = B.test,
+      R = B.train;
+    return `<div class="sec bts"><h3>Modeller karşılaştırması · M1 · M2 · M3</h3>
+<p class="emptyp nohi">Aynı lig maçları oynanmamış gibi üç modelle yeniden tahmin edildi; her maç için yalnızca o maçtan önceki sonuçlar kullanıldı. M3 (senin modelin): son 10 maçta attığı/yediği gol, aralarındaki maçlar (son 7 yıl), ilk yarı / ikinci yarı gol istatistiği. M3'ün ayarları 1 Kasım–6 Aralık maçlarıyla seçildi, test maçlarına bakılmadı. ✓: o satırda en iyi model; seçili modelin sütunu vurgulu.</p>
+${tb(T, `Test · ${esc(dayShort(B.tf))}–${esc(dayShort(B.tt))} · ${T[0].n} maç`)}
+<p class="emptyp nohi"><b>Özet:</b> M3 testte 2,5 Üst sinyallerinde en isabetli model oldu (${T[2].sig.w}/${T[2].sig.n}) ve 3,5 Üst/Alt'ta en çok doğru yönü buldu; ilk yarı gol tahmininde de en küçük sapmayı verdi. 2,5 Üst/Alt yönünde (${T[2].d25}/${T[2].n}) ve 2,5 Üst olasılık hatasında ise M2 daha iyi. İlk yarı 0,5 Üst maçların %${Math.round(T[2].i05r * 100)}'inde geldi; üç model de neredeyse her maça "İY gol olur" dediği için bu satır ayırt edici değil. ${T[0].n} maç küçük bir örneklem.</p>
+${tb(R, `Ayar dönemi · ${esc(dayShort(B.rf))}–${esc(dayShort(B.rt))} · ${R[0].n} maç`)}</div>`;
+  }
   function btSec() {
     const B = typeof BT10 != "undefined" ? BT10 : null;
     if (!B || B.v != 2) return "";
@@ -395,7 +462,7 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
     const C = typeof CAL != "undefined" ? CAL : null;
     const head = `<div class="w"><button class="back" id="bk">← Bülten</button><h1 class="pgt">Model doğruluğu</h1>`;
     if (!C || !C.n) {
-      app.innerHTML = head + `<section class="pane">${btSec()}</section><p class="emptyp">Sunucunun otomatik tahminleri sonuçlandıkça canlı doğruluk tabloları da burada birikecek.</p>${footHTML()}</div>`;
+      app.innerHTML = head + `<section class="pane">${cmp3Sec()}${btSec()}</section><p class="emptyp">Sunucunun otomatik tahminleri sonuçlandıkça canlı doğruluk tabloları da burada birikecek.</p>${footHTML()}</div>`;
       document.getElementById("bk").onclick = () => goBack();
       hiNums(app.querySelector(".pane"));
       return;
@@ -431,7 +498,7 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
     app.innerHTML =
       head +
       `<p class="sint">${C.n} maç · ${esc(dayShort(C.from))} – ${esc(dayShort(C.to))}. Tahminler maç başlamadan dondurulur; burada sonuçlarla karşılaştırılır.</p>
-<section class="pane">${btSec()}<div class="sec"><h3>Nasıl okunur?</h3><p class="emptyp">İyi bir modelde "Model dedi %60–70" satırındaki maçların yaklaşık %65'i tutmalı. Gerçekleşen tahminden belirgin yüksekse model temkinli, düşükse fazla iyimser demektir. Maç sayısı 15'in altındaki satırlar soluk gösterilir; az veride sapma şanstan olabilir.</p></div>
+<section class="pane">${cmp3Sec()}${btSec()}<div class="sec"><h3>Nasıl okunur?</h3><p class="emptyp">İyi bir modelde "Model dedi %60–70" satırındaki maçların yaklaşık %65'i tutmalı. Gerçekleşen tahminden belirgin yüksekse model temkinli, düşükse fazla iyimser demektir. Maç sayısı 15'in altındaki satırlar soluk gösterilir; az veride sapma şanstan olabilir.</p></div>
 <div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
 <p class="hint">Yalnızca sunucunun otomatik hesapladığı maçlar dahildir (elle hazırlanmış eski maçlar hariç). Eksik oyuncu etkisi bu hesapta yoktur. Brier skoru: tahmin olasılığı ile sonuç (1 ya da 0) arasındaki farkın karesinin ortalaması; düşük olan iyidir.</p></section>${footHTML()}</div>`;
     document.getElementById("bk").onclick = () => goBack();
@@ -879,6 +946,19 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
 <p class="hint">Bu sezonun lig maçları (football-data.co.uk). Maç başı gol iki takımın toplam golüdür. ${S ? "" : "Avrupa kupası maçında yalnızca lig aşaması maçları var."}</p></section>`;
   }
   /* Karşılıklı gol (KG Var) satırı: olasılık, iddaa oranı, sonuç; %60 ve üstü sinyal (kullanıcı isteği, 17 Aralık) */
+  /* İlk yarı gol tahmini: M3'te takımların ilk yarı/ikinci yarı istatistiğinden, diğer modellerde maç golünün %44'ü */
+  function iyBlock(m) {
+    const it = m.ih + m.ia,
+      p05 = 1 - Math.exp(-it),
+      p15 = 1 - Math.exp(-it) * (1 + it);
+    let b = [0, 0, 0];
+    for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) { const p = pf(m.ih, i) * pf(m.ia, j); if (p > b[0]) b = [p, i, j]; }
+    const st = stOf(m),
+      ht = st && st.ht;
+    const r = (k, p, ok) => `<span>${k} <b class="num">${pc(p)}</b>${ok == null ? "" : ok ? ' <span class="rs rW">Kazandı</span>' : ' <span class="rs rL">Kaybetti</span>'}</span>`;
+    const tot = ht ? ht[0] + ht[1] : null;
+    return `<div class="iyb"><small>İlk yarı${m.mdl == "3" ? "" : " (maç golünün %44'ü)"}</small><div><span>gol beklentisi <b class="num">${f1(it)}</b></span><span>skor <b class="num">${b[1]}-${b[2]}</b>${ht ? ` · İY ${ht[0]}-${ht[1]}` : ""}</span></div><div>${r("İY 0,5 Üst", p05, tot == null ? null : tot >= 1)}${r("İY 1,5 Üst", p15, tot == null ? null : tot >= 2)}</div></div>`;
+  }
   function kgRow(m, st) {
     const k = "KG Var",
       pu = kgP(m),
@@ -920,7 +1000,7 @@ ${(() => {
       const SP = scorePred(m);
       return `<div class="spr"><div class="spb"><small>Skor tahmini</small><b class="num">${SP[0][1]}-${SP[0][2]}</b><em>olasılık ${pc(SP[0][0])} · sonra ${SP[1][1]}-${SP[1][2]} (${pc(SP[1][0])}), ${SP[2][1]}-${SP[2][2]} (${pc(SP[2][0])})</em></div>
 <div class="spt"><span>${esc(m.h)}</span><span>atacağı <b class="num">${f1(m.lh)}</b></span><span>yiyeceği <b class="num">${f1(m.la)}</b></span></div>
-<div class="spt"><span>${esc(m.a)}</span><span>atacağı <b class="num">${f1(m.la)}</b></span><span>yiyeceği <b class="num">${f1(m.lh)}</b></span></div></div>`;
+<div class="spt"><span>${esc(m.a)}</span><span>atacağı <b class="num">${f1(m.la)}</b></span><span>yiyeceği <b class="num">${f1(m.lh)}</b></span></div>${iyBlock(m)}</div>`;
     })()}
 <p class="hint">"Sinyal" yazanlar testte tüm maçların ortalamasından belirgin biçimde daha sık tutan eşiği geçti. "Testte tuttu" oranı, model o seçeneğe en az bu kadar olasılık verdiğinde geçmiş maçlardaki isabettir (1 Kasım–14 Aralık, yeni algoritma).</p></section>`;
   }
@@ -934,6 +1014,12 @@ ${(() => {
     if (!F_)
       return `<section class="sec"><h3>Gol beklentisi nasıl hesaplandı?</h3><p class="emptyp">${/UEFA/.test(comp(m)) ? "Avrupa kupası maçı: iki takımın bu sezonki lig aşaması maçlarından (son 5 Avrupa maçı) ve ülke ligi seviyesinden hesaplandı. Ülke liglerindeki son maçlar ve aralarındaki maçlar bu hesaba dahil değil." : "Bu maç eski yöntemle (sezon tablosu) hesaplandı."}</p></section>`;
     const r = (n, v, x) => `<span>${n}${x ? ` <small>${x}</small>` : ""}</span><b class="num">${v ? f1(v[0]) + " – " + f1(v[1]) : "—"}</b>`;
+    if (F_.v == 3) {
+      const hh = F_.hh,
+        iy = F_.iy;
+      return `<section class="sec"><h3>Gol beklentisi nasıl hesaplandı? · M3</h3><div class="xm"><span>${esc(m.h)} son ${F_.n10[0]} maç <small>attığı – yediği</small></span><b class="num">${f1(F_.s10[0])} – ${f1(F_.s10[1])}</b><span>${esc(m.a)} son ${F_.n10[1]} maç <small>attığı – yediği</small></span><b class="num">${f1(F_.s10[2])} – ${f1(F_.s10[3])}</b><span>Son 10 maça göre <small>(ev sahibinin attığı + konuğun yediği) / 2</small></span><b class="num">${f1(F_.c10[0])} – ${f1(F_.c10[1])}</b><span>Aralarındaki maçlar <small>${hh ? `son 7 yılda ${hh[1]} maç · ağırlık %${Math.round(hh[2] * 100)}` : "son 7 yılda maç yok"}</small></span><b class="num">${hh ? f1(hh[0]) + " gol" : "—"}</b><span>İlk yarı attığı – yediği <small>${esc(m.h)} · ${esc(m.a)}</small></span><b class="num">${f1(iy[0][0])}–${f1(iy[0][1])} · ${f1(iy[1][0])}–${f1(iy[1][1])}</b><span>Gollerin ilk yarı payı <small>iki takımın maçları · lig %${Math.round(iy[3] * 100)}</small></span><b class="num">%${Math.round(iy[2] * 100)}</b><span><b>Sonuç: ${esc(m.h)} – ${esc(m.a)}</b></span><b class="num">${f1(m.lh)} – ${f1(m.la)}</b><span><b>İlk yarı gol beklentisi</b></span><b class="num">${f1(m.ih + m.ia)}</b></div>
+<p class="hint">M3 senin tarif ettiğin model: her takımın son 10 lig maçında attığı ve yediği gol ortalaması (az maçı olan takım lig ortalamasına çekilir), son 7 yıldaki tüm karşılaşmalarının gol ortalaması (maç sayısı arttıkça ağırlığı artar, en fazla %45) ve takımların ilk yarı / ikinci yarı gol dağılımı. Sonuç ×${String(F_.g).replace(".", ",")} ile ölçeklenir. Ayarlar 1 Kasım–6 Aralık maçlarıyla seçildi; bahis oranları kullanılmaz.</p></section>`;
+    }
     if (F_.v == 2) {
       const W2 = F_.wt,
         pw = (x) => "%" + Math.round(x * 100),
@@ -3454,6 +3540,51 @@ ${catEd}
           profilePage();
         }),
     );
+  }
+  /* model seçici (sağ üst) */
+  {
+    const mb = document.getElementById("mbtn");
+    if (mb) {
+      const lbl = () => (mb.querySelector("b").textContent = "M" + MODEL);
+      lbl();
+      mb.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        let pop = document.getElementById("mpop");
+        if (pop) return pop.remove();
+        pop = document.createElement("div");
+        pop.id = "mpop";
+        pop.className = "mpop";
+        const D = {
+          1: "Sezon tablosu, son 6 maç, xG, isabetli şut; aralarındaki son 4 maç.",
+          2: "Son 10 maç, iç saha/deplasman, sezon geneli, xG; aralarındaki maçlar (5 yıl).",
+          3: "Son 10 maçta attığı/yediği gol, aralarındaki maçlar (7 yıl), ilk yarı gol tahmini.",
+        };
+        pop.innerHTML = `<small>Analiz modeli</small>${["1", "2", "3"].map((k) => `<button type="button" data-mdl="${k}" class="${k == MODEL ? "on" : ""}"><b>${MNAME[k]}</b><span>${D[k]}</span></button>`).join("")}<p>Seçtiğin modele göre tüm maçların gol beklentisi, yüzdeleri, sinyalleri ve kuponu değişir. Kupa ve Avrupa maçlarında tek model kullanılır.</p>`;
+        document.body.appendChild(pop);
+        pop.querySelectorAll("[data-mdl]").forEach(
+          (b) =>
+            (b.onclick = () => {
+              MODEL = b.dataset.mdl;
+              try {
+                localStorage.setItem("model", MODEL);
+              } catch (e) {}
+              pop.remove();
+              lbl();
+              setModel();
+              const y = scrollY;
+              route();
+              scrollTo(0, y);
+            }),
+        );
+        const close = (e) => {
+          if (!pop.contains(e.target)) {
+            pop.remove();
+            document.removeEventListener("click", close);
+          }
+        };
+        setTimeout(() => document.addEventListener("click", close), 0);
+      });
+    }
   }
   document.getElementById("kbtn") &&
     document.getElementById("kbtn").addEventListener("click", () => {

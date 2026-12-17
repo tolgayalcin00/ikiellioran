@@ -28,8 +28,8 @@ function run_due($force = '') {
     meta('t_lu', $now); $r = job_lineups(); lock_free('lu'); if ($r) { $out[] = $r; build_base(); }
   }
   /* eski sezonlar (aralarındaki maçlar): bitene kadar 10 dakikada bir küçük parça */
-  if (($force === 'hist' || (meta('hist_done') !== '1' && $now - (int)meta('t_hist') >= 600)) && lock_get('hist', 300)) {
-    meta('t_hist', $now); $out[] = job_hist($force === 'hist' ? 30 : 6); lock_free('hist'); if (meta('hist_done') === '1') build_base();
+  if (($force === 'hist' || ((meta('hist_done') !== '1' || meta('hist7_done') !== '1') && $now - (int)meta('t_hist') >= 600)) && lock_get('hist', 300)) {
+    meta('t_hist', $now); $out[] = job_hist($force === 'hist' ? 30 : 6); lock_free('hist'); if (meta('hist7_done') === '1') build_base();
   }
   /* sakat ve cezalılar (API-Football anahtarı varsa): 6 saatte bir */
   if (defined('APIF_KEY') && APIF_KEY && ($force === 'injuries' || $now - (int)meta('t_inj') >= 6 * 3600) && lock_get('inj', 600)) {
@@ -325,6 +325,136 @@ function model_dom($G, $GP, $g, $HH = []) {
     'wt' => array_map(function ($x) { return round($x, 3); }, $wt)];
   return ['lh' => $lh, 'la' => $la, 'fm' => $fm, 'notes' => $notes];
 }
+/* Model 1 (16 Aralık modeli, "eski"): sezon tablosu + son 6 maç + xG + isabetli şut, aralarındaki son 4 maç, golde ×1,06 */
+function model_dom1($G, $GP, $g) {
+  $lg = $g['lg']; $L = league_table($G, $lg, $g['ts']);
+  $h = $g['home']; $a = $g['away']; $H = $L['T'][$h] ?? null; $A = $L['T'][$a] ?? null;
+  if ($L['n'] < 10 || !$H || !$A) return null;
+  $avgH = $L['avgH']; $avgA = $L['avgA']; $avg = $L['avg'];
+  $tp = function ($X) { return $X['hp'] + $X['ap']; };
+  $rate = function ($own, $n, $tot, $tn, $base) use ($avg) {
+    if ($n > 0 && $tn > 0) $v = 0.6 * ($own / $n) / $base + 0.4 * ($tot / $tn) / $avg;
+    elseif ($tn > 0) $v = ($tot / $tn) / $avg; else $v = 1;
+    return sh($v, $n);
+  };
+  $attH = $rate($H['hgf'], $H['hp'], $H['hgf'] + $H['agf'], $tp($H), $avgH);
+  $defH = $rate($H['hga'], $H['hp'], $H['hga'] + $H['aga'], $tp($H), $avgA);
+  $attA = $rate($A['agf'], $A['ap'], $A['hgf'] + $A['agf'], $tp($A), $avgA);
+  $defA = $rate($A['aga'], $A['ap'], $A['hga'] + $A['aga'], $tp($A), $avgH);
+  $tb = [$avgH * $attH * $defA, $avgA * $attA * $defH];
+  $l6 = function ($X) { $z = array_slice($X['L'], -6); $f = 0; $c = 0; foreach ($z as $r) { $f += $r[1]; $c += $r[2]; } return [count($z), $f, $c]; };
+  [$nh, $hf, $hc] = $l6($H); [$na, $af, $ac] = $l6($A);
+  $s6 = function ($sum, $n) use ($avg) { return ($sum + 3 * $avg) / ($n + 3); };
+  $fo = [$s6($hf, $nh) * $s6($ac, $na) / $avg * $avgH / $avg, $s6($af, $na) * $s6($hc, $nh) / $avg * $avgA / $avg];
+  // aralarındaki maçlar (bu ve geçen sezon, aynı lig)
+  $hh = []; foreach (array_reverse($GP) as $x) {
+    if ($x['lg'] !== $lg || $x['st'] !== 'post' || $x['ts'] >= $g['ts'] || $x['hs'] === null) continue;
+    if ($x['home'] === $h && $x['away'] === $a) $hh[] = [$x['hs'], $x['as_']];
+    elseif ($x['home'] === $a && $x['away'] === $h) $hh[] = [$x['as_'], $x['hs']];
+    if (count($hh) >= 4) break;
+  }
+  $XD = xg_data(); $XH = $XD['x'][$h] ?? null; $XA = $XD['x'][$a] ?? null; $xg = null;
+  if ($g['ts'] > time() && $XH && $XA && $XH['k'] === $lg && $XA['k'] === $lg && !empty($XD['av'][$lg])) {
+    $av = $XD['av'][$lg];
+    $xg = [($XH['xg'] / $XH['m']) * ($XA['xga'] / $XA['m']) / $av * 1.08, ($XA['xg'] / $XA['m']) * ($XH['xga'] / $XH['m']) / $av * 0.92];
+  }
+  /* isabetli şut modeli: takımların maç başı isabetli şutu ve rakibe izin verdiği isabetli şut × ligin şut-gol dönüşümü */
+  $shc = null; $S = []; $sn = 0; $sH = 0; $sA = 0; $sg = 0;
+  foreach ($G as $z) {
+    if ($z['lg'] !== $lg || $z['st'] !== 'post' || $z['ts'] >= $g['ts'] || empty($z['xd']['sot'])) continue;
+    [$p1, $p2] = $z['xd']['sot']; $sn++; $sH += $p1; $sA += $p2; $sg += $z['hs'] + $z['as_'];
+    $S[$z['home']]['f'][] = $p1; $S[$z['home']]['c'][] = $p2; $S[$z['away']]['f'][] = $p2; $S[$z['away']]['c'][] = $p1;
+  }
+  if ($sn >= 20 && $sH + $sA > 0 && count($S[$h]['f'] ?? []) >= 3 && count($S[$a]['f'] ?? []) >= 3) {
+    $aS = ($sH + $sA) / (2 * $sn); $conv = $sg / ($sH + $sA);
+    $rt = function ($arr) use ($aS) { $k = count($arr); return sh((array_sum($arr) / $k) / $aS, $k); };
+    $shc = [$sH / $sn * $rt($S[$h]['f']) * $rt($S[$a]['c']) * $conv, $sA / $sn * $rt($S[$a]['f']) * $rt($S[$h]['c']) * $conv];
+  }
+  $wt = $xg && $shc ? ['tb' => 0.20, 'fo' => 0.30, 'xg' => 0.30, 'sh' => 0.20] : ($xg ? ['tb' => 0.30, 'fo' => 0.35, 'xg' => 0.35, 'sh' => 0] : ($shc ? ['tb' => 0.35, 'fo' => 0.40, 'xg' => 0, 'sh' => 0.25] : ['tb' => 0.45, 'fo' => 0.55, 'xg' => 0, 'sh' => 0]));
+  $comb = [];
+  for ($i = 0; $i < 2; $i++) $comb[$i] = $wt['tb'] * $tb[$i] + $wt['fo'] * $fo[$i] + ($xg ? $wt['xg'] * $xg[$i] : 0) + ($shc ? $wt['sh'] * $shc[$i] : 0);
+  $w = 0; $hv = null;
+  if ($hh) { $k = count($hh); $w = 0.25 * $k / ($k + 2); $hv = [array_sum(array_column($hh, 0)) / $k, array_sum(array_column($hh, 1)) / $k]; $comb = [(1 - $w) * $comb[0] + $w * $hv[0], (1 - $w) * $comb[1] + $w * $hv[1]]; }
+  /* 16 Aralık geriye dönük testi: model golleri az tahmin ediyordu; ayar döneminde en iyi sonuç veren %6 yükseltme */
+  $lh = r05($comb[0] * 1.06); $la = r05($comb[1] * 1.06);
+  $R = rows_of($L['T']); $rk = function ($t) use ($R) { foreach ($R as $i => $r) if ($r[0] === $t) return [$i + 1, $r[7]]; return [0, 0]; };
+  [$rh, $ph] = $rk($h); [$ra, $pa] = $rk($a);
+  $notes = [
+    "$h maç öncesi iç sahada {$H['hp']} maçta {$H['hw']}G {$H['hd']}B {$H['hl']}M, gol averajı {$H['hgf']}-{$H['hga']}.",
+    "$a maç öncesi deplasmanda {$A['ap']} maçta {$A['aw']}G {$A['ad']}B {$A['al']}M, gol averajı {$A['agf']}-{$A['aga']}.",
+    "Sıralama: $h $rh. ($ph puan), $a $ra. ($pa puan).",
+    'Gol beklentisi bu maçtan önceki lig verileriyle otomatik hesaplandı (sezon tablosu %' . round($wt['tb'] * 100) . ', son 6 maç %' . round($wt['fo'] * 100) . ($xg ? ', xG %' . round($wt['xg'] * 100) : '') . ($shc ? ', isabetli şut %' . round($wt['sh'] * 100) : '') . ($hh ? ', aralarındaki son ' . count($hh) . ' maç %' . round($w * 100) : '') . '). Tablo ' . f2($tb[0]) . '–' . f2($tb[1]) . ', son 6 maç ' . f2($fo[0]) . '–' . f2($fo[1]) . ($xg ? ', xG ' . f2($xg[0]) . '–' . f2($xg[1]) : '') . ($shc ? ', şut ' . f2($shc[0]) . '–' . f2($shc[1]) : '') . ' → ×1,06 gol düzeltmesi → ' . f2($lh) . '–' . f2($la) . '.',
+  ];
+  $fm = ['tb' => [round($tb[0], 2), round($tb[1], 2)], 'fo' => [round($fo[0], 2), round($fo[1], 2)], 'xg' => $xg ? [round($xg[0], 2), round($xg[1], 2)] : null, 'hh' => $hh ? [round($hv[0], 2), round($hv[1], 2), count($hh)] : null, 'w' => round($w, 3), 'n6' => [$nh, $na], 'sh' => $shc ? [round($shc[0], 2), round($shc[1], 2)] : null, 'wt' => $wt];
+  return ['lh' => $lh, 'la' => $la, 'fm' => $fm, 'notes' => $notes];
+}
+
+
+/* Model 3 (kullanıcının modeli, 17 Aralık): 1) son 10 lig maçında attığı ve yediği gol ortalaması,
+   2) aralarındaki maçların gol ortalaması (son 7 yıl), 3) ilk yarı / ikinci yarı gol istatistiğinden ilk yarı gol tahmini.
+   Ayarlar 1 Kasım–6 Aralık maçlarıyla seçildi: G3 gol ölçeği, H3 aralarındaki maç ağırlığı. */
+const M3P = ['K' => 2, 'g' => 1.05, 'hh' => 0.45, 'hk' => 4, 'iy' => 0.1, 'sk' => 8];
+function m3_index($G) {
+  static $I = null, $N = -1;
+  if ($I !== null && $N === count($G)) return $I;
+  $I = []; $N = count($G);
+  foreach ($G as $z) {
+    if (!isset(DOM[$z['lg']]) || $z['st'] !== 'post' || $z['hs'] === null) continue;
+    $ht = $z['xd']['ht'] ?? null; $lg = $z['lg'];
+    $I[$lg]['g'][] = [$z['ts'], $z['hs'] + $z['as_'], $ht ? $ht[0] + $ht[1] : null];
+    $I[$lg]['t'][$z['home']][] = [$z['ts'], $z['hs'], $z['as_'], $ht ? $ht[0] : null, $ht ? $ht[1] : null];
+    $I[$lg]['t'][$z['away']][] = [$z['ts'], $z['as_'], $z['hs'], $ht ? $ht[1] : null, $ht ? $ht[0] : null];
+  }
+  return $I;
+}
+function model_dom3($G, $g, $HH = []) {
+  $lg = $g['lg']; $I = m3_index($G); $ts = $g['ts']; $h = $g['home']; $a = $g['away']; $P = M3P;
+  if (empty($I[$lg])) return null;
+  $n = 0; $ft = 0; $hn = 0; $htg = 0; $hft = 0;
+  foreach ($I[$lg]['g'] as [$t, $s, $hs]) { if ($t >= $ts) continue; $n++; $ft += $s; if ($hs !== null) { $hn++; $htg += $hs; $hft += $s; } }
+  if ($n < 10) return null;
+  $avg = $ft / $n / 2; $share = $hft > 0 ? $htg / $hft : 0.44;
+  $bef = function ($t, $k) use ($I, $lg, $ts) { $L = array_values(array_filter($I[$lg]['t'][$t] ?? [], function ($x) use ($ts) { return $x[0] < $ts; })); return array_slice($L, -$k); };
+  $Lh = $bef($h, 10); $La = $bef($a, 10);
+  if (count($Lh) < 3 || count($La) < 3) return null;
+  $av = function ($L, $i) use ($P, $avg, $share) {
+    $v = array_values(array_filter(array_column($L, $i), function ($x) { return $x !== null; }));
+    return (array_sum($v) + $P['K'] * $avg * ($i >= 3 ? $share : 1)) / (count($v) + $P['K']);
+  };
+  /* 1) son 10 maç */
+  $s10 = [$av($Lh, 1), $av($Lh, 2), $av($La, 1), $av($La, 2)];
+  $lh = ($s10[0] + $s10[3]) / 2; $la = ($s10[2] + $s10[1]) / 2; $c10 = [$lh, $la];
+  /* 2) aralarındaki maçlar, son 7 yıl (tüm karşılaşmalar) */
+  $y7 = strtotime('-7 years', $ts); $hh = [];
+  foreach ($HH as $x) if ($x[0] < $ts && $x[0] >= $y7) $hh[] = $x;
+  $w = 0; $tg = null; $gh = null;
+  if ($hh) {
+    $k = count($hh); $w = $P['hh'] * $k / ($k + $P['hk']);
+    $tg = array_sum(array_map(function ($x) { return $x[3] + $x[4]; }, $hh)) / $k;
+    $gh = array_sum(array_map(function ($x) use ($h) { return $x[1] === $h ? $x[3] : $x[4]; }, $hh)) / $k;
+    $lh = (1 - $w) * $lh + $w * $gh; $la = (1 - $w) * $la + $w * ($tg - $gh);
+  }
+  $lh *= $P['g']; $la *= $P['g'];
+  /* 3) ilk yarı: sezondaki ilk yarı attığı/yediği ve ilk yarı gol payı */
+  $Sh = $bef($h, 40); $Sa = $bef($a, 40);
+  $iyH = [$av($Sh, 3), $av($Sh, 4)]; $iyA = [$av($Sa, 3), $av($Sa, 4)];
+  $pay = function ($L) use ($P, $share, $avg) { $p = 0; $q = 0; foreach ($L as $x) if ($x[3] !== null) { $p += $x[3] + $x[4]; $q += $x[1] + $x[2]; } return ($p + $P['sk'] * $share * $avg * 2) / ($q + $P['sk'] * $avg * 2); };
+  $rs = ($pay($Sh) + $pay($Sa)) / 2;
+  $ih = $P['iy'] * ($iyH[0] + $iyA[1]) / 2 + (1 - $P['iy']) * $lh * $rs;
+  $ia = $P['iy'] * ($iyA[0] + $iyH[1]) / 2 + (1 - $P['iy']) * $la * $rs;
+  $lh = r05($lh); $la = r05($la);
+  $ih = round(max(0.05, $ih), 2); $ia = round(max(0.05, $ia), 2);
+  $p2 = function ($x) { return round($x, 2); };
+  $notes = [
+    "Son 10 lig maçı: $h maç başı " . f2($s10[0]) . ' attı, ' . f2($s10[1]) . " yedi; $a " . f2($s10[2]) . ' attı, ' . f2($s10[3]) . ' yedi.',
+    $hh ? 'Son 7 yılda aralarında ' . count($hh) . ' maç, maç başı ' . f2($tg) . ' gol (ağırlık %' . round($w * 100) . ').' : 'Son 7 yılda aralarında maç yok.',
+    'İlk yarı: iki takımın maçlarında ilk yarıda atılan gollerin payı %' . round($rs * 100) . ', ilk yarı gol beklentisi ' . f2($ih + $ia) . '.',
+  ];
+  $fm = ['v' => 3, 's10' => array_map($p2, $s10), 'n10' => [count($Lh), count($La)], 'c10' => array_map($p2, $c10),
+    'hh' => $hh ? [$p2($tg), count($hh), round($w, 3), $p2($gh)] : null, 'iy' => [array_map($p2, $iyH), array_map($p2, $iyA), round($rs, 3), round($share, 3)], 'g' => $P['g']];
+  return ['lh' => $lh, 'la' => $la, 'ih' => $ih, 'ia' => $ia, 'fm' => $fm, 'notes' => $notes];
+}
+
 function team_level($G, $name, $country, $before, &$cache) {
   foreach ([$country => 1, $country . '2' => 2] as $lg => $lev) {
     if (!isset($cache[$lg . $before])) $cache[$lg . $before] = league_table($G, $lg, $before);
@@ -393,9 +523,9 @@ function build_base() {
   $ss = season_start();
   $G = array_values(array_filter($GP, function ($g) use ($ss) { return $g['ts'] >= $ss; }));
   $P = []; foreach (db()->query('SELECT id,j FROM preds') as $r) $P[$r['id']] = json_decode($r['j'], true);
-  /* aralarındaki maçlar: son 5 yılın tüm biten maçları, takım çiftine göre (eski sezonlar job_hist ile iner) */
+  /* aralarındaki maçlar: son 7 yılın tüm biten maçları (M2 5 yılını, M3 7 yılını kullanır), takım çiftine göre (eski sezonlar job_hist ile iner) */
   $HHM = []; $pk = function ($x, $y) { return $x < $y ? "$x|$y" : "$y|$x"; };
-  $s = db()->prepare("SELECT ts,home,away,hs,as_ FROM games WHERE st='post' AND hs IS NOT NULL AND ts>=? ORDER BY ts"); $s->execute([$now - (5 * 366 + 30) * 86400]);
+  $s = db()->prepare("SELECT ts,home,away,hs,as_ FROM games WHERE st='post' AND hs IS NOT NULL AND ts>=? ORDER BY ts"); $s->execute([$now - (7 * 366 + 30) * 86400]);
   foreach ($s as $r) $HHM[$pk($r['home'], $r['away'])][(int)$r['ts'] . $r['home']] = [(int)$r['ts'], $r['home'], $r['away'], (int)$r['hs'], (int)$r['as_']];
   foreach ($HHM as &$v) $v = array_values($v); unset($v);
   $save = db()->prepare('INSERT INTO preds(id,ts,j) VALUES(?,?,?) ON DUPLICATE KEY UPDATE j=VALUES(j)');
@@ -414,11 +544,20 @@ function build_base() {
     else {
       $p = isset(DOM[$lg]) ? model_dom($G, $GP, $g, $HHM[$pk($g['home'], $g['away'])] ?? []) : (isset(EUR[$lg]) ? model_eur($G, $g) : model_cup($G, $g, $cache));
       if (!$p) continue;
-      if (!$started || !isset($P[$id])) $save->execute([$id, $g['ts'], json_encode($p, JSON_UNESCAPED_UNICODE)]);
     }
+    /* model seçimi: M1 (eski) ve M3 (kullanıcının modeli) lig maçlarında; başlamış maçta yoksa maç öncesi verilerle bir kez hesaplanır */
+    $chg = !$started || !isset($P[$id]);
+    if (isset(DOM[$lg]) && !array_key_exists('m1', $p)) {
+      $q = model_dom1($G, $GP, $g); $p['m1'] = $q ? ['lh' => $q['lh'], 'la' => $q['la'], 'fm' => $q['fm'] ?? null, 'notes' => $q['notes']] : null;
+      $p['m3'] = model_dom3($G, $g, $HHM[$pk($g['home'], $g['away'])] ?? []);
+      $chg = true;
+    }
+    if ($chg) $save->execute([$id, $g['ts'], json_encode($p, JSON_UNESCAPED_UNICODE)]);
     $c = comp_name($lg) . ' · ' . (isset(DOM[$lg]) ? 'lig maçı' : (($x['note'] ?? '') ?: (isset(EUR[$lg]) ? 'maç' : 'kupa maçı')));
     $m = ['id' => $id, 'g' => date('Y-m-d', $g['ts']), 'h' => $g['home'], 'a' => $g['away'], 't' => date('H:i', $g['ts']), 'c' => $c, 'lh' => $p['lh'], 'la' => $p['la'], 'lite' => 1, 'notes' => $p['notes'], 'auto' => 1];
     if (!empty($p['fm'])) $m['fm'] = $p['fm'];
+    if (!empty($p['m1'])) $m['m1'] = $p['m1'];
+    if (!empty($p['m3'])) $m['m3'] = $p['m3'];
     $out['m'][] = $m;
     // son 10 maç ve aralarındaki maçlar
     $f10 = function ($t) use ($byT, $g) {
@@ -492,8 +631,9 @@ function build_base() {
 
 /* ================= Eski sezonlar (aralarındaki maçlar için, son 5 yıl) =================
    Bir kerelik ve parça parça: her çalışmada birkaç ay indirilir, bitince hist_done=1. */
-function hist_tasks() {
-  $T = []; $ss = season_start(); $from = strtotime(date('Y-m-01', $ss - 5 * 366 * 86400)); $to = $ss - 366 * 86400;
+function hist_tasks($y7 = false) {
+  $T = []; $ss = season_start();
+  $from = strtotime(date('Y-m-01', $ss - ($y7 ? 7 : 5) * 366 * 86400)); $to = $y7 ? strtotime(date('Y-m-01', $ss - 5 * 366 * 86400)) : $ss - 366 * 86400;
   foreach (DOM as $lg => $d) for ($t = $from; $t < $to; $t = strtotime('+1 month', $t)) {
     $m = (int)date('n', $t); if ($m == 6 || $m == 7) continue; /* yaz arası */
     $T[] = [$lg, $d[0], date('Ymd', $t), date('Ymd', strtotime('+1 month -1 day', $t))];
@@ -502,15 +642,16 @@ function hist_tasks() {
 }
 function job_hist($per = 6) {
   @set_time_limit(300);
-  $T = hist_tasks(); $i = (int)meta('hist_pos'); $n = 0; $bad = 0; $t0 = microtime(true);
+  $y7 = meta('hist_done') === '1'; $pk = $y7 ? 'hist7' : 'hist';
+  $T = hist_tasks($y7); $i = (int)meta($pk . '_pos'); $n = 0; $bad = 0; $t0 = microtime(true);
   for ($k = 0; $k < $per && $i < count($T); $k++, $i++) {
     [$lg, $src, $f, $to] = $T[$i];
     $r = pull($lg, $src, $f, $to); if ($r < 0) $bad++; else $n += $r;
     if (microtime(true) - $t0 > 40) { $i++; break; }
   }
-  meta('hist_pos', $i);
-  if ($i >= count($T)) meta('hist_done', '1');
-  $m = "hist: $i/" . count($T) . " parça, $n maç" . ($bad ? ", $bad parça alınamadı" : '');
+  meta($pk . '_pos', $i);
+  if ($i >= count($T)) meta($pk . '_done', '1');
+  $m = ($y7 ? 'hist (6-7. yıllar)' : 'hist') . ": $i/" . count($T) . " parça, $n maç" . ($bad ? ", $bad parça alınamadı" : '');
   logm($m);
   return $m;
 }

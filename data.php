@@ -69,6 +69,9 @@ try {
       if (B.gs[m.id] && !GS[d.id]) GS[d.id] = B.gs[m.id];
       /* oynanmamış lig maçlarında gol beklentisi otomatik (güncel) modelden gelsin */
       if (m.fm && m.g >= DAY.today && !(LIVE[d.id] && LIVE[d.id].st != "pre")) { d.lh = m.lh; d.la = m.la; d.fm = m.fm; d.notes = m.notes; }
+      /* model seçimi: M1 ve M3 tahminleri (maç öncesi verilerle hesaplanmış) */
+      if (m.m1) d.m1 = m.m1;
+      if (m.m3) d.m3 = m.m3;
       if (B.lu[m.id]) { LU[d.id] = B.lu[m.id]; if (typeof LN != "undefined") delete LN[d.id]; }
       if (B.ab[m.id] && typeof AB != "undefined" && !AB[d.id] && !(typeof X != "undefined" && X[d.id])) AB[d.id] = B.ab[m.id];
       if (B.live[m.id] && (!LIVE[d.id] || LIVE[d.id].st != "post")) LIVE[d.id] = B.live[m.id];
