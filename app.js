@@ -1047,7 +1047,7 @@ ${(() => {
                   return o ? " · " + esc(osrc(m)) + " " + oddf(o) : " · oran yok";
                 })()}</span>`
               : `<span class="chip" style="opacity:.6">Beklenen ${f1(G.lam)} gol · net sinyal yok</span>`;
-          })()) + kgChip(m);
+          })());
     })()}</div><div class="od">${(() => {
       const G = goalPred(m);
       return `<div><small>Gol</small><b class="num">${f1(G.lam)}</b></div><div class="${G.o25 >= 0.6 && G.o35 < 0.5 ? "top" : ""}" style="--bc:#c0392b;--bt:#fff"><small>2,5 Üst</small><b class="num">${pc(G.o25)}</b></div><div class="${G.o35 >= 0.5 ? "top" : ""}" style="--bc:#c0392b;--bt:#fff"><small>3,5 Üst</small><b class="num">${pc(G.o35)}</b></div><div><small>KG Var</small><b class="num">${pc(kgP(m))}</b></div>`;
