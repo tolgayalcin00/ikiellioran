@@ -406,9 +406,11 @@ ${row("İY 1,5 Üst/Alt doğru yön", (x) => `${x.i15}/${x.ih}`, (x) => x.i15)}
 </tbody></table>`;
     };
     const T = B.test,
-      R = B.train;
+      R = B.train,
+      W = B.week;
     return `<div class="sec bts"><h3>Modeller karşılaştırması · M1 · M2 · M3</h3>
 <p class="emptyp nohi">Aynı lig maçları oynanmamış gibi üç modelle yeniden tahmin edildi; her maç için yalnızca o maçtan önceki sonuçlar kullanıldı. M3 (senin modelin): son 10 maçta attığı/yediği gol, aralarındaki maçlar (son 7 yıl), ilk yarı / ikinci yarı gol istatistiği. M3'ün ayarları 1 Kasım–6 Aralık maçlarıyla seçildi, test maçlarına bakılmadı. ✓: o satırda en iyi model; seçili modelin sütunu vurgulu.</p>
+${W ? `${tb(W, `Son 1 hafta · ${esc(dayShort(B.wf))}–${esc(dayShort(B.wt))} · ${W[0].n} lig maçı`)}<p class="emptyp nohi"><b>Son 1 hafta:</b> 2,5 Üst sinyallerinde en isabetli M3 (${W[2].sig.w}/${W[2].sig.n}, ${W[2].sig.pr >= 0 ? "+" : "−"}${Math.abs(Math.round(W[2].sig.pr * 100))} TL); 3,5 Üst/Alt yönünde (${W[2].d35}/${W[2].n}) ve ilk yarı gol tahmininde de M3 önde. 2,5 Üst/Alt yönünde (${W[1].d25}/${W[1].n}), toplam gol sapmasında ve olasılık hatasında M2 önde. M1 en çok sinyali verdi (${W[0].sig.n}) ama en çok yanılan model oldu. 15–16 Aralık'ta lig maçı yoktu; kupa ve Avrupa maçlarında üç model aynı tahmini kullandığı için teste girmedi.</p>` : ""}
 ${tb(T, `Test · ${esc(dayShort(B.tf))}–${esc(dayShort(B.tt))} · ${T[0].n} maç`)}
 <p class="emptyp nohi"><b>Özet:</b> M3 testte 2,5 Üst sinyallerinde en isabetli model oldu (${T[2].sig.w}/${T[2].sig.n}) ve 3,5 Üst/Alt'ta en çok doğru yönü buldu; ilk yarı gol tahmininde de en küçük sapmayı verdi. 2,5 Üst/Alt yönünde (${T[2].d25}/${T[2].n}) ve 2,5 Üst olasılık hatasında ise M2 daha iyi. İlk yarı 0,5 Üst maçların %${Math.round(T[2].i05r * 100)}'inde geldi; üç model de neredeyse her maça "İY gol olur" dediği için bu satır ayırt edici değil. ${T[0].n} maç küçük bir örneklem.</p>
 ${tb(R, `Ayar dönemi · ${esc(dayShort(B.rf))}–${esc(dayShort(B.rt))} · ${R[0].n} maç`)}</div>`;
@@ -3559,7 +3561,7 @@ ${catEd}
           2: "Son 10 maç, iç saha/deplasman, sezon geneli, xG; aralarındaki maçlar (5 yıl).",
           3: "Son 10 maçta attığı/yediği gol, aralarındaki maçlar (7 yıl), ilk yarı gol tahmini.",
         };
-        pop.innerHTML = `<small>Analiz modeli</small>${["1", "2", "3"].map((k) => `<button type="button" data-mdl="${k}" class="${k == MODEL ? "on" : ""}"><b>${MNAME[k]}</b><span>${D[k]}</span></button>`).join("")}<p>Seçtiğin modele göre tüm maçların gol beklentisi, yüzdeleri, sinyalleri ve kuponu değişir. Kupa ve Avrupa maçlarında tek model kullanılır.</p>`;
+        pop.innerHTML = ["1", "2", "3"].map((k) => `<button type="button" data-mdl="${k}" class="${k == MODEL ? "on" : ""}"><b>M${k}</b></button>`).join("");
         document.body.appendChild(pop);
         pop.querySelectorAll("[data-mdl]").forEach(
           (b) =>

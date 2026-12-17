@@ -4680,3 +4680,15 @@ html .pick .mk span {
   padding: 0 4px;
   font-size: 10px;
 }
+
+/* model seçici: yalnız M1 M2 M3 */
+.mpop {
+  width: auto;
+  grid-auto-flow: column;
+  padding: 6px;
+  gap: 6px;
+}
+.mpop button {
+  padding: 9px 16px;
+  text-align: center;
+}
