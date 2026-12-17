@@ -1888,6 +1888,8 @@ ${list ? `<div class="ab"><h4>Önemli eksikler</h4><ul>${list.length ? list.map(
         `${mx < 0.45 ? "Dengeli bir maç" : `${esc(fav)} önde (${pc(mx)})`}; beklenen toplam gol ${f1(lam)}, yani ${lam >= 3 ? "gollü" : lam <= 2.3 ? "az gollü" : "orta tempoda"} bir maç bekleniyor. ${SG.length ? `Öne çıkan: ${SG.map((x) => esc(mkName(x.k)) + " " + pc(x.p)).join(", ")}.` : "Belirgin bir gol sinyali yok."}${vals.length ? ` Modele göre değerli: ${esc(mkName(vals[0].k))} (oran ${oddf(vals[0].o)}, ${evTxt(vals[0].ev)} / 100 TL).` : ""} Bu yorum model olasılıklarından otomatik oluşturuldu.`,
       ]);
     }
+    /* gol, skor ve gol olasılıkları zaten üstteki gol tahmini kartında: özette tekrar edilmez */
+    if (lk) for (let i = rows.length - 1; i >= 0; i--) if (["Gol tahmini", "Skor tahmini", "Gol"].includes(rows[i][0])) rows.splice(i, 1);
     return `<section class="sum" id="sumx"><h3>Analiz özeti</h3><p class="sint">Maçın tüm analizlerinin kısa hâli. Ayrıntı için satırdaki bağlantıya ya da yukarıdaki sekmelere dokun.</p><div class="sbx">${rows.map((x) => `<div class="sb"><h4>${x[0]}</h4><p>${x[1]}${lk && TG[x[0]] ? ` <button class="sgo" data-tab="${TG[x[0]]}">${{ puan: "Puan durumu", analiz: "Analiz", ozel: "Özel durumlar", form: "Form", h2h: "Aralarında", dakika: "Dakika · Canlı" }[TG[x[0]]]} →</button>` : ""}</p></div>`).join("")}</div></section>`;
   }
   function lineups(m) {
@@ -2519,7 +2521,8 @@ ${
         if (LT.test(prevCh) || /^0\d$/.test(tok)) continue;
         if (a > p) f.appendChild(document.createTextNode(t.slice(p, a)));
         const pm = tok.match(/^%\s?(\d+(?:[.,]\d+)?)$|^(\d+(?:[.,]\d+)?)\s?%$/);
-        f.appendChild(pm ? pctEl(tok, parseFloat((pm[1] || pm[2]).replace(",", "."))) : Object.assign(document.createElement("span"), { className: "nv", textContent: tok }));
+        /* metin içindeki sayı ve yüzdeler: yalnızca kalın, renksiz ve çubuksuz (okunabilirlik); renkli çubuk yalnızca tablo hücrelerinde */
+        f.appendChild(Object.assign(document.createElement("span"), { className: "nv", textContent: tok }));
         p = a + tok.length;
         NUMRE.lastIndex = p;
       }
