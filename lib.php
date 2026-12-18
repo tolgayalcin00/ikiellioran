@@ -17,7 +17,19 @@ const DOM = [
   'fra' => ['fra.1', 'Fransa Ligue 1', 'fra.2', 'L1'],
   'por' => ['por.1', 'Portekiz Liga', 'por.2', 'Liga'],
   'den' => ['den.1', 'Danimarka Superliga', 'den.2', 'DSL'],
+  'usa' => ['usa.1', 'ABD MLS', 'usa.usl.1', 'MLS'], // 18 Aralık: kullanıcı isteği
+  'nor' => ['nor.1', 'Norveç Eliteserien', 'nor.2', 'ELI'], // yalnızca model verisi (bültende 2. lig gösterilir)
 ];
+// Bültende gösterilen 2. ligler (18 Aralık): anahtar => [Türkçe ad, kısaltma]
+const SHOW2 = [
+  'tur2' => ['Türkiye 1. Lig', '1. Lig'],
+  'den2' => ['Danimarka 1. Division', 'DK 1'],
+  'nor2' => ['Norveç 1. Divisjon', 'NO 1'],
+];
+// 1. ligi bültende gösterilmeyen ülkeler (2. ligin model verisi için çekilir)
+const HIDE1 = ['nor' => 1];
+function in_bulletin($lg) { return (isset(DOM[$lg]) && !isset(HIDE1[$lg])) || isset(SHOW2[$lg]) || isset(EUR[$lg]) || isset(CUP[$lg]); }
+function is_league($lg) { return isset(DOM[$lg]) || isset(SHOW2[$lg]); }
 // Avrupa kupaları
 const EUR = [
   'ucl'  => ['uefa.champions', 'UEFA Şampiyonlar Ligi', 'ŞL'],
@@ -36,7 +48,7 @@ const CUP = [
   'tpt' => ['por.taca.portugal', 'Portekiz Kupası', 'por'],
 ];
 // Avrupa kupası modeli için ülke katsayısı (bilinmeyen ülke 0,90)
-const SC = ['eng' => 1.25, 'ita' => 1.2, 'esp' => 1.2, 'ger' => 1.2, 'fra' => 1.15, 'por' => 1.05, 'tur' => 1.0, 'den' => 0.95];
+const SC = ['eng' => 1.25, 'ita' => 1.2, 'esp' => 1.2, 'ger' => 1.2, 'fra' => 1.15, 'por' => 1.05, 'tur' => 1.0, 'den' => 0.95, 'nor' => 0.92, 'usa' => 0.9];
 
 function all_sources() {
   $o = [];
@@ -46,12 +58,14 @@ function all_sources() {
   return $o; // sıra önemli: önce ülke ligleri (takım adları bunlardan eşlenir)
 }
 function comp_name($lg) {
+  if (isset(SHOW2[$lg])) return SHOW2[$lg][0];
   if (isset(DOM[$lg])) return DOM[$lg][1];
   if (isset(EUR[$lg])) return EUR[$lg][1];
   if (isset(CUP[$lg])) return CUP[$lg][1];
   return '';
 }
 function comp_abbr($lg) {
+  if (isset(SHOW2[$lg])) return SHOW2[$lg][1];
   if (isset(DOM[$lg])) return DOM[$lg][3];
   if (substr($lg, -1) === '2' && isset(DOM[substr($lg, 0, -1)])) return '2. lig';
   if (isset(EUR[$lg])) return EUR[$lg][2];

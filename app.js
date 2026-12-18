@@ -246,6 +246,10 @@
     "Portekiz Liga",
     "Danimarka Superliga",
     "Fransa Ligue 1",
+    "Türkiye 1. Lig",
+    "ABD MLS",
+    "Danimarka 1. Division",
+    "Norveç 1. Divisjon",
   ];
   const trk = (m) => (/Trabzonspor|Fenerbahçe|Galatasaray|Beşiktaş|Başakşehir|Samsunspor/.test(m.h + " " + m.a) ? 1 : 0);
   const lgi = (m) => {
@@ -1272,6 +1276,10 @@ ${(() => {
     "fra.1",
     "por.1",
     "den.1",
+    "usa.1",
+    "tur.2",
+    "den.2",
+    "nor.2",
     "uefa.champions",
     "uefa.europa",
     "uefa.europa.conf",
@@ -1555,7 +1563,7 @@ ${(() => {
 ${liveBar(DM)}
 ${banko(DM)}${valueSec(DM)}
 
-${DM.length ? "" : `<section class="empty"><b>${esc(dayLong(day))}</b><p>Süper Lig, Premier Lig, LaLiga, Serie A, Bundesliga, Liga Portugal, Superliga ve Ligue 1'de bu tarihte maç yok. Avrupa'da bu günler genelde kupa maçlarına ayrılır. Superliga ve Ligue 1 şu an kış arasında.</p><button class="btn" id="nxd">Maç olan ilk güne git →</button></section>`}
+${DM.length ? "" : `<section class="empty"><b>${esc(dayLong(day))}</b><p>Kapsadığımız liglerde bu tarihte maç yok. Avrupa'da bu günler genelde kupa maçlarına ayrılır. Superliga ve Ligue 1 şu an kış arasında.</p><button class="btn" id="nxd">Maç olan ilk güne git →</button></section>`}
 ${groups.map((g) => `<section class="grp"><div class="gh" style="--gc:${CC[g.n] || "#0c0c0e"}"><h2>${esc(g.n)}</h2><span>${g.m.length} maç</span></div>${g.m.map((m) => rowHTML(m)).join("")}</section>`).join("")}
 <div class="ctas"><button class="cta" data-ft="trend"><div><b>Trendler</b><span>Takımların Üst, KG ve ilk yarı gol sıralamaları</span></div><span class="arr">→</span></button><button class="cta" data-ft="dogruluk"><div><b>Model doğruluğu</b><span>Model %60 dediğinde gerçekte ne kadar tuttu?</span></div><span class="arr">→</span></button></div>
 <button class="cta" data-id="ozel"><div><b>Kendi maçını analiz et</b><span>Gol ortalamalarını gir, olasılıkları gör</span></div><span class="arr">→</span></button>

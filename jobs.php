@@ -45,8 +45,8 @@ function run_due($force = '') {
    vd.mackolik.com/livedata?date=GG/AA/YYYY satırı: [2] ev, [4] deplasman, [5] durum kodu, [6] durum yazısı
    ("MS" bitti, dakika, "IY"), [7] ilk yarı skoru "e-d", [12]/[13] maç skoru, [16] saat, [35] tarih, [36] lig bilgisi,
    [37] spor (1 futbol). Kapsadığımız ülkeler ve Avrupa kupaları süzülür, cache/mack.json'a yazılır. */
-const MK_CTRY = ['Türkiye' => 1, 'İngiltere' => 1, 'İspanya' => 1, 'İtalya' => 1, 'Almanya' => 1, 'Fransa' => 1, 'Portekiz' => 1, 'Danimarka' => 1];
-const MK_LIG = ['Süper Lig' => 1, 'TFF 1. Lig' => 1, 'Premier Lig' => 1, 'Championship' => 1, 'LaLiga' => 1, '2.Lig' => 1, 'Serie A' => 1, 'Serie B' => 1, 'Bundesliga' => 1, '2. Bundesliga' => 1, 'Ligue 1' => 1, 'Ligue 2' => 1, 'Süperlig' => 1, '1.Lig' => 1];
+const MK_CTRY = ['Türkiye' => 1, 'İngiltere' => 1, 'İspanya' => 1, 'İtalya' => 1, 'Almanya' => 1, 'Fransa' => 1, 'Portekiz' => 1, 'Danimarka' => 1, 'Norveç' => 1, 'ABD' => 1, 'Amerika' => 1];
+const MK_LIG = ['Süper Lig' => 1, 'TFF 1. Lig' => 1, 'Premier Lig' => 1, 'Championship' => 1, 'LaLiga' => 1, '2.Lig' => 1, 'Serie A' => 1, 'Serie B' => 1, 'Bundesliga' => 1, '2. Bundesliga' => 1, 'Ligue 1' => 1, 'Ligue 2' => 1, 'Süperlig' => 1, '1.Lig' => 1, '1. Lig' => 1, 'MLS' => 1, 'Major League Soccer' => 1, '1. Division' => 1, '1.Division' => 1, 'NordicBet Liga' => 1, '1. Divisjon' => 1, 'OBOS-ligaen' => 1, 'Eliteserien' => 1];
 function mk_url($d) { return 'https://vd.mackolik.com/livedata?date=' . date('d/m/Y', strtotime($d . ' 12:00')); }
 function mk_rows($j, $d) {
   $o = [];
@@ -485,7 +485,7 @@ function m3_index($G) {
   if ($I !== null && $N === count($G)) return $I;
   $I = []; $N = count($G);
   foreach ($G as $z) {
-    if (!isset(DOM[$z['lg']]) || $z['st'] !== 'post' || $z['hs'] === null) continue;
+    if (!is_league($z['lg']) || $z['st'] !== 'post' || $z['hs'] === null) continue;
     $ht = $z['xd']['ht'] ?? null; $lg = $z['lg'];
     $I[$lg]['g'][] = [$z['ts'], $z['hs'] + $z['as_'], $ht ? $ht[0] + $ht[1] : null];
     $I[$lg]['t'][$z['home']][] = [$z['ts'], $z['hs'], $z['as_'], $ht ? $ht[0] : null, $ht ? $ht[1] : null, 1];
@@ -643,23 +643,23 @@ function build_base() {
   foreach ($G as $g) {
     if ($g['ts'] < $wFrom || $g['ts'] > $wTo || $g['st'] === 'pp') continue;
     $lg = $g['lg'];
-    if (!isset(DOM[$lg]) && !isset(EUR[$lg]) && !isset(CUP[$lg])) continue; // 2. ligler yalnızca model verisi
+    if (!in_bulletin($lg)) continue; // gösterilmeyen 2. ligler yalnızca model verisi
     $id = $g['id']; $x = json_decode($g['x'] ?: '{}', true) ?: [];
     $started = $g['ts'] <= $now;
     if ($started && isset($P[$id])) $p = $P[$id];
     else {
-      $p = isset(DOM[$lg]) ? model_dom($G, $GP, $g, $HHM[$pk($g['home'], $g['away'])] ?? []) : (isset(EUR[$lg]) ? model_eur($G, $g) : model_cup($G, $g, $cache));
+      $p = is_league($lg) ? model_dom($G, $GP, $g, $HHM[$pk($g['home'], $g['away'])] ?? []) : (isset(EUR[$lg]) ? model_eur($G, $g) : model_cup($G, $g, $cache));
       if (!$p) continue;
     }
     /* model seçimi: M1 (eski) ve M3 (kullanıcının modeli) lig maçlarında; başlamış maçta yoksa maç öncesi verilerle bir kez hesaplanır */
     $chg = !$started || !isset($P[$id]);
-    if (isset(DOM[$lg]) && (!array_key_exists('m1', $p) || (!$started && ($p['m3']['fm']['sv'] ?? null) === null))) {
+    if (is_league($lg) && (!array_key_exists('m1', $p) || (!$started && ($p['m3']['fm']['sv'] ?? null) === null))) {
       $q = model_dom1($G, $GP, $g); $p['m1'] = $q ? ['lh' => $q['lh'], 'la' => $q['la'], 'fm' => $q['fm'] ?? null, 'notes' => $q['notes']] : null;
       $p['m3'] = model_dom3($G, $g, $HHM[$pk($g['home'], $g['away'])] ?? [], $byT);
       $chg = true;
     }
     if ($chg) $save->execute([$id, $g['ts'], json_encode($p, JSON_UNESCAPED_UNICODE)]);
-    $c = comp_name($lg) . ' · ' . (isset(DOM[$lg]) ? 'lig maçı' : (($x['note'] ?? '') ?: (isset(EUR[$lg]) ? 'maç' : 'kupa maçı')));
+    $c = comp_name($lg) . ' · ' . (is_league($lg) ? 'lig maçı' : (($x['note'] ?? '') ?: (isset(EUR[$lg]) ? 'maç' : 'kupa maçı')));
     $m = ['id' => $id, 'g' => date('Y-m-d', $g['ts']), 'h' => $g['home'], 'a' => $g['away'], 't' => date('H:i', $g['ts']), 'c' => $c, 'lh' => $p['lh'], 'la' => $p['la'], 'lite' => 1, 'notes' => $p['notes'], 'auto' => 1];
     if (!empty($p['fm'])) $m['fm'] = $p['fm'];
     if (!empty($p['m1'])) $m['m1'] = $p['m1'];
@@ -685,7 +685,7 @@ function build_base() {
     $hd = meta('hist_done') === '1';
     $out['f'][$id] = ['h' => $f10($g['home']), 'a' => $f10($g['away']), 'h2' => $h2, 'hn' => $h2 ? 'Son 5 yıldaki son ' . count($h2) . ' karşılaşma (ESPN; programın kapsadığı lig, kupa ve Avrupa maçları).' . ($hd ? '' : ' Eski sezonlar henüz iniyor; liste birkaç saat içinde tamamlanır.') : 'Son 5 yılda programın kapsadığı turnuvalarda karşılaşmadılar' . ($hd ? '.' : ' (eski sezonlar henüz iniyor).'), 'src' => 'Son 10 maç (ESPN). Programın kapsadığı lig, kupa ve Avrupa maçları.'];
     $out['nm'][$id] = [$g['home'], $g['away']];
-    if (isset(DOM[$lg])) {
+    if (is_league($lg)) {
       $LG = []; $hh = []; $hv = []; $av = []; $h6 = []; $a6 = [];
       foreach ($G as $z) {
         if ($z['lg'] !== $lg || $z['st'] !== 'post' || $z['ts'] >= $g['ts'] || $z['hs'] === null) continue;
@@ -766,9 +766,9 @@ function job_hist($per = 6) {
 function shot_stats($G) {
   $T = [];
   foreach ($G as $z) {
-    if (!isset(DOM[$z['lg']]) || $z['st'] !== 'post' || empty($z['xd']['sot']) || empty($z['xd']['sh'])) continue;
+    if (!is_league($z['lg']) || $z['st'] !== 'post' || empty($z['xd']['sot']) || empty($z['xd']['sh'])) continue;
     foreach ([[$z['home'], 0, $z['hs'], $z['as_']], [$z['away'], 1, $z['as_'], $z['hs']]] as [$t, $i, $f, $c]) {
-      if (!isset($T[$t])) $T[$t] = ['lg' => DOM[$z['lg']][1], 'k' => $z['lg'], 'm' => 0, 'sh' => 0, 'sot' => 0, 'sha' => 0, 'sota' => 0, 'g' => 0, 'ga' => 0];
+      if (!isset($T[$t])) $T[$t] = ['lg' => comp_name($z['lg']), 'k' => $z['lg'], 'm' => 0, 'sh' => 0, 'sot' => 0, 'sha' => 0, 'sota' => 0, 'g' => 0, 'ga' => 0];
       $X = &$T[$t];
       $X['m']++; $X['sh'] += $z['xd']['sh'][$i]; $X['sot'] += $z['xd']['sot'][$i]; $X['sha'] += $z['xd']['sh'][1 - $i]; $X['sota'] += $z['xd']['sot'][1 - $i]; $X['g'] += $f; $X['ga'] += $c;
       unset($X);
@@ -897,7 +897,7 @@ function job_lineups() {
 }
 
 /* ================= Sakat ve cezalılar (API-Football) ================= */
-const APIF_LG = ['tur' => 203, 'eng' => 39, 'esp' => 140, 'ita' => 135, 'ger' => 78, 'fra' => 61, 'por' => 94, 'den' => 119,
+const APIF_LG = ['tur' => 203, 'eng' => 39, 'esp' => 140, 'ita' => 135, 'ger' => 78, 'fra' => 61, 'por' => 94, 'den' => 119, 'usa' => 253, 'nor' => 103, 'tur2' => 204, 'den2' => 120, 'nor2' => 104,
   'ucl' => 2, 'uel' => 3, 'uecl' => 848, 'fa' => 45, 'efl' => 48, 'cdr' => 143, 'cit' => 137, 'dfb' => 81, 'cdf' => 66, 'tpt' => 96, 'tk' => 206];
 function apif($path) {
   static $last = 0;
