@@ -283,10 +283,20 @@ function espn_store($lg, $events) {
   }
   return $n;
 }
+/* ESPN Aralık 2026'dan beri tarih aralığını (dates=A-B) 400 ile reddediyor; tek gün (YYYYMMDD) ve ay (YYYYMM) çalışıyor.
+   Kısa aralık (≤4 gün) gün gün, uzun aralık ay ay çekilir. */
 function espn_pull($lg, $slug, $from, $to) {
-  $j = http_json(espn_url($slug, $from, $to));
-  if (!$j || !isset($j['events'])) return -1;
-  return espn_store($lg, $j['events']);
+  $a = strtotime($from . ' 12:00'); $b = strtotime(($to ?: $from) . ' 12:00');
+  $Q = [];
+  if ($b - $a <= 4 * 86400) for ($t = $a; $t <= $b; $t += 86400) $Q[] = date('Ymd', $t);
+  else for ($t = strtotime(date('Y-m-01 12:00', $a)); $t <= $b; $t = strtotime('+1 month', $t)) $Q[] = date('Ym', $t);
+  $n = 0; $ok = 0;
+  foreach ($Q as $d) {
+    $j = http_json(espn_url($slug, $d, $d));
+    if (!$j || !isset($j['events'])) continue;
+    $ok++; $n += espn_store($lg, $j['events']);
+  }
+  return $ok ? $n : -1;
 }
 
 /* ---------- TheSportsDB (Türkiye Kupası) ---------- */
