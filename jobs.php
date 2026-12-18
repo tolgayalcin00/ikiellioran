@@ -9,6 +9,10 @@ function run_due($force = '') {
   $now = time();
   if ((int)meta('installed') !== 1) return ['kurulum bitmedi'];
   migrate();
+  /* bir kerelik (18 Aralık): ESPN tarih aralığı hatası yüzünden boş geçen sezon ve geçmiş indirmesini baştan başlat */
+  if (meta('espn_fix') !== '1') {
+    foreach (['season_v' => '0', 'hist_pos' => '0', 'hist7_pos' => '0', 'hist_done' => '0', 'hist7_done' => '0', 't_full' => '0', 't_hist' => '0', 'espn_fix' => '1'] as $k => $v) meta($k, $v);
+  }
   /* bir kerelik: sezonun maçlarını şut verisiyle yeniden çek */
   if (meta('season_v') !== '2' && lock_get('full', 900)) { $out[] = job_season(); meta('season_v', '2'); lock_free('full'); }
   // canlı skor: maç saatlerinde sık
