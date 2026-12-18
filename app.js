@@ -974,7 +974,7 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
       pu = 1 - Math.exp(-it) * (1 + it),
       ht = st && st.ht,
       rs = ht ? (ht[0] + ht[1] >= 2 ? "W" : "L") : "";
-    return `<tr class="${rs ? "b" + rs : ""}"><td><span class="opt"><span class="fav bfav" aria-hidden="true" style="visibility:hidden">${STAR}</span>İY 1,5 Üst${admStar(m, "İY Üst 1.5")}</span></td><td class="num">${pc(pu)}</td><td class="num">—</td><td>—${rs ? ` <span class="rs r${rs}">${rs == "W" ? "Kazandı" : "Kaybetti"}</span>` : ""}<small style="display:block;color:var(--mut)">${ht ? "İY " + ht[0] + "-" + ht[1] : "ilk yarı gol tahmini"}</small></td></tr>`;
+    return `<tr class="${rs ? "b" + rs : ""}"><td><span class="opt"><span class="fav bfav" aria-hidden="true" style="visibility:hidden">${STAR}</span>İY 1,5 Üst</span></td><td class="num">${pc(pu)}</td><td class="num">—</td><td>${admStar(m, "İY Üst 1.5") || "—"}${rs ? ` <span class="rs r${rs}">${rs == "W" ? "Kazandı" : "Kaybetti"}</span>` : ""}<small style="display:block;color:var(--mut)">${ht ? "İY " + ht[0] + "-" + ht[1] : "ilk yarı gol tahmini"}</small></td></tr>`;
   }
   function kgRow(m, st) {
     const k = "KG Var",
@@ -982,7 +982,7 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
       bt = btFor(k, pu),
       rs = evalBet(k, st),
       o = iddO(m, k);
-    return `<tr class="${rs ? "b" + rs : ""}"><td><span class="opt">${bfavBtn(m.id, k)}${pu >= 0.6 ? "<b>KG Var</b>" : "KG Var"}${admStar(m, k)}</span></td><td class="num">${pc(pu)}</td><td class="num">${o ? oddf(o) + `<small class="vl"><span class="vl ${evOf(pu, o) >= 0.05 ? "vp" : evOf(pu, o) >= 0 ? "v0" : "vn"}">${evTxt(evOf(pu, o))}</span></small>` : "—"}</td><td>${pu >= 0.6 ? '<span class="sgn" title="Sinyal" aria-label="Sinyal">★</span>' : "—"}${rs ? ` <span class="rs r${rs}">${BST[rs][0]}</span>` : ""}<small style="display:block;color:var(--mut)">${bt ? `testte %${Math.round(bt[2] * 100)} tuttu (${bt[1]} maç)` : "test verisi az"}</small></td></tr>`;
+    return `<tr class="${rs ? "b" + rs : ""}"><td><span class="opt">${bfavBtn(m.id, k)}${pu >= 0.6 ? "<b>KG Var</b>" : "KG Var"}</span></td><td class="num">${pc(pu)}</td><td class="num">${o ? oddf(o) + `<small class="vl"><span class="vl ${evOf(pu, o) >= 0.05 ? "vp" : evOf(pu, o) >= 0 ? "v0" : "vn"}">${evTxt(evOf(pu, o))}</span></small>` : "—"}</td><td>${pu >= 0.6 || admStar(m, k) ? (pu >= 0.6 ? '<span class="sgn" title="Sinyal" aria-label="Sinyal">★</span>' : "") + admStar(m, k) : "—"}${rs ? ` <span class="rs r${rs}">${BST[rs][0]}</span>` : ""}<small style="display:block;color:var(--mut)">${bt ? `testte %${Math.round(bt[2] * 100)} tuttu (${bt[1]} maç)` : "test verisi az"}</small></td></tr>`;
   }
   /* admin önerisi: seçilen seçeneğin yanında sarı yıldız (18 Aralık) */
   const admStar = (m, k) => {
@@ -1002,14 +1002,14 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
         bt = btFor(k, pu),
         sg = S.find((s) => s.k == k),
         rs = evalBet(k, st);
-      return `<tr class="${rs ? "b" + rs : ""}"><td><span class="opt">${bfavBtn(m.id, k)}${sg ? `<b>${esc(mkName(k))}</b>` : esc(mkName(k))}${admStar(m, k)}</span></td><td class="num">${sg ? "<b>" + pc(pu) + "</b>" : pc(pu)}</td><td class="num">${(() => {
+      return `<tr class="${rs ? "b" + rs : ""}"><td><span class="opt">${bfavBtn(m.id, k)}${sg ? `<b>${esc(mkName(k))}</b>` : esc(mkName(k))}</span></td><td class="num">${sg ? "<b>" + pc(pu) + "</b>" : pc(pu)}</td><td class="num">${(() => {
         const o = ((typeof IDD != "undefined" && IDD[m.id]) || {})[k];
         if (o == null) return "—";
         if (o <= 1.001) return "kapalı";
         const fr = fairOf(m, l),
           ev = evOf(pu, o);
         return `${oddf(o)}<small class="vl">${fr ? "adil %" + Math.round(fr.p * 100) + "<br>" : ""}<span class="vl ${ev >= 0.05 ? "vp" : ev >= 0 ? "v0" : "vn"}">${evTxt(ev)}</span></small>`;
-      })()}</td><td>${sg ? '<span class="sgn" title="Sinyal" aria-label="Sinyal">★</span>' : "—"}${rs ? ` <span class="rs r${rs}">${BST[rs][0]}</span>` : ""}<small style="display:block;color:var(--mut)">${bt ? `testte %${Math.round(bt[2] * 100)} tuttu (${bt[1]} maç)` : "test verisi az"}</small></td></tr>`;
+      })()}</td><td>${sg || admStar(m, k) ? (sg ? '<span class="sgn" title="Sinyal" aria-label="Sinyal">★</span>' : "") + admStar(m, k) : "—"}${rs ? ` <span class="rs r${rs}">${BST[rs][0]}</span>` : ""}<small style="display:block;color:var(--mut)">${bt ? `testte %${Math.round(bt[2] * 100)} tuttu (${bt[1]} maç)` : "test verisi az"}</small></td></tr>`;
     };
     return `<section class="pick"><div class="lb"><span>Gol tahmini</span><span class="conf ${S.length ? "c3" : "c1"}">${S.length ? S.map((s) => esc(mkName(s.k))).join(" · ") : "net sinyal yok"}</span></div>
 <div class="pk"><b class="num">${f1(G.lam)}</b><span>beklenen toplam gol${fin != null ? ` · <em>maçta ${fin} gol</em>` : ""}</span></div>
@@ -1017,7 +1017,7 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
       const T = typeof TIPS != "undefined" && TIPS[m.id];
       if (!T || !T.k || LINES.some((l) => "Üst " + l == T.k) || T.k == "KG Var" || T.k == "İY Üst 1.5") return "";
       const rs = evalBet(T.k, st);
-      return `<tr class="${rs ? "b" + rs : ""}"><td><span class="opt"><span class="fav bfav" aria-hidden="true" style="visibility:hidden">${STAR}</span>${esc(tipName(T.k))}${admStar(m, T.k)}</span></td><td class="num">—</td><td class="num">—</td><td>${rs ? `<span class="rs r${rs}">${BST[rs][0]}</span>` : "—"}</td></tr>`;
+      return `<tr class="${rs ? "b" + rs : ""}"><td><span class="opt"><span class="fav bfav" aria-hidden="true" style="visibility:hidden">${STAR}</span>${esc(tipName(T.k))}</span></td><td class="num">—</td><td class="num">—</td><td>${admStar(m, T.k)}${rs ? `<span class="rs r${rs}">${BST[rs][0]}</span>` : "—"}</td></tr>`;
     })()}</tbody></table>${(() => {
       const fr = fairOf(m, "2.5") || fairOf(m, "3.5");
       return typeof IDD != "undefined" && IDD[m.id] ? `<p class="hint" style="margin-top:6px">Oranın altındaki TL değeri: modelin olasılığına göre 100 TL'lik bahsin uzun vadede ortalama getirisi (+ ise oran modele göre değerli). "Adil %": iddaa'nın Üst ve Alt oranlarından payı çıkarılınca kalan olasılık.${fr ? ` iddaa'nın bu maçtaki Alt/Üst payı %${(fr.mg * 100).toFixed(1).replace(".", ",")}.` : ""} Modelin kendi isabeti için <button class="sgo" data-ft="dogruluk">Model doğruluğu →</button></p>` : "";
