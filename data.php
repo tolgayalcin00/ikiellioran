@@ -36,13 +36,17 @@ try {
     'live' => $lv ? 'Skorlar ESPN · ' . gunay($lv) . ' ' . date('H:i', $lv) : '',
   ];
   $MK = json_decode(@file_get_contents(__DIR__ . '/cache/mack.json'), true) ?: [];
+  /* iddaa bülteni (sade): sunucunun maç listesine eşlenemeyen maçlara tarayıcıda ad + gün/saatle eşlenir */
+  $IE = []; $lo = strtotime($days[0] . ' 00:00');
+  foreach ((json_decode(@file_get_contents(__DIR__ . '/cache/iddaa.json'), true) ?: []) as $r)
+    if (is_array($r) && $r[0] >= $lo) $IE[] = [date('Y-m-d', $r[0]), date('H:i', $r[0]), $r[1], $r[2], $r[3]];
   $mkt = (int)meta('t_mack_ok');
   if ($mkt) $day['live'] = 'Skorlar Mackolik · ' . gunay($mkt) . ' ' . date('H:i', $mkt);
   $TP = [];
   try { $s = db()->prepare('SELECT id,k,note,by_,upd,r,s FROM tips WHERE g>=?'); $s->execute([date('Y-m-d', time() - 12 * 86400)]);
     foreach ($s as $r) $TP[$r['id']] = ['k' => $r['k'], 'n' => $r['note'], 'by' => $r['by_'], 'at' => (int)$r['upd']]; } catch (Throwable $e) { }
   $BT = json_decode(@file_get_contents(__DIR__ . '/backtest.json'), true);
-  $P = ['bt' => $BT, 'day' => $day, 'iddsrc' => $ir ? 'iddaa.com bülteni · ' . gunay($ir) . ' ' . date('H:i', $ir) : '', 'm' => $B['m'], 'f' => (object)$B['f'], 'nm' => (object)$B['nm'], 'gs' => (object)$B['gs'], 'ha' => (object)$B['ha'], 'st' => (object)$B['st'], 'stk' => (object)$B['stk'], 'stsrc' => (object)$B['stsrc'], 'xg' => (object)($B['xg'] ?? []), 'xgavg' => (object)($B['xgavg'] ?? []), 'sh' => (object)($B['sh'] ?? []), 'tr' => (object)($B['tr'] ?? []), 'cal' => $B['cal'] ?? null, 'lu' => (object)($B['lu'] ?? []), 'ab' => (object)($B['ab'] ?? []), 'live' => (object)$live, 'idd' => (object)$idd, 'mk' => $MK, 'tips' => (object)$TP];
+  $P = ['bt' => $BT, 'day' => $day, 'iddsrc' => $ir ? 'iddaa.com bülteni · ' . gunay($ir) . ' ' . date('H:i', $ir) : '', 'm' => $B['m'], 'f' => (object)$B['f'], 'nm' => (object)$B['nm'], 'gs' => (object)$B['gs'], 'ha' => (object)$B['ha'], 'st' => (object)$B['st'], 'stk' => (object)$B['stk'], 'stsrc' => (object)$B['stsrc'], 'xg' => (object)($B['xg'] ?? []), 'xgavg' => (object)($B['xgavg'] ?? []), 'sh' => (object)($B['sh'] ?? []), 'tr' => (object)($B['tr'] ?? []), 'cal' => $B['cal'] ?? null, 'lu' => (object)($B['lu'] ?? []), 'ab' => (object)($B['ab'] ?? []), 'live' => (object)$live, 'idd' => (object)$idd, 'ie' => $IE, 'mk' => $MK, 'tips' => (object)$TP];
   $json = json_encode($P, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
 } catch (Throwable $e) {
   $t = date('Y-m-d'); $days = []; for ($i = -10; $i <= 4; $i++) $days[] = date('Y-m-d', strtotime("$t $i day"));
@@ -112,6 +116,26 @@ try {
     if (cur && cur.c) o.c = cur.c;
     if (!cur || cur.st != "post" || cur.src == "mk") LIVE[d.id] = o;
   });
+  /* iddaa oranı olmayan maçlar: bültenle aynı gün + iki takım adı (önce aynı saat), yoksa aynı gün ve saat + bir takım */
+  if (B.ie && B.ie.length && typeof IDD != "undefined") {
+    /* "Real", "City", "United" gibi ortak kelimeler tek başına eşleşme sayılmasın */
+    var GEN = ["real", "city", "united", "sporting", "athletic", "atletico", "union", "olympique", "borussia", "manchester", "red", "saint", "san", "town", "rovers", "racing", "deportivo", "dynamo", "dinamo", "stade", "sport", "club", "spor"];
+    same = function (x, y) {
+      if (x == y) return true;
+      var f = function (s) { var t = nrm(s), u = t.filter(function (w) { return GEN.indexOf(w) < 0; }); return u.length ? u : t; };
+      var a = f(x), b = f(y);
+      if (!a.length || !b.length) return false;
+      return a.some(function (p) { return b.some(function (q) { return tok(p, q); }); });
+    };
+    M.forEach(function (s) {
+      if (IDD[s.id] && IDDS[s.id] == "iddaa") return;
+      var L = B.ie.filter(function (r) { return r[0] == s.g; });
+      var r = L.find(function (r) { return r[1] == s.t && same(s.h, r[2]) && same(s.a, r[3]); }) ||
+        L.find(function (r) { return same(s.h, r[2]) && same(s.a, r[3]); }) ||
+        L.find(function (r) { return r[1] == s.t && (same(s.h, r[2]) || same(s.a, r[3])); });
+      if (r && r[4]) { IDD[s.id] = r[4]; IDDS[s.id] = "iddaa"; }
+    });
+  }
   Object.assign(HA, B.ha);
   Object.assign(ST, B.st);
   Object.assign(STK, B.stk);

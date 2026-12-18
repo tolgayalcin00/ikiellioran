@@ -238,10 +238,31 @@ function iddaa_side($iddaaName, $siteName) {
   // çok kelimeli adlarda ikinci kelime de tutuyorsa bonus
   return $best ? $best + cover($a, $b, 3) : 0;
 }
+/* iddaa bülteninin sade kopyası (cache/iddaa.json): oranlar sunucunun maç listesine (ESPN) eşlenemese de
+   data.php üzerinden sitedeki maçlara takım adı + gün/saatle eşlenir. Başlayan maç bültenden düşer; son okunan oran saklanır. */
+function odds_cache($E, $now) {
+  @mkdir(__DIR__ . '/cache', 0755, true);
+  $f = __DIR__ . '/cache/iddaa.json';
+  $C = json_decode(@file_get_contents($f), true) ?: [];
+  /* bilinen takımlar: names.json + teams tablosu; alt liglerin kalabalığı dosyaya girmesin */
+  $T = name_lists()['all'] ?? [];
+  foreach ((name_lists()['lg'] ?? []) as $L) $T = array_merge($T, $L);
+  try { $T = array_merge($T, db()->query('SELECT DISTINCT name FROM teams')->fetchAll(PDO::FETCH_COLUMN)); } catch (Throwable $e) { }
+  $T = array_values(array_unique(array_filter($T, 'is_string')));
+  $known = function ($n) use ($T) { foreach ($T as $t) if (iddaa_side($n, $t) >= 2) return true; return false; };
+  $hi = strtotime(addday(today(), 6) . ' 00:00');
+  foreach ($E as $e) {
+    if (!$e['o'] || !$e['i'] || $e['d'] < $now - 3 * 3600 || $e['d'] > $hi) continue;
+    if ($e['mbc'] > 2 && !$known($e['hn']) && !$known($e['an'])) continue;
+    $C[(string)$e['i']] = [$e['d'], $e['hn'], $e['an'], $e['o']];
+  }
+  $C = array_filter($C, function ($r) use ($now) { return $r[0] >= $now - 12 * 86400; });
+  @file_put_contents($f, json_encode($C, JSON_UNESCAPED_UNICODE), LOCK_EX);
+}
 function job_odds() {
   @set_time_limit(300);
   $j = http_json('https://sportsbookv2.iddaa.com/sportsbook/events?st=1&type=0&version=0', 40);
-  $ev = $j['data']['events'] ?? null;
+  $ev = $j['data']['events'] ?? null; unset($j);
   if (!is_array($ev)) { logm('odds: iddaa bülteni okunamadı'); return 'odds: okunamadı'; }
   $now = time();
   $s = db()->prepare("SELECT g.id,g.ts,g.home,g.away,th.raw hr,ta.raw ar FROM games g LEFT JOIN teams th ON th.tid=CONCAT(LEFT(g.hid,1),':',SUBSTRING(g.hid,2)) LEFT JOIN teams ta ON ta.tid=CONCAT(LEFT(g.aid,1),':',SUBSTRING(g.aid,2)) WHERE g.ts BETWEEN ? AND ? AND g.st='pre'");
@@ -256,7 +277,8 @@ function job_odds() {
     foreach (($e['m'] ?? []) as $m) {
       /* Karşılıklı gol: iki sonuçlu "Var" / "Yok" pazarı */
       $oo = $m['o'] ?? [];
-      if (count($oo) === 2 && empty($m['sov'])) {
+      /* yalnızca maç sonu KG pazarı (st 89); diğer Var/Yok pazarları (ör. st 720) karışmasın */
+      if (count($oo) === 2 && empty($m['sov']) && (int)($m['st'] ?? 89) === 89) {
         $kv = null; $ky = null;
         foreach ($oo as $oc) { $nm = trim($oc['n'] ?? ''); $od = (float)($oc['odd'] ?? 0); if ($nm === 'Var') $kv = $od; elseif ($nm === 'Yok') $ky = $od; }
         if ($kv > 1.0 && $ky > 1.0 && !isset($o['KG Var'])) { $o['KG Var'] = $kv; $o['KG Yok'] = $ky; continue; }
@@ -271,8 +293,10 @@ function job_odds() {
         elseif (mb_stripos($nm, 'Alt') !== false) $o['Alt ' . $line] = $od;
       }
     }
-    $E[] = ['d' => $d, 'hn' => $hn, 'an' => $an, 'o' => $o];
+    $E[] = ['i' => (int)($e['i'] ?? 0), 'mbc' => (int)($e['mbc'] ?? 3), 'd' => $d, 'hn' => $hn, 'an' => $an, 'o' => $o];
   }
+  unset($ev);
+  odds_cache($E, $now);
   migrate();
   $q = db()->prepare('INSERT INTO odds(id,o25,o35,u25,u35,kgv,kgy,rd) VALUES(?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE o25=VALUES(o25),o35=VALUES(o35),u25=VALUES(u25),u35=VALUES(u35),kgv=VALUES(kgv),kgy=VALUES(kgy),rd=VALUES(rd)');
   $hit = 0;
