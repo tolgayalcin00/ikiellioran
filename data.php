@@ -35,8 +35,11 @@ try {
     'news' => gunay($ts0),
     'live' => $lv ? 'Skorlar ESPN · ' . gunay($lv) . ' ' . date('H:i', $lv) : '',
   ];
+  $MK = json_decode(@file_get_contents(__DIR__ . '/cache/mack.json'), true) ?: [];
+  $mkt = (int)meta('t_mack_ok');
+  if ($mkt) $day['live'] = 'Skorlar Mackolik · ' . gunay($mkt) . ' ' . date('H:i', $mkt);
   $BT = json_decode(@file_get_contents(__DIR__ . '/backtest.json'), true);
-  $P = ['bt' => $BT, 'day' => $day, 'iddsrc' => $ir ? 'iddaa.com bülteni · ' . gunay($ir) . ' ' . date('H:i', $ir) : '', 'm' => $B['m'], 'f' => (object)$B['f'], 'nm' => (object)$B['nm'], 'gs' => (object)$B['gs'], 'ha' => (object)$B['ha'], 'st' => (object)$B['st'], 'stk' => (object)$B['stk'], 'stsrc' => (object)$B['stsrc'], 'xg' => (object)($B['xg'] ?? []), 'xgavg' => (object)($B['xgavg'] ?? []), 'sh' => (object)($B['sh'] ?? []), 'tr' => (object)($B['tr'] ?? []), 'cal' => $B['cal'] ?? null, 'lu' => (object)($B['lu'] ?? []), 'ab' => (object)($B['ab'] ?? []), 'live' => (object)$live, 'idd' => (object)$idd];
+  $P = ['bt' => $BT, 'day' => $day, 'iddsrc' => $ir ? 'iddaa.com bülteni · ' . gunay($ir) . ' ' . date('H:i', $ir) : '', 'm' => $B['m'], 'f' => (object)$B['f'], 'nm' => (object)$B['nm'], 'gs' => (object)$B['gs'], 'ha' => (object)$B['ha'], 'st' => (object)$B['st'], 'stk' => (object)$B['stk'], 'stsrc' => (object)$B['stsrc'], 'xg' => (object)($B['xg'] ?? []), 'xgavg' => (object)($B['xgavg'] ?? []), 'sh' => (object)($B['sh'] ?? []), 'tr' => (object)($B['tr'] ?? []), 'cal' => $B['cal'] ?? null, 'lu' => (object)($B['lu'] ?? []), 'ab' => (object)($B['ab'] ?? []), 'live' => (object)$live, 'idd' => (object)$idd, 'mk' => $MK];
   $json = json_encode($P, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
 } catch (Throwable $e) {
   $t = date('Y-m-d'); $days = []; for ($i = -10; $i <= 4; $i++) $days[] = date('Y-m-d', strtotime("$t $i day"));
@@ -90,6 +93,21 @@ try {
     if (B.ab[m.id] && typeof AB != "undefined") AB[m.id] = B.ab[m.id];
     if (B.live[m.id]) LIVE[m.id] = B.live[m.id];
     if (B.idd[m.id]) { IDD[m.id] = B.idd[m.id]; IDDS[m.id] = "iddaa"; }
+  });
+  /* Mackolik skorları: aynı gün, iki takım adı (ya da aynı saat + bir takım) tutan maça yazılır */
+  (B.mk || []).forEach(function (r) {
+    if (r.st == "pre") return;
+    var d = M.find(function (s) { return s.g == r.d && same(s.h, r.h) && same(s.a, r.a); }) ||
+      M.find(function (s) { return s.g == r.d && s.t == r.t && (same(s.h, r.h) || same(s.a, r.a)); });
+    if (!d) return;
+    var cur = LIVE[d.id];
+    if (cur && cur.st == "post" && r.st != "post") return;
+    var o = { s: r.s, st: r.st, src: "mk" };
+    if (r.ht) o.ht = r.ht;
+    if (r.min) o.min = r.min;
+    if (cur && cur.ev) o.ev = cur.ev;
+    if (cur && cur.c) o.c = cur.c;
+    if (!cur || cur.st != "post" || cur.src == "mk") LIVE[d.id] = o;
   });
   Object.assign(HA, B.ha);
   Object.assign(ST, B.st);

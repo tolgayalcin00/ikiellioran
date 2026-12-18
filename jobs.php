@@ -35,7 +35,56 @@ function run_due($force = '') {
   if (defined('APIF_KEY') && APIF_KEY && ($force === 'injuries' || $now - (int)meta('t_inj') >= 6 * 3600) && lock_get('inj', 600)) {
     meta('t_inj', $now); $out[] = job_injuries(); lock_free('inj'); build_base();
   }
+  /* Mackolik/Sahadan skorları: son 2 gün + bugün, 3 dakikada bir (ESPN'e ulaşılamasa da sonuçlar gelsin) */
+  if (($force === 'mack' || $force === 'live' || $now - (int)meta('t_mack') >= 170) && lock_get('mack', 120)) {
+    meta('t_mack', $now); $out[] = job_mack(); lock_free('mack');
+  }
   return $out;
+}
+/* ================= Mackolik (Sahadan ile aynı veri) =================
+   vd.mackolik.com/livedata?date=GG/AA/YYYY satırı: [2] ev, [4] deplasman, [5] durum kodu, [6] durum yazısı
+   ("MS" bitti, dakika, "IY"), [7] ilk yarı skoru "e-d", [12]/[13] maç skoru, [16] saat, [35] tarih, [36] lig bilgisi,
+   [37] spor (1 futbol). Kapsadığımız ülkeler ve Avrupa kupaları süzülür, cache/mack.json'a yazılır. */
+const MK_CTRY = ['Türkiye' => 1, 'İngiltere' => 1, 'İspanya' => 1, 'İtalya' => 1, 'Almanya' => 1, 'Fransa' => 1, 'Portekiz' => 1, 'Danimarka' => 1];
+const MK_LIG = ['Süper Lig' => 1, 'TFF 1. Lig' => 1, 'Premier Lig' => 1, 'Championship' => 1, 'LaLiga' => 1, '2.Lig' => 1, 'Serie A' => 1, 'Serie B' => 1, 'Bundesliga' => 1, '2. Bundesliga' => 1, 'Ligue 1' => 1, 'Ligue 2' => 1, 'Süperlig' => 1, '1.Lig' => 1];
+function mk_url($d) { return 'https://vd.mackolik.com/livedata?date=' . date('d/m/Y', strtotime($d . ' 12:00')); }
+function mk_rows($j, $d) {
+  $o = [];
+  foreach (($j['m'] ?? []) as $r) {
+    if (!is_array($r) || count($r) < 37) continue;
+    $g = is_array($r[36]) ? $r[36] : [];
+    if ((string)($g[11] ?? '1') !== '1') continue; // 1 futbol, 2 basketbol
+    $ct = $g[1] ?? ''; $lgn = $g[3] ?? '';
+    if (!isset(MK_CTRY[$ct]) && !preg_match('/Şampiyonlar|Avrupa|Konferans|UEFA/u', $lgn . ' ' . $ct)) continue;
+    if (preg_match('/Kadın|U\d\d|Gençler|Rezerv|Amatör|Basketbol/u', $lgn)) continue;
+    if (!isset(MK_LIG[$lgn]) && !preg_match('/Şampiyonlar|Avrupa|Konferans|UEFA|Kupa|Cup|Copa|Pokal|Coupe|Taça|Coppa/u', $lgn)) continue;
+    $code = (int)$r[5]; $tx = trim((string)$r[6]);
+    $st = ($tx === 'MS' || $code === 4) ? 'post' : (in_array($code, [1, 3, 5, 20], true) || $tx === 'IY' || $tx === 'UZ' ? 'in' : (in_array($code, [0, 12], true) ? 'pre' : 'x'));
+    if ($st === 'x') continue;
+    $row = ['d' => $d, 't' => (string)($r[16] ?? ''), 'h' => (string)$r[2], 'a' => (string)$r[4], 'st' => $st, 'l' => $lgn];
+    if ($st !== 'pre') {
+      $row['s'] = [(int)$r[12], (int)$r[13]];
+      if (preg_match('/^(\d+)-(\d+)$/', trim((string)$r[7]), $m) && ($st === 'post' || $code === 3 || $tx === 'IY')) $row['ht'] = [(int)$m[1], (int)$m[2]];
+      if ($st === 'in') $row['min'] = $tx === 'IY' ? 'İY' : ($tx !== '' ? $tx . "'" : '');
+    }
+    $o[] = $row;
+  }
+  return $o;
+}
+function job_mack() {
+  $all = []; $ok = 0; $bad = [];
+  foreach ([addday(today(), -2), addday(today(), -1), today()] as $d) {
+    $j = http_json(mk_url($d), 30);
+    if (!$j || !isset($j['m'])) { $bad[] = $d; continue; }
+    $ok++; $all = array_merge($all, mk_rows($j, $d));
+  }
+  if ($ok) {
+    @file_put_contents(__DIR__ . '/cache/mack.json.tmp', json_encode($all, JSON_UNESCAPED_UNICODE));
+    @rename(__DIR__ . '/cache/mack.json.tmp', __DIR__ . '/cache/mack.json');
+    meta('t_mack_ok', time());
+  }
+  $fin = count(array_filter($all, function ($r) { return $r['st'] === 'post'; }));
+  return "mackolik: " . count($all) . " maç, $fin biten" . ($bad ? ' · alınamayan gün: ' . implode(',', $bad) . (!empty($GLOBALS['HTTP_ERR']) ? ' · hata: ' . $GLOBALS['HTTP_ERR'] : '') : '');
 }
 function migrate() {
   if ((int)meta('schema') >= 4) return;

@@ -105,6 +105,7 @@ function http_try($url, $timeout, $full) {
   if ($full) $o += [CURLOPT_ENCODING => '',
     CURLOPT_USERAGENT => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36',
     CURLOPT_HTTPHEADER => ['Accept: application/json, text/plain, */*', 'Accept-Language: tr-TR,tr;q=0.9,en;q=0.8']];
+  if (strpos($url, 'mackolik.com') !== false) $o[CURLOPT_REFERER] = 'https://arsiv.mackolik.com/Canli-Sonuclar';
   curl_setopt_array($ch, $o);
   $b = curl_exec($ch); $c = curl_getinfo($ch, CURLINFO_HTTP_CODE); $e = curl_errno($ch) ? curl_errno($ch) . ' ' . curl_error($ch) : ''; curl_close($ch);
   $ok = $b !== false && $c >= 200 && $c < 300;
