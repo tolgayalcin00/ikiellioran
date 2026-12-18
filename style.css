@@ -4873,3 +4873,11 @@ html:not(.dark) .vbad, html:not(.dark) .vn { color: #a11d18 !important; }
 .arole { font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 999px; background: var(--ac); color: #fff; }
 .padm { margin-right: 6px; }
 .atf[hidden] { display: none; }
+
+/* yıldızlar (18 Aralık): sinyal = turuncu neon ★, admin önerisi = sarı ★ */
+.sgn { font-size: 1.25em; letter-spacing: 0; line-height: 1; }
+.ast { display: inline-block; margin-left: 5px; color: #f5c518; font-size: 1.05em; line-height: 1; text-shadow: 0 0 6px rgba(245, 197, 24, 0.45); }
+html:not(.dark) .ast { color: #b58100; text-shadow: none; }
+.atip i { background: #f5c518; color: #1c1c1e; font-size: 12px; padding: 1px 6px; }
+.atip { border-color: color-mix(in srgb, #f5c518 55%, transparent); background: color-mix(in srgb, #f5c518 12%, transparent); }
+.atb0 { margin: 10px 0; text-align: right; }

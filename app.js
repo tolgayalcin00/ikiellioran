@@ -974,7 +974,7 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
       pu = 1 - Math.exp(-it) * (1 + it),
       ht = st && st.ht,
       rs = ht ? (ht[0] + ht[1] >= 2 ? "W" : "L") : "";
-    return `<tr class="${rs ? "b" + rs : ""}"><td><span class="opt"><span class="fav bfav" aria-hidden="true" style="visibility:hidden">${STAR}</span>İY 1,5 Üst</span></td><td class="num">${pc(pu)}</td><td class="num">—</td><td>—${rs ? ` <span class="rs r${rs}">${rs == "W" ? "Kazandı" : "Kaybetti"}</span>` : ""}<small style="display:block;color:var(--mut)">${ht ? "İY " + ht[0] + "-" + ht[1] : "ilk yarı gol tahmini"}</small></td></tr>`;
+    return `<tr class="${rs ? "b" + rs : ""}"><td><span class="opt"><span class="fav bfav" aria-hidden="true" style="visibility:hidden">${STAR}</span>İY 1,5 Üst${admStar(m, "İY Üst 1.5")}</span></td><td class="num">${pc(pu)}</td><td class="num">—</td><td>—${rs ? ` <span class="rs r${rs}">${rs == "W" ? "Kazandı" : "Kaybetti"}</span>` : ""}<small style="display:block;color:var(--mut)">${ht ? "İY " + ht[0] + "-" + ht[1] : "ilk yarı gol tahmini"}</small></td></tr>`;
   }
   function kgRow(m, st) {
     const k = "KG Var",
@@ -982,8 +982,13 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
       bt = btFor(k, pu),
       rs = evalBet(k, st),
       o = iddO(m, k);
-    return `<tr class="${rs ? "b" + rs : ""}"><td><span class="opt">${bfavBtn(m.id, k)}${pu >= 0.6 ? "<b>KG Var</b>" : "KG Var"}</span></td><td class="num">${pc(pu)}</td><td class="num">${o ? oddf(o) + `<small class="vl"><span class="vl ${evOf(pu, o) >= 0.05 ? "vp" : evOf(pu, o) >= 0 ? "v0" : "vn"}">${evTxt(evOf(pu, o))}</span></small>` : "—"}</td><td>${pu >= 0.6 ? '<b class="sgn">SİNYAL</b>' : "—"}${rs ? ` <span class="rs r${rs}">${BST[rs][0]}</span>` : ""}<small style="display:block;color:var(--mut)">${bt ? `testte %${Math.round(bt[2] * 100)} tuttu (${bt[1]} maç)` : "test verisi az"}</small></td></tr>`;
+    return `<tr class="${rs ? "b" + rs : ""}"><td><span class="opt">${bfavBtn(m.id, k)}${pu >= 0.6 ? "<b>KG Var</b>" : "KG Var"}${admStar(m, k)}</span></td><td class="num">${pc(pu)}</td><td class="num">${o ? oddf(o) + `<small class="vl"><span class="vl ${evOf(pu, o) >= 0.05 ? "vp" : evOf(pu, o) >= 0 ? "v0" : "vn"}">${evTxt(evOf(pu, o))}</span></small>` : "—"}</td><td>${pu >= 0.6 ? '<span class="sgn" title="Sinyal" aria-label="Sinyal">★</span>' : "—"}${rs ? ` <span class="rs r${rs}">${BST[rs][0]}</span>` : ""}<small style="display:block;color:var(--mut)">${bt ? `testte %${Math.round(bt[2] * 100)} tuttu (${bt[1]} maç)` : "test verisi az"}</small></td></tr>`;
   }
+  /* admin önerisi: seçilen seçeneğin yanında sarı yıldız (18 Aralık) */
+  const admStar = (m, k) => {
+    const T = typeof TIPS != "undefined" && TIPS[m.id];
+    return T && T.k == k ? `<span class="ast" title="Admin önerisi${T.n ? ": " + esc(T.n) : ""}" aria-label="Admin önerisi">★</span>` : "";
+  };
   function pickCard(m) {
     const G = goalPred(m),
       st = stOf(m),
@@ -997,18 +1002,23 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
         bt = btFor(k, pu),
         sg = S.find((s) => s.k == k),
         rs = evalBet(k, st);
-      return `<tr class="${rs ? "b" + rs : ""}"><td><span class="opt">${bfavBtn(m.id, k)}${sg ? `<b>${esc(mkName(k))}</b>` : esc(mkName(k))}</span></td><td class="num">${sg ? "<b>" + pc(pu) + "</b>" : pc(pu)}</td><td class="num">${(() => {
+      return `<tr class="${rs ? "b" + rs : ""}"><td><span class="opt">${bfavBtn(m.id, k)}${sg ? `<b>${esc(mkName(k))}</b>` : esc(mkName(k))}${admStar(m, k)}</span></td><td class="num">${sg ? "<b>" + pc(pu) + "</b>" : pc(pu)}</td><td class="num">${(() => {
         const o = ((typeof IDD != "undefined" && IDD[m.id]) || {})[k];
         if (o == null) return "—";
         if (o <= 1.001) return "kapalı";
         const fr = fairOf(m, l),
           ev = evOf(pu, o);
         return `${oddf(o)}<small class="vl">${fr ? "adil %" + Math.round(fr.p * 100) + "<br>" : ""}<span class="vl ${ev >= 0.05 ? "vp" : ev >= 0 ? "v0" : "vn"}">${evTxt(ev)}</span></small>`;
-      })()}</td><td>${sg ? '<b class="sgn">SİNYAL</b>' : "—"}${rs ? ` <span class="rs r${rs}">${BST[rs][0]}</span>` : ""}<small style="display:block;color:var(--mut)">${bt ? `testte %${Math.round(bt[2] * 100)} tuttu (${bt[1]} maç)` : "test verisi az"}</small></td></tr>`;
+      })()}</td><td>${sg ? '<span class="sgn" title="Sinyal" aria-label="Sinyal">★</span>' : "—"}${rs ? ` <span class="rs r${rs}">${BST[rs][0]}</span>` : ""}<small style="display:block;color:var(--mut)">${bt ? `testte %${Math.round(bt[2] * 100)} tuttu (${bt[1]} maç)` : "test verisi az"}</small></td></tr>`;
     };
     return `<section class="pick"><div class="lb"><span>Gol tahmini</span><span class="conf ${S.length ? "c3" : "c1"}">${S.length ? S.map((s) => esc(mkName(s.k))).join(" · ") : "net sinyal yok"}</span></div>
 <div class="pk"><b class="num">${f1(G.lam)}</b><span>beklenen toplam gol${fin != null ? ` · <em>maçta ${fin} gol</em>` : ""}</span></div>
-<table class="stt" style="margin-top:10px"><thead><tr><th>Seçenek</th><th>Olasılık</th><th>${esc(osrc(m))}</th><th>Durum</th></tr></thead><tbody>${LINES.map(row).join("")}${iyRow(m, st)}${kgRow(m, st)}</tbody></table>${(() => {
+<table class="stt" style="margin-top:10px"><thead><tr><th>Seçenek</th><th>Olasılık</th><th>${esc(osrc(m))}</th><th>Durum</th></tr></thead><tbody>${LINES.map(row).join("")}${iyRow(m, st)}${kgRow(m, st)}${(() => {
+      const T = typeof TIPS != "undefined" && TIPS[m.id];
+      if (!T || !T.k || LINES.some((l) => "Üst " + l == T.k) || T.k == "KG Var" || T.k == "İY Üst 1.5") return "";
+      const rs = evalBet(T.k, st);
+      return `<tr class="${rs ? "b" + rs : ""}"><td><span class="opt"><span class="fav bfav" aria-hidden="true" style="visibility:hidden">${STAR}</span>${esc(tipName(T.k))}${admStar(m, T.k)}</span></td><td class="num">—</td><td class="num">—</td><td>${rs ? `<span class="rs r${rs}">${BST[rs][0]}</span>` : "—"}</td></tr>`;
+    })()}</tbody></table>${(() => {
       const fr = fairOf(m, "2.5") || fairOf(m, "3.5");
       return typeof IDD != "undefined" && IDD[m.id] ? `<p class="hint" style="margin-top:6px">Oranın altındaki TL değeri: modelin olasılığına göre 100 TL'lik bahsin uzun vadede ortalama getirisi (+ ise oran modele göre değerli). "Adil %": iddaa'nın Üst ve Alt oranlarından payı çıkarılınca kalan olasılık.${fr ? ` iddaa'nın bu maçtaki Alt/Üst payı %${(fr.mg * 100).toFixed(1).replace(".", ",")}.` : ""} Modelin kendi isabeti için <button class="sgo" data-ft="dogruluk">Model doğruluğu →</button></p>` : "";
     })()}
@@ -1019,7 +1029,7 @@ ${(() => {
 <div class="spt"><span>${esc(m.h)}</span><span>atacağı <b class="num">${f1(m.lh)}</b></span><span>yiyeceği <b class="num">${f1(m.la)}</b></span></div>
 <div class="spt"><span>${esc(m.a)}</span><span>atacağı <b class="num">${f1(m.la)}</b></span><span>yiyeceği <b class="num">${f1(m.lh)}</b></span></div>${iyBlock(m)}</div>`;
     })()}
-<p class="hint">"Sinyal" yazanlar testte tüm maçların ortalamasından belirgin biçimde daha sık tutan eşiği geçti. "Testte tuttu" oranı, model o seçeneğe en az bu kadar olasılık verdiğinde geçmiş maçlardaki isabettir (1 Kasım–14 Aralık, yeni algoritma).</p></section>`;
+<p class="hint"><span class="sgn">★</span> işaretli seçenekler (sinyal) testte tüm maçların ortalamasından belirgin biçimde daha sık tutan eşiği geçti. "Testte tuttu" oranı, model o seçeneğe en az bu kadar olasılık verdiğinde geçmiş maçlardaki isabettir (1 Kasım–14 Aralık, yeni algoritma).</p></section>`;
   }
 
   const oddf = (x) => x.toFixed(2).replace(".", ",");
@@ -3344,14 +3354,12 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
     const T = tipOf(m);
     if (!T) return "";
     const r = tipRes(m, T);
-    return `<span class="atip${r ? " b" + r : ""}"><i>ADMİN</i>${T.k ? esc(tipName(T.k)) : "not"}${r ? " · " + BST[r][0] : ""}</span>`;
+    return T.k ? `<span class="atip${r ? " b" + r : ""}" title="Admin önerisi"><i>★</i>${esc(tipName(T.k))}${r ? " · " + BST[r][0] : ""}</span>` : "";
   }
   function tipBox(m) {
+    if (!ROLE) return "";
     const T = tipOf(m);
-    if (!T && !ROLE) return "";
-    if (!T) return `<div class="atb atb0"><button class="atbe" type="button" onclick="location.hash='admin';window.__tipFocus='${esc(m.id)}'">+ Admin önerisi ekle</button></div>`;
-    const r = tipRes(m, T);
-    return `<section class="atb${r ? " b" + r : ""}"><div class="atbh"><i>ADMİN ÖNERİSİ</i>${r ? `<span class="rs r${r == "W" || r == "w" ? "W" : "L"}">${BST[r][0]}</span>` : ""}</div>${T.k ? `<b class="atbk">${esc(tipName(T.k))}</b>` : ""}${T.n ? `<p>${esc(T.n)}</p>` : ""}<small>${esc(T.by || "admin")}${T.at ? " · " + new Date(T.at * 1000).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : ""}</small>${ROLE ? `<button class="atbe" type="button" onclick="location.hash='admin';window.__tipFocus='${esc(m.id)}'">Düzenle</button>` : ""}</section>`;
+    return `<div class="atb0"><button class="atbe" type="button" onclick="location.hash='admin';window.__tipFocus='${esc(m.id)}'">${T ? "Admin önerisini düzenle" : "+ Admin önerisi ekle"}</button></div>`;
   }
   let ADM = null,
     ADT = "tips",
@@ -3405,7 +3413,7 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
             st = stOf(m),
             sc = st && st.s && st.st != "pre" ? ` · ${st.s[0]}-${st.s[1]}` : "",
             r = T ? tipRes(m, T) : null;
-          return `<li class="ati${T ? " on" : ""}${r ? " b" + r : ""}" id="ati-${esc(m.id)}"><div class="atih"><div><small>${esc(m.t || "")} · ${esc(comp(m))}${sc}</small><b>${esc(m.h)} – ${esc(m.a)}</b>${T ? `<span class="atip${r ? " b" + r : ""}"><i>ADMİN</i>${T.k ? esc(tipName(T.k)) : "not"}${r ? " · " + BST[r][0] : ""}</span>` : ""}</div><button type="button" class="atgl" data-tgl="${esc(m.id)}">${T ? "Düzenle" : "+ Öneri"}</button></div>
+          return `<li class="ati${T ? " on" : ""}${r ? " b" + r : ""}" id="ati-${esc(m.id)}"><div class="atih"><div><small>${esc(m.t || "")} · ${esc(comp(m))}${sc}</small><b>${esc(m.h)} – ${esc(m.a)}</b>${T ? `<span class="atip${r ? " b" + r : ""}"><i>★</i>${T.k ? esc(tipName(T.k)) : "not"}${r ? " · " + BST[r][0] : ""}</span>` : ""}</div><button type="button" class="atgl" data-tgl="${esc(m.id)}">${T ? "Düzenle" : "+ Öneri"}</button></div>
 <form class="atf" data-tf="${esc(m.id)}"${open ? "" : " hidden"}><label>Seçenek<select name="k">${opts(T ? T.k : "")}</select></label><label>Not (üyeler görür)<textarea name="note" maxlength="400" rows="2" placeholder="Örn. İki takım da son 5 maçta gol yemiş">${T ? esc(T.n || "") : ""}</textarea></label><div class="atfb"><button type="submit" class="pgo">Kaydet</button>${T ? `<button type="button" class="pedit" data-tdel="${esc(m.id)}">Öneriyi sil</button>` : ""}<span class="atmsg"></span></div></form></li>`;
         }).join("");
         body = `<div class="agrid">${[[TP.length, "toplam öneri"], [done.length ? won + "/" + done.length : "—", "tutan"], [done.length ? "%" + Math.round((won / done.length) * 100) : "—", "isabet"]]
