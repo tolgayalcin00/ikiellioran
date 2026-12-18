@@ -87,12 +87,22 @@ function job_mack() {
   return "mackolik: " . count($all) . " maç, $fin biten" . ($bad ? ' · alınamayan gün: ' . implode(',', $bad) . (!empty($GLOBALS['HTTP_ERR']) ? ' · hata: ' . $GLOBALS['HTTP_ERR'] : '') : '');
 }
 function migrate() {
-  if ((int)meta('schema') >= 4) return;
+  $sv = (int)meta('schema');
+  if ($sv >= 5) return;
+  if ($sv >= 4) { migrate5(); return; }
   foreach (['ALTER TABLE odds ADD COLUMN u25 DECIMAL(5,2) NULL', 'ALTER TABLE odds ADD COLUMN u35 DECIMAL(5,2) NULL',
     'ALTER TABLE odds ADD COLUMN kgv DECIMAL(5,2) NULL', 'ALTER TABLE odds ADD COLUMN kgy DECIMAL(5,2) NULL',
     "CREATE TABLE IF NOT EXISTS lineups (id VARCHAR(24) PRIMARY KEY, j TEXT, upd INT) CHARSET=utf8mb4",
     "CREATE TABLE IF NOT EXISTS absences (id VARCHAR(24) PRIMARY KEY, j TEXT, upd INT) CHARSET=utf8mb4"] as $q) { try { db()->exec($q); } catch (Throwable $e) { } }
   meta('schema', 4);
+  migrate5();
+}
+/* şema 5 (18 Aralık): üye rolü ve ziyaret takibi, admin önerileri */
+function migrate5() {
+  foreach (['ALTER TABLE users ADD COLUMN role TINYINT NOT NULL DEFAULT 0', 'ALTER TABLE users ADD COLUMN seen INT NULL',
+    'ALTER TABLE users ADD COLUMN visits INT NOT NULL DEFAULT 0',
+    "CREATE TABLE IF NOT EXISTS tips (id VARCHAR(40) PRIMARY KEY, g DATE, k VARCHAR(30), note VARCHAR(400), h VARCHAR(60), a VARCHAR(60), t VARCHAR(8), c VARCHAR(80), by_ VARCHAR(24), created INT, upd INT, r CHAR(1) NULL, s VARCHAR(9) NULL, KEY(g)) CHARSET=utf8mb4"] as $q) { try { db()->exec($q); } catch (Throwable $e) { } }
+  meta('schema', 5);
 }
 function job_season() {
   @set_time_limit(900);

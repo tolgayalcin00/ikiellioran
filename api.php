@@ -26,11 +26,18 @@ try {
   $tok = $_SERVER['HTTP_X_TOKEN'] ?? '';
   $user = function () use ($tok) {
     if (!preg_match('/^[a-f0-9]{48}$/', $tok)) return null;
-    $s = db()->prepare('SELECT u.id,u.name,u.data FROM sessions s JOIN users u ON u.id=s.uid WHERE s.token=?');
+    $s = db()->prepare('SELECT u.id,u.name,u.data,u.role,u.seen FROM sessions s JOIN users u ON u.id=s.uid WHERE s.token=?');
     $s->execute([$tok]); $u = $s->fetch();
-    if ($u) db()->prepare('UPDATE sessions SET seen=? WHERE token=?')->execute([time(), $tok]);
+    if ($u) {
+      db()->prepare('UPDATE sessions SET seen=? WHERE token=?')->execute([time(), $tok]);
+      /* ziyaret: gün başına bir kez sayılır */
+      $nd = !$u['seen'] || date('Y-m-d', (int)$u['seen']) !== date('Y-m-d');
+      db()->prepare('UPDATE users SET seen=?' . ($nd ? ', visits=visits+1' : '') . ' WHERE id=?')->execute([time(), $u['id']]);
+    }
     return $u ?: null;
   };
+  migrate();
+  $admin = function () use ($user) { $u = $user(); return $u && (int)$u['role'] === 1 ? $u : null; };
   $okName = function ($n) { return is_string($n) && preg_match('/^[\p{L}\p{N} _.\-]{2,24}$/u', $n); };
   $newSession = function ($uid) {
     $t = bin2hex(random_bytes(24));
@@ -59,14 +66,54 @@ try {
     }
     case 'login': {
       $n = trim((string)($in['name'] ?? '')); $p = (string)($in['pass'] ?? '');
-      $s = db()->prepare('SELECT id,name,pass,data FROM users WHERE name=?'); $s->execute([$n]); $u = $s->fetch();
+      $s = db()->prepare('SELECT id,name,pass,data,role FROM users WHERE name=?'); $s->execute([$n]); $u = $s->fetch();
       if (!$u || !password_verify($p, $u['pass'])) { sleep(1); out(['ok' => false, 'msg' => 'Kullanıcı adı ya da şifre yanlış.']); break; }
-      out(['ok' => true, 'token' => $newSession((int)$u['id']), 'name' => $u['name'], 'data' => json_decode($u['data'] ?: '{}')]);
+      out(['ok' => true, 'token' => $newSession((int)$u['id']), 'name' => $u['name'], 'role' => (int)($u['role'] ?? 0), 'data' => json_decode($u['data'] ?: '{}')]);
       break;
     }
     case 'me': {
       $u = $user(); if (!$u) { out(['ok' => false, 'err' => 'oturum']); break; }
-      out(['ok' => true, 'name' => $u['name'], 'data' => json_decode($u['data'] ?: '{}')]);
+      out(['ok' => true, 'name' => $u['name'], 'role' => (int)$u['role'], 'data' => json_decode($u['data'] ?: '{}')]);
+      break;
+    }
+    /* ---- yönetim (yalnızca role=1) ---- */
+    case 'tip_set': {
+      $u = $admin(); if (!$u) { out(['ok' => false, 'err' => 'yetki'], 403); break; }
+      $id = (string)($in['id'] ?? ''); $k = trim((string)($in['k'] ?? '')); $note = trim((string)($in['note'] ?? ''));
+      if (!preg_match('/^[a-z0-9\-]{2,40}$/', $id)) { out(['ok' => false, 'msg' => 'Geçersiz maç.']); break; }
+      if ($k === '' && $note === '') { out(['ok' => false, 'msg' => 'Bir seçenek ya da not yaz.']); break; }
+      $g = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($in['g'] ?? '')) ? $in['g'] : date('Y-m-d');
+      $cut = function ($v, $n) { return mb_substr(trim((string)$v), 0, $n); };
+      db()->prepare('INSERT INTO tips(id,g,k,note,h,a,t,c,by_,created,upd) VALUES(?,?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE k=VALUES(k),note=VALUES(note),by_=VALUES(by_),upd=VALUES(upd),r=NULL')
+        ->execute([$id, $g, $cut($k, 30), $cut($note, 400), $cut($in['h'] ?? '', 60), $cut($in['a'] ?? '', 60), $cut($in['t'] ?? '', 8), $cut($in['c'] ?? '', 80), $u['name'], time(), time()]);
+      out(['ok' => true]);
+      break;
+    }
+    case 'tip_del': {
+      $u = $admin(); if (!$u) { out(['ok' => false, 'err' => 'yetki'], 403); break; }
+      db()->prepare('DELETE FROM tips WHERE id=?')->execute([(string)($in['id'] ?? '')]);
+      out(['ok' => true]);
+      break;
+    }
+    case 'tip_res': { /* biten önerinin sonucu kalıcı yazılır (bülten günleri geçince de istatistikte kalsın) */
+      $u = $admin(); if (!$u) { out(['ok' => false, 'err' => 'yetki'], 403); break; }
+      foreach ((array)($in['list'] ?? []) as $x) {
+        if (!is_array($x) || !in_array($x['r'] ?? '', ['W', 'L'], true)) continue;
+        db()->prepare('UPDATE tips SET r=?, s=? WHERE id=?')->execute([$x['r'], mb_substr((string)($x['s'] ?? ''), 0, 9), (string)($x['id'] ?? '')]);
+      }
+      out(['ok' => true]);
+      break;
+    }
+    case 'admin': {
+      $u = $admin(); if (!$u) { out(['ok' => false, 'err' => 'yetki'], 403); break; }
+      $L = [];
+      foreach (db()->query('SELECT id,name,role,created,seen,visits,data FROM users ORDER BY id DESC LIMIT 2000') as $r) {
+        $d = json_decode($r['data'] ?: '{}', true) ?: [];
+        $L[] = ['id' => (int)$r['id'], 'name' => $r['name'], 'role' => (int)$r['role'], 'created' => (int)$r['created'], 'seen' => (int)$r['seen'], 'visits' => (int)$r['visits'],
+          'bets' => array_values($d['bets'] ?? []), 'nm' => count($d['matches'] ?? []), 'nk' => count($d['coupons'] ?? [])];
+      }
+      $T = db()->query('SELECT id,g,k,note,h,a,t,c,by_,upd,r,s FROM tips ORDER BY g DESC, t DESC LIMIT 500')->fetchAll();
+      out(['ok' => true, 'users' => $L, 'tips' => $T]);
       break;
     }
     case 'save': {

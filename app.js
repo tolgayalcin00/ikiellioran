@@ -509,7 +509,7 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
 
   /* Alt bilgi (bülten, maç ve profil sayfalarında) */
   const footHTML = () => `<footer class="ft">
-<div class="ft-top"><a class="ft-brand" href="#" data-ft=""><img src="logo.svg?v=2" alt="" width="34" height="34">ikiellioran</a><p>İstatistiğe dayalı toplam gol tahminleri, Üst sinyalleri, iddaa oranları ve günün kuponu.</p></div>
+<div class="ft-top"><a class="ft-brand" href="#" data-ft=""><img src="logo.svg?v=2" alt="" width="34" height="34">ikiellioran</a><p>İstatistiğe dayalı toplam gol tahminleri, Üst sinyalleri ve iddaa oranları.</p></div>
 <nav class="ft-nav" aria-label="Alt menü"><button type="button" data-ft="">Bülten</button><button type="button" data-ft="trend">Trendler</button><button type="button" data-ft="dogruluk">Doğruluk</button><button type="button" data-ft="profil">Profilim</button><button type="button" data-ft="top">Yukarı ↑</button></nav>
 <dl class="ft-info"><div><dt>Son güncelleme</dt><dd>${esc(DAY.data || "")}</dd></div><div><dt>Kaynaklar</dt><dd>ESPN · iddaa.com · statmuse</dd></div><div><dt>Kapsam</dt><dd>8 lig · 3 Avrupa kupası · 8 ulusal kupa</dd></div></dl>
 <div class="ft-warn"><span class="ft-18">18+</span><p>Tahminler garanti değildir; kaybetmeyi göze alamayacağın parayla oynama. Türkiye'de yalnızca lisanslı kanallar yasaldır. Sonuçlar 90 dakikaya göredir; oranlar yalnızca bilgi içindir.</p></div>
@@ -1141,7 +1141,7 @@ ${(() => {
       A = tcol(m.a, 1),
       rc = barCol(m);
 
-    return `<div class="rw"><button class="row" style="--c1:${rc || H[0]};--c2:${rc || A[0]}" data-id="${m.id}" aria-label="${esc(m.h)} – ${esc(m.a)} analizini aç"><div class="tm">${scoreTag(m)}<span class="t">${sd ? esc(dayShort(m.g || DAY.today)) + " · " : ""}${esc(m.t)} · ${esc(m.c.split(" · ")[1] || "")}</span><span class="n"><i class="dot" style="background:${H[0]}"></i>${esc(m.h)}</span><span class="n"><i class="dot" style="background:${A[0]}"></i>${esc(m.a)}</span>${typeof OZ != "undefined" && OZ[m.id] && (OZ[m.id].tag || OZ[m.id].d) ? `<span class="ozc${OZ[m.id].d ? " d" : ""}">${OZ[m.id].d ? "Derbi" : ""}${OZ[m.id].d && OZ[m.id].tag ? " · " : ""}${esc(OZ[m.id].tag || "")}</span>` : ""}${(() => {
+    return `<div class="rw"><button class="row" style="--c1:${rc || H[0]};--c2:${rc || A[0]}" data-id="${m.id}" aria-label="${esc(m.h)} – ${esc(m.a)} analizini aç"><div class="tm">${scoreTag(m)}<span class="t">${sd ? esc(dayShort(m.g || DAY.today)) + " · " : ""}${esc(m.t)} · ${esc(m.c.split(" · ")[1] || "")}</span><span class="n"><i class="dot" style="background:${H[0]}"></i>${esc(m.h)}</span><span class="n"><i class="dot" style="background:${A[0]}"></i>${esc(m.a)}</span>${tipChip(m)}${typeof OZ != "undefined" && OZ[m.id] && (OZ[m.id].tag || OZ[m.id].d) ? `<span class="ozc${OZ[m.id].d ? " d" : ""}">${OZ[m.id].d ? "Derbi" : ""}${OZ[m.id].d && OZ[m.id].tag ? " · " : ""}${esc(OZ[m.id].tag || "")}</span>` : ""}${(() => {
       const G = goalPred(m),
         S = goalSigs(m);
       return (S.length
@@ -2720,7 +2720,7 @@ ${
       return st && st.s && st.st != "pre"
         ? `<div class="kscore"><b class="num">${st.s[0]} - ${st.s[1]}</b><span class="lsc${st.st == "in" ? " on" : ""}">${st.st == "in" ? "<i></i>" + esc(st.min || "canlı") : "MS"}${st.ht ? ` · İY ${st.ht[0]}-${st.ht[1]}` : ""}</span></div>`
         : "";
-    })()}${stOf(m) && stOf(m).s && stOf(m).st != "pre" ? "" : `<div class="kick num">${m.t ? esc(m.t) : "vs"}<small>${m.t ? ((m.g || DAY.today) == DAY.today ? "bugün" : esc(dayShort(m.g))) : ""}</small></div>`}<div class="club" style="--k1:${tcol(m.a, 1)[0]};--k2:${tcol(m.a, 1)[1]};--kt:${txt(tcol(m.a, 1)[0])}"><i>${esc(ini(m.a))}</i><b>${esc(m.a)}</b></div></div>${evList(m)}</section>
+    })()}${stOf(m) && stOf(m).s && stOf(m).st != "pre" ? "" : `<div class="kick num">${m.t ? esc(m.t) : "vs"}<small>${m.t ? ((m.g || DAY.today) == DAY.today ? "bugün" : esc(dayShort(m.g))) : ""}</small></div>`}<div class="club" style="--k1:${tcol(m.a, 1)[0]};--k2:${tcol(m.a, 1)[1]};--kt:${txt(tcol(m.a, 1)[0])}"><i>${esc(ini(m.a))}</i><b>${esc(m.a)}</b></div></div>${evList(m)}</section>${custom ? "" : tipBox(m)}
 ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${esc(C.h)}"></label><label>Deplasman<input id="c_a" value="${esc(C.a)}"></label><label>Ev sahibi attığı / maç<input id="c_hS" class="num" type="number" step="0.05" min="0" inputmode="decimal" value="${C.hS}"></label><label>Deplasman attığı / maç<input id="c_aS" class="num" type="number" step="0.05" min="0" inputmode="decimal" value="${C.aS}"></label><label>Ev sahibi yediği / maç<input id="c_hC" class="num" type="number" step="0.05" min="0" inputmode="decimal" value="${C.hC}"></label><label>Deplasman yediği / maç<input id="c_aC" class="num" type="number" step="0.05" min="0" inputmode="decimal" value="${C.aC}"></label></form>` : ""}
 <nav class="tabs" role="tablist">${tabs.map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="${tab == k}">${n}</button>`).join("")}</nav>
 <section class="pane">${paneX}</section>${hintBtn()}${footHTML()}</div>`;
@@ -2996,6 +2996,8 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
     const h = view;
     if (h == "profil") {
       profilePage();
+    } else if (h == "admin") {
+      adminPage();
     } else if (h == "trend") {
       trendPage();
     } else if (h == "dogruluk") {
@@ -3119,6 +3121,15 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
       body: body ? JSON.stringify(body) : undefined,
       cache: "no-store",
     }).then((r) => r.json().catch(() => ({ ok: false, err: "Sunucu yanıtı okunamadı." })));
+  /* yönetici rolü (api.php me/login): yönetim paneli ve öneri düzenleme yalnızca role=1 iken görünür; asıl yetki sunucuda denetlenir */
+  var ROLE = +(lsG("iko-role") || 0);
+  function setRole(r) {
+    const n = +r || 0;
+    if (n == ROLE) return;
+    ROLE = n;
+    n ? lsS("iko-role", "1") : lsD("iko-role");
+    if (view == "" || view.startsWith("mac-") || view == "profil") route();
+  }
   let svT = null;
   const saveLocal = () => {
     lsS(PK, JSON.stringify(PS));
@@ -3137,6 +3148,7 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
       .then((j) => {
         if (j && j.ok) {
           usePS(j.data, j.name);
+          setRole(j.role);
           pbtnPaint();
           if (view == "profil") profilePage();
           else document.querySelectorAll("[data-fav]").forEach((x) => paintFav(x.dataset.fav));
@@ -3319,6 +3331,196 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
   };
   const RLBL = { W: ["kazandı", "W"], L: ["kaybetti", "L"], w: ["kazanıyor", "w"], l: ["kaybediyor", "l"] },
     KLBL = { W: ["kazandı", "W"], L: ["kaybetti", "L"], w: ["kazanıyor", "w"], l: ["kaybediyor", "l"] };
+  /* ================= Admin önerileri ve yönetim paneli (18 Aralık) ================= */
+  const TIPK = [
+    ["Üst 1.5", "1,5 Üst"], ["Üst 2.5", "2,5 Üst"], ["Üst 3.5", "3,5 Üst"], ["Alt 2.5", "2,5 Alt"], ["Alt 3.5", "3,5 Alt"],
+    ["KG Var", "KG Var"], ["KG Yok", "KG Yok"], ["İY Üst 0.5", "İY 0,5 Üst"], ["İY Üst 1.5", "İY 1,5 Üst"],
+    ["1", "MS 1"], ["X", "MS X"], ["2", "MS 2"], ["1X", "Çifte şans 1X"], ["X2", "Çifte şans X2"], ["12", "Çifte şans 12"],
+  ];
+  const tipName = (k) => (TIPK.find((x) => x[0] == k) || [k, k ? mkName(k) : ""])[1];
+  const tipOf = (m) => (typeof TIPS != "undefined" && m && TIPS[m.id]) || null;
+  const tipRes = (m, T) => (T && T.k ? evalBet(T.k, stOf(m)) : null);
+  function tipChip(m) {
+    const T = tipOf(m);
+    if (!T) return "";
+    const r = tipRes(m, T);
+    return `<span class="atip${r ? " b" + r : ""}"><i>ADMİN</i>${T.k ? esc(tipName(T.k)) : "not"}${r ? " · " + BST[r][0] : ""}</span>`;
+  }
+  function tipBox(m) {
+    const T = tipOf(m);
+    if (!T && !ROLE) return "";
+    if (!T) return `<div class="atb atb0"><button class="atbe" type="button" onclick="location.hash='admin';window.__tipFocus='${esc(m.id)}'">+ Admin önerisi ekle</button></div>`;
+    const r = tipRes(m, T);
+    return `<section class="atb${r ? " b" + r : ""}"><div class="atbh"><i>ADMİN ÖNERİSİ</i>${r ? `<span class="rs r${r == "W" || r == "w" ? "W" : "L"}">${BST[r][0]}</span>` : ""}</div>${T.k ? `<b class="atbk">${esc(tipName(T.k))}</b>` : ""}${T.n ? `<p>${esc(T.n)}</p>` : ""}<small>${esc(T.by || "admin")}${T.at ? " · " + new Date(T.at * 1000).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : ""}</small>${ROLE ? `<button class="atbe" type="button" onclick="location.hash='admin';window.__tipFocus='${esc(m.id)}'">Düzenle</button>` : ""}</section>`;
+  }
+  let ADM = null,
+    ADT = "tips",
+    ADD = null;
+  function adminPage() {
+    if (!window.TIPS) window.TIPS = {};
+    if (!ROLE || !TOK) {
+      app.innerHTML = `<div class="w"><button class="back" onclick="location.hash=''">← Bülten</button><section class="pcard"><h1>Yönetim paneli</h1><p class="pnote">Bu sayfa yalnızca yönetici hesabıyla açılır. Profil sayfasından yönetici hesabınla giriş yap.</p></section>${footHTML()}</div>`;
+      return;
+    }
+    if (!ADD) ADD = DAY.today;
+    const foc = window.__tipFocus;
+    if (foc) {
+      const fm = M.find((x) => x.id == foc);
+      if (fm) ADD = fm.g || DAY.today;
+      ADT = "tips";
+    }
+    const draw = () => {
+      const U = (ADM && ADM.users) || [],
+        TP = (ADM && ADM.tips) || [];
+      const now = Date.now() / 1000;
+      const tabs = [["tips", "Öneriler"], ["users", "Üyeler"]]
+        .map(([k, l]) => `<button type="button" data-adt="${k}" aria-pressed="${ADT == k}">${l}</button>`)
+        .join("");
+      let body = "";
+      if (ADT == "tips") {
+        /* sonuçlanan öneriler: istatistik + sunucuya kalıcı yazma */
+        const fin = [];
+        TP.forEach((t) => {
+          if (t.r) return;
+          const m = M.find((x) => x.id == t.id),
+            r = m && t.k ? evalBet(t.k, stOf(m)) : null;
+          if (r == "W" || r == "L") {
+            t.r = r;
+            t.s = stOf(m).s.join("-");
+            fin.push({ id: t.id, r, s: t.s });
+          }
+        });
+        if (fin.length) api("tip_res", { list: fin }).catch(() => {});
+        const done = TP.filter((t) => t.r == "W" || t.r == "L"),
+          won = done.filter((t) => t.r == "W").length;
+        const days = DAY.days || [DAY.today];
+        const dsel = `<div class="adays">${days
+          .map((d) => `<button type="button" data-add="${d}" aria-pressed="${d == ADD}">${esc(dayShort(d))}<small>${(M.filter((m) => (m.g || DAY.today) == d).length)}</small></button>`)
+          .join("")}</div>`;
+        const ML = M.filter((m) => (m.g || DAY.today) == ADD).sort((a, b) => (a.t || "").localeCompare(b.t || ""));
+        const opts = (k) => `<option value="">— yalnızca not —</option>${TIPK.map(([v, l]) => `<option value="${esc(v)}"${v == k ? " selected" : ""}>${esc(l)}</option>`).join("")}`;
+        const rows = ML.map((m) => {
+          const T = TIPS[m.id],
+            open = foc == m.id,
+            st = stOf(m),
+            sc = st && st.s && st.st != "pre" ? ` · ${st.s[0]}-${st.s[1]}` : "",
+            r = T ? tipRes(m, T) : null;
+          return `<li class="ati${T ? " on" : ""}${r ? " b" + r : ""}" id="ati-${esc(m.id)}"><div class="atih"><div><small>${esc(m.t || "")} · ${esc(comp(m))}${sc}</small><b>${esc(m.h)} – ${esc(m.a)}</b>${T ? `<span class="atip${r ? " b" + r : ""}"><i>ADMİN</i>${T.k ? esc(tipName(T.k)) : "not"}${r ? " · " + BST[r][0] : ""}</span>` : ""}</div><button type="button" class="atgl" data-tgl="${esc(m.id)}">${T ? "Düzenle" : "+ Öneri"}</button></div>
+<form class="atf" data-tf="${esc(m.id)}"${open ? "" : " hidden"}><label>Seçenek<select name="k">${opts(T ? T.k : "")}</select></label><label>Not (üyeler görür)<textarea name="note" maxlength="400" rows="2" placeholder="Örn. İki takım da son 5 maçta gol yemiş">${T ? esc(T.n || "") : ""}</textarea></label><div class="atfb"><button type="submit" class="pgo">Kaydet</button>${T ? `<button type="button" class="pedit" data-tdel="${esc(m.id)}">Öneriyi sil</button>` : ""}<span class="atmsg"></span></div></form></li>`;
+        }).join("");
+        body = `<div class="agrid">${[[TP.length, "toplam öneri"], [done.length ? won + "/" + done.length : "—", "tutan"], [done.length ? "%" + Math.round((won / done.length) * 100) : "—", "isabet"]]
+          .map(([v, l]) => `<div class="pt"><b class="num">${v}</b><span>${l}</span></div>`)
+          .join("")}</div>${dsel}${ML.length ? `<ul class="atl">${rows}</ul>` : '<p class="pnote">Bu günde bültende maç yok.</p>'}
+${TP.length ? `<details class="aold"><summary>Tüm öneriler (${TP.length})</summary><table class="atb2"><thead><tr><th>Tarih</th><th>Maç</th><th>Seçenek</th><th>Sonuç</th></tr></thead><tbody>${TP.map((t) => `<tr class="${t.r ? "b" + t.r : ""}"><td>${esc(fdate(t.g))}</td><td>${esc(t.h)} – ${esc(t.a)}${t.s ? ` <small>${esc(t.s)}</small>` : ""}</td><td>${t.k ? esc(tipName(t.k)) : "not"}</td><td>${t.r ? BST[t.r][0] : "bekliyor"}</td></tr>`).join("")}</tbody></table></details>` : ""}`;
+      } else {
+        const st = (b) => {
+          const x = Object.assign({}, b),
+            r = legState(x);
+          return r == "W" || r == "L" ? r : null;
+        };
+        const UL = U.map((u) => {
+          const R = (u.bets || []).map(st),
+            w = R.filter((r) => r == "W").length,
+            l = R.filter((r) => r == "L").length,
+            bo = (u.bets || []).filter((b, i) => b.o && R[i]),
+            net = Math.round(bo.reduce((s, b, i) => s + (R[(u.bets || []).indexOf(b)] == "W" ? b.o * 100 : 0), 0) - bo.length * 100);
+          return Object.assign({}, u, { w, l, net, nb: (u.bets || []).length });
+        });
+        const act = (d) => UL.filter((u) => u.seen && now - u.seen < d * 86400).length;
+        const newW = UL.filter((u) => u.created && now - u.created < 7 * 86400).length;
+        const ago = (t) => {
+          if (!t) return "—";
+          const d = now - t;
+          return d < 3600 ? Math.max(1, Math.round(d / 60)) + " dk önce" : d < 86400 ? Math.round(d / 3600) + " sa önce" : Math.round(d / 86400) + " gün önce";
+        };
+        const fd = (t) => (t ? new Date(t * 1000).toLocaleDateString("tr-TR", { day: "numeric", month: "short", year: "2-digit" }) : "—");
+        const sorted = UL.slice().sort((a, b) => (b.seen || 0) - (a.seen || 0));
+        body = `<div class="agrid">${[[UL.length, "üye"], [act(1), "son 24 saatte"], [act(7), "son 7 günde"], [newW, "yeni (7 gün)"]]
+          .map(([v, l]) => `<div class="pt"><b class="num">${v}</b><span>${l}</span></div>`)
+          .join("")}</div>
+<div class="atw"><table class="aus"><thead><tr><th>Üye</th><th>Son giriş</th><th class="num">Gün</th><th class="num">Bahis</th><th class="num">Tutan</th><th class="num">Net</th></tr></thead><tbody>${sorted
+          .map(
+            (u) => `<tr data-uid="${u.id}"><td><b>${esc(u.name)}</b>${u.role ? ' <span class="arole">admin</span>' : ""}<small>kayıt ${fd(u.created)}</small></td><td>${ago(u.seen)}</td><td class="num">${u.visits || 0}</td><td class="num">${u.nb}<small>${u.nm} maç · ${u.nk} kupon</small></td><td class="num">${u.w + u.l ? `${u.w}/${u.w + u.l}<small>%${Math.round((u.w / (u.w + u.l)) * 100)}</small>` : "—"}</td><td class="num ${u.net > 0 ? "vgood" : u.net < 0 ? "vbad" : ""}">${u.w + u.l ? (u.net > 0 ? "+" : u.net < 0 ? "−" : "") + Math.abs(u.net) : "—"}</td></tr>
+<tr class="aud" data-ud="${u.id}" hidden><td colspan="6">${u.nb ? `<ul>${(u.bets || [])
+              .slice()
+              .sort((a, b) => (b.g || "").localeCompare(a.g || ""))
+              .map((b) => {
+                const r = st(b);
+                return `<li class="${r ? "b" + r : ""}"><small>${esc(fdate(b.g))}</small> ${esc(b.h)} – ${esc(b.a)} · <b>${esc(mkName(b.k))}</b>${b.o ? " · " + oddf(b.o) : ""} · ${r ? BST[r][0] : "bekliyor"}</li>`;
+              })
+              .join("")}</ul>` : '<p class="pnote">Favori bahsi yok.</p>'}</td></tr>`,
+          )
+          .join("")}</tbody></table></div><p class="pnote">Gün: siteye giriş yaptığı farklı gün sayısı (bu özellik eklendikten sonra sayılır). Bahis: profiline eklediği favori bahisler; Net: oranı bilinen bahislerde her birine 100 TL ile. Satıra dokununca bahisleri açılır.</p>`;
+      }
+      app.innerHTML = `<div class="w"><button class="back" onclick="location.hash=''">← Bülten</button><section class="pcard adm"><h1>Yönetim paneli</h1><div class="seg atabs">${tabs}</div>${ADM ? body : '<p class="pnote">Yükleniyor…</p>'}</section>${footHTML()}</div>`;
+      app.querySelectorAll("[data-adt]").forEach((b) => (b.onclick = () => ((ADT = b.dataset.adt), draw())));
+      app.querySelectorAll("[data-add]").forEach((b) => (b.onclick = () => ((ADD = b.dataset.add), (window.__tipFocus = null), draw())));
+      app.querySelectorAll("[data-tgl]").forEach(
+        (b) =>
+          (b.onclick = () => {
+            const f = app.querySelector(`[data-tf="${b.dataset.tgl}"]`);
+            if (f) f.hidden = !f.hidden;
+          }),
+      );
+      app.querySelectorAll("[data-uid]").forEach(
+        (tr) =>
+          (tr.onclick = () => {
+            const d = app.querySelector(`[data-ud="${tr.dataset.uid}"]`);
+            if (d) d.hidden = !d.hidden;
+          }),
+      );
+      app.querySelectorAll("[data-tf]").forEach(
+        (f) =>
+          (f.onsubmit = async (e) => {
+            e.preventDefault();
+            const id = f.dataset.tf,
+              m = M.find((x) => x.id == id),
+              k = f.k.value,
+              note = f.note.value.trim(),
+              msg = f.querySelector(".atmsg");
+            if (!k && !note) return (msg.textContent = "Bir seçenek ya da not yaz.");
+            msg.textContent = "Kaydediliyor…";
+            const j = await api("tip_set", { id, k, note, g: m.g || DAY.today, h: m.h, a: m.a, t: m.t || "", c: comp(m) }).catch(() => null);
+            if (!j || !j.ok) return (msg.textContent = (j && (j.msg || (j.err == "yetki" ? "Yönetici yetkisi yok." : j.err))) || "Kaydedilemedi.");
+            TIPS[id] = { k, n: note, by: PS.name, at: Math.round(Date.now() / 1000) };
+            const ex = ADM.tips.find((t) => t.id == id),
+              row = { id, g: m.g || DAY.today, k, note, h: m.h, a: m.a, t: m.t || "", c: comp(m), by_: PS.name, upd: TIPS[id].at, r: null, s: null };
+            ex ? Object.assign(ex, row) : ADM.tips.unshift(row);
+            window.__tipFocus = null;
+            draw();
+          }),
+      );
+      app.querySelectorAll("[data-tdel]").forEach(
+        (b) =>
+          (b.onclick = async () => {
+            const id = b.dataset.tdel;
+            if (!confirm("Bu maçın admin önerisi silinsin mi?")) return;
+            const j = await api("tip_del", { id }).catch(() => null);
+            if (!j || !j.ok) return alert("Silinemedi.");
+            delete TIPS[id];
+            ADM.tips = ADM.tips.filter((t) => t.id != id);
+            draw();
+          }),
+      );
+      if (foc) {
+        const el = document.getElementById("ati-" + foc);
+        if (el) setTimeout(() => el.scrollIntoView({ block: "center" }), 30);
+      }
+    };
+    draw();
+    api("admin", {})
+      .then((j) => {
+        if (!j || !j.ok) {
+          if (j && j.err == "yetki") setRole(0);
+          app.querySelector(".adm .pnote") && (app.querySelector(".adm .pnote").textContent = "Panel verisi alınamadı.");
+          return;
+        }
+        ADM = j;
+        j.tips.forEach((t) => (t.note = t.note || ""));
+        if (view == "admin") draw();
+      })
+      .catch(() => {});
+  }
   function profilePage() {
     const H = PBACK && PBACK != "profil" ? PBACK : "";
     const backTxt = H.startsWith("mac-") ? "Maça dön" : "Bülten";
@@ -3354,6 +3556,7 @@ ${PEND ? '<p class="pnote">Profil oluşunca seçtiğin favori hemen eklenecek.</
         TOK = j.token;
         lsS(TK, TOK);
         usePS(j.data, j.name);
+        setRole(j.role);
         if (mode == "register") saveLocal();
         const a = PEND;
         PEND = null;
@@ -3446,7 +3649,7 @@ ${catEd}
 ${KL.length ? `<section class="pcard"><h2>Favori kuponlarım <span>${KL.length}</span></h2>${cards ? `<ul class="pkl">${cards}</ul>` : `<p class="pnote">Bu kategoride kupon yok.</p>`}</section>` : ""}
 <section class="pcard"><h2>Favori bahislerim <span>${BL.length}</span></h2>${bd.length ? `<p class="pnote">Sonuçlanan ${bd.length} bahsin ${bw.length}'i tuttu.</p>` : ""}${bts ? `<ul class="plst">${bts}</ul>` : `<p class="pnote">${PCF == "all" ? "Maç sayfasındaki seçenek tablosunda ya da bültendeki gol sinyallerinde seçeneğin yanındaki ☆ ile bahis favorile." : "Bu kategoride bahis yok."}</p>`}</section>
 <section class="pcard"><h2>Favori maçlarım <span>${ML.length}</span></h2>${md.length ? `<p class="pnote">Favori maçlarında gol sinyali ${md.length} maçın ${mw}'inde tuttu.</p>` : ""}${mts ? `<ul class="plst">${mts}</ul>` : `<p class="pnote">${PCF == "all" ? "Bültende ya da maç sayfasında maçların yanındaki ☆ ile maç favorile." : "Bu kategoride maç yok."}</p>`}</section>
-<p class="pnote pfoot">${TOK ? "Profil ve favoriler hesabında saklanır; aynı ad ve şifreyle başka cihazdan da girebilirsin." : "Profil ve favoriler yalnızca bu tarayıcıda saklanır; tarayıcı verilerini silersen kaybolur."}<br><button class="pedit" id="preset" type="button">${TOK ? "Çıkış yap" : "Profili sil"}</button></p>${footHTML()}</div>`;
+<p class="pnote pfoot">${TOK ? "Profil ve favoriler hesabında saklanır; aynı ad ve şifreyle başka cihazdan da girebilirsin." : "Profil ve favoriler yalnızca bu tarayıcıda saklanır; tarayıcı verilerini silersen kaybolur."}<br>${ROLE ? '<button class="pedit padm" type="button" onclick="location.hash=\'admin\'">Yönetim paneli</button> ' : ""}<button class="pedit" id="preset" type="button">${TOK ? "Çıkış yap" : "Profili sil"}</button></p>${footHTML()}</div>`;
     /* kategori ve düzenleme olayları */
     app.querySelectorAll("[data-pcf]").forEach((b) => (b.onclick = () => ((PCF = b.dataset.pcf), profilePage())));
     document.getElementById("ped").onclick = () => ((PED = !PED), profilePage());
@@ -3570,6 +3773,8 @@ ${KL.length ? `<section class="pcard"><h2>Favori kuponlarım <span>${KL.length}<
         api("logout", {}).catch(() => {});
         TOK = "";
         lsD(TK);
+        ROLE = 0;
+        lsD("iko-role");
       } else if (!confirm("Profil ve tüm favoriler bu tarayıcıdan silinsin mi?")) return;
       PS = { name: "", created: 0, matches: {}, coupons: {}, bets: {}, cats: [] };
       FAV = [];

@@ -15,6 +15,14 @@ if (!empty($_GET['log'])) {
   echo "Son tam güncelleme: " . date('d.m.Y H:i', (int)meta('t_full')) . "\nSon iddaa okuması: " . date('d.m.Y H:i', (int)meta('iddaa_read')) . "\nSon canlı skor: " . date('d.m.Y H:i', (int)meta('t_live_ok')) . "\nAPI-Football: " . (defined('APIF_KEY') && APIF_KEY ? ((meta('apif_err') ?: 'sorun yok') . ' · son: ' . date('d.m.Y H:i', (int)meta('t_inj'))) : 'anahtar girilmedi') . "\nEski sezonlar (aralarındaki maçlar): " . (meta('hist7_done') === '1' ? 'tamam (7 yıl)' : (meta('hist_done') === '1' ? 'son 5 yıl tamam; 6-7. yıllar iniyor, ' . (int)meta('hist7_pos') . '/' . count(hist_tasks(true)) . ' parça' : 'iniyor, ' . (int)meta('hist_pos') . '/' . count(hist_tasks()) . ' parça')) . "\n\n" . (meta('log') ?: '');
   exit;
 }
+/* admin yetkisi: cron.php?key=…&admin=KULLANICI_ADI (kaldırmak için &unadmin=…) */
+if (isset($_GET['admin']) || isset($_GET['unadmin'])) {
+  migrate();
+  $on = isset($_GET['admin']); $n = trim((string)($on ? $_GET['admin'] : $_GET['unadmin']));
+  $s = db()->prepare('UPDATE users SET role=? WHERE name=?'); $s->execute([$on ? 1 : 0, $n]);
+  echo $s->rowCount() ? "$n " . ($on ? 'artık yönetici.' : 'yöneticilikten çıkarıldı.') : "$n adında üye bulunamadı (önce sitede hesap oluşturmalı).";
+  exit;
+}
 if (!empty($_GET['diag'])) { // sunucudan dış kaynaklara erişim testi
   echo "PHP " . PHP_VERSION . " · curl " . (curl_version()['version'] ?? '?') . " · " . (curl_version()['ssl_version'] ?? '') . "\n\n";
   $T = ['ESPN' => espn_url('tur.1', date('Ymd', time() - 86400), date('Ymd')), 'ESPN UEFA' => espn_url('uefa.europa.conf', date('Ymd', time() - 86400), date('Ymd')), 'Mackolik' => mk_url(date('Y-m-d')), 'iddaa' => 'https://sportsbookv2.iddaa.com/sportsbook/events?st=1&type=0&version=0', 'Flashscore' => 'https://www.flashscore.com.tr/', 'Sofascore' => 'https://api.sofascore.com/api/v1/sport/football/scheduled-events/' . date('Y-m-d', time() - 86400), 'Google' => 'https://www.google.com/generate_204'];

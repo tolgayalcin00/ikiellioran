@@ -38,8 +38,11 @@ try {
   $MK = json_decode(@file_get_contents(__DIR__ . '/cache/mack.json'), true) ?: [];
   $mkt = (int)meta('t_mack_ok');
   if ($mkt) $day['live'] = 'Skorlar Mackolik · ' . gunay($mkt) . ' ' . date('H:i', $mkt);
+  $TP = [];
+  try { $s = db()->prepare('SELECT id,k,note,by_,upd,r,s FROM tips WHERE g>=?'); $s->execute([date('Y-m-d', time() - 12 * 86400)]);
+    foreach ($s as $r) $TP[$r['id']] = ['k' => $r['k'], 'n' => $r['note'], 'by' => $r['by_'], 'at' => (int)$r['upd']]; } catch (Throwable $e) { }
   $BT = json_decode(@file_get_contents(__DIR__ . '/backtest.json'), true);
-  $P = ['bt' => $BT, 'day' => $day, 'iddsrc' => $ir ? 'iddaa.com bülteni · ' . gunay($ir) . ' ' . date('H:i', $ir) : '', 'm' => $B['m'], 'f' => (object)$B['f'], 'nm' => (object)$B['nm'], 'gs' => (object)$B['gs'], 'ha' => (object)$B['ha'], 'st' => (object)$B['st'], 'stk' => (object)$B['stk'], 'stsrc' => (object)$B['stsrc'], 'xg' => (object)($B['xg'] ?? []), 'xgavg' => (object)($B['xgavg'] ?? []), 'sh' => (object)($B['sh'] ?? []), 'tr' => (object)($B['tr'] ?? []), 'cal' => $B['cal'] ?? null, 'lu' => (object)($B['lu'] ?? []), 'ab' => (object)($B['ab'] ?? []), 'live' => (object)$live, 'idd' => (object)$idd, 'mk' => $MK];
+  $P = ['bt' => $BT, 'day' => $day, 'iddsrc' => $ir ? 'iddaa.com bülteni · ' . gunay($ir) . ' ' . date('H:i', $ir) : '', 'm' => $B['m'], 'f' => (object)$B['f'], 'nm' => (object)$B['nm'], 'gs' => (object)$B['gs'], 'ha' => (object)$B['ha'], 'st' => (object)$B['st'], 'stk' => (object)$B['stk'], 'stsrc' => (object)$B['stsrc'], 'xg' => (object)($B['xg'] ?? []), 'xgavg' => (object)($B['xgavg'] ?? []), 'sh' => (object)($B['sh'] ?? []), 'tr' => (object)($B['tr'] ?? []), 'cal' => $B['cal'] ?? null, 'lu' => (object)($B['lu'] ?? []), 'ab' => (object)($B['ab'] ?? []), 'live' => (object)$live, 'idd' => (object)$idd, 'mk' => $MK, 'tips' => (object)$TP];
   $json = json_encode($P, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
 } catch (Throwable $e) {
   $t = date('Y-m-d'); $days = []; for ($i = -10; $i <= 4; $i++) $days[] = date('Y-m-d', strtotime("$t $i day"));
@@ -119,5 +122,6 @@ try {
   window.TRD = B.tr || {};
   window.CAL = B.cal || null;
   window.BT10 = B.bt || null;
+  window.TIPS = B.tips || {};
   if (B.err) console.warn("ikiellioran:", B.err);
 })(<?= $json ?>);
