@@ -881,7 +881,7 @@ function calibration($GP, $P) {
     } unset($S);
     $c = comp_name($g['lg']);
     /* ana sayfa listesi (20 Aralık): %65 ve üstü sinyallerden en olası tek seçenek; lig bazında isabet */
-    $cand = array_filter(['Üst 2.5' => $pr['Üst 2.5'], 'KG Var' => $pr['KG Var']], function ($v) { return $v >= 0.65; });
+    $cand = array_filter(['Üst 2.5' => $pr['Üst 2.5'], 'KG Var' => $pr['KG Var']], function ($v) { return $v >= 0.67; });
     if ($cand) {
       arsort($cand); reset($cand); $k = key($cand);
       if (!isset($HP[$c])) $HP[$c] = [0, 0, 0, 0.0];

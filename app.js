@@ -636,7 +636,7 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
     const head = `<div class="w"><button class="back" id="bk">← Bülten</button><h1 class="pgt">Model doğruluğu</h1>`;
     const HP = Object.entries(lgRecs()).sort((p, q) => (q[1].n >= LGMIN) - (p[1].n >= LGMIN) || q[1].r - p[1].r || q[1].n - p[1].n);
     const hpSec = HP.length
-      ? `<div class="sec"><h3>Liglere göre · ana sayfa listesi</h3><p class="hint" style="margin:0 0 8px">Her biten maçta ana sayfada gösterilen tek seçenek (%65 ve üstü). En az ${LGMIN} sinyal olan liglerde isabet %${Math.round(LGOK * 100)} ve üstüyse başarılı, %${Math.round(LGBAD * 100)}'in altındaysa başarısız sayılır. Net: oranı bilinen bahislerde her birine 100 TL.</p><table class="stt cal lgt"><thead><tr><th>Lig</th><th>Tutan</th><th>İsabet</th><th>Net</th><th>Durum</th></tr></thead><tbody>${HP.map(([c, x]) => `<tr class="${x.n < LGMIN ? "few" : ""}"><td class="nohi">${esc(c)}</td><td class="num">${x.w}/${x.n}</td><td class="num">%${Math.round(x.r * 100)}</td><td class="num ${x.on ? (x.pr >= 0 ? "vgood" : "vbad") : ""}">${x.on ? (x.pr >= 0 ? "+" : "−") + Math.abs(Math.round(x.pr * 100)) + " TL" : "—"}</td><td><span class="lgq lg-${x.cls}">${LGCN[x.cls]}</span></td></tr>`).join("")}</tbody></table></div>`
+      ? `<div class="sec"><h3>Liglere göre · ana sayfa listesi</h3><p class="hint" style="margin:0 0 8px">Her biten maçta ana sayfada gösterilen tek seçenek (%${Math.round(HOMEMIN * 100)} ve üstü). En az ${LGMIN} sinyal olan liglerde isabet %${Math.round(LGOK * 100)} ve üstüyse başarılı, %${Math.round(LGBAD * 100)}'in altındaysa başarısız sayılır. Net: oranı bilinen bahislerde her birine 100 TL.</p><table class="stt cal lgt"><thead><tr><th>Lig</th><th>Tutan</th><th>İsabet</th><th>Net</th><th>Durum</th></tr></thead><tbody>${HP.map(([c, x]) => `<tr class="${x.n < LGMIN ? "few" : ""}"><td class="nohi">${esc(c)}</td><td class="num">${x.w}/${x.n}</td><td class="num">%${Math.round(x.r * 100)}</td><td class="num ${x.on ? (x.pr >= 0 ? "vgood" : "vbad") : ""}">${x.on ? (x.pr >= 0 ? "+" : "−") + Math.abs(Math.round(x.pr * 100)) + " TL" : "—"}</td><td><span class="lgq lg-${x.cls}">${LGCN[x.cls]}</span></td></tr>`).join("")}</tbody></table></div>`
       : "";
     if (!C || !C.n) {
       app.innerHTML = head + `<section class="pane">${hpSec}</section><p class="emptyp">Sunucunun otomatik tahminleri sonuçlandıkça canlı doğruluk tabloları da burada birikecek.</p>${footHTML()}</div>`;
@@ -927,9 +927,9 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
         : `${osrc(m)} ${oddf(o)}`;
   };
 
-  /* ana sayfa listesindeki seçenek (20 Aralık): %65 ve üstü sinyallerden olasılığı en yüksek olan, maç başına bir tane */
+  /* ana sayfa listesindeki seçenek (20 Aralık): %67 ve üstü sinyallerden olasılığı en yüksek olan, maç başına bir tane */
   function homePick(m) {
-    const S = goalSigs(m).filter((s) => s.p >= 0.65 - 1e-9).sort((a, b) => b.p - a.p);
+    const S = goalSigs(m).filter((s) => s.p >= HOMEMIN - 1e-9).sort((a, b) => b.p - a.p);
     return S[0] || null;
   }
   /* Lig bazında başarı (20 Aralık): ana sayfa listesindeki seçeneklerin o ligdeki geçmiş isabeti.
@@ -1116,7 +1116,7 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
     });
     return `<details class="btd"><summary>Geriye dönük test tablosu</summary><table class="stt"><thead><tr><th>Seçenek</th><th>Tüm maçlar</th><th>≥%50</th><th>≥%60</th><th>≥%70</th><th>≥%80</th></tr></thead><tbody>${rows.join("")}</tbody></table><p class="lvnote">1 Kasım–14 Aralık, ${BTT.n4} lig maçı (yeni algoritma). Sütunlar: model o seçeneğe en az şu olasılığı verdiğinde tutma oranı (küçük sayı: maç sayısı). "Tüm maçlar": hiçbir seçim yapmadan tutma oranı.</p></details>`;
   }
-  const HOMEMIN = 0.65; /* 20 Aralık: ana sayfada yalnızca %65 ve üstü sinyaller */
+  const HOMEMIN = 0.67; /* 20 Aralık: ana sayfada yalnızca %67 ve üstü sinyaller */
   /* ===== Filtrele ve sırala (20 Aralık): her listenin üstünde ortak araç çubuğu ===== */
   /* Filtre/sırala çubuğu (21 Aralık): kısa seçenekler tek dokunuşla düğme, uzun listeler açılır menü;
      sonuç sayısı, Sıfırla, yön düğmesinde yazı; seçimler tarayıcıda hatırlanır */
@@ -1221,8 +1221,8 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
   function banko(DM) {
     const L = [];
     DM.forEach((m) => goalSigs(m).forEach((s) => s.p >= HOMEMIN - 1e-9 && L.push({ m, s, G: goalPred(m) })));
-    const head = `<div class="bnh"><h2>${day == DAY.today ? "Günün gol sinyalleri" : esc(dayShort(day)) + " · gol sinyalleri"}</h2><span>${L.length ? `${new Set(L.map((x) => x.m.id)).size}/${DM.length} maçta %65 ve üstü sinyal` : "Bu gün %65 ve üstü sinyal yok."}</span></div>`;
-    const hint = `<p class="hint">Sinyaller geriye dönük testten (1 Kasım–14 Aralık, ${BTT.n4} lig maçı; her maç yalnızca kendinden önceki sonuçlarla yeniden tahmin edildi). Sinyal eşikleri: 2,5 Üst ≥ %65 (testte %70, tüm maçlarda %58) ve KG Var ≥ %60 (testte %62, tüm maçlarda %56; KG Var'da model ortalamadan yalnızca biraz iyi). Ana sayfada yalnızca olasılığı %65 ve üstü olan sinyaller gösterilir; aynı maçta birden çok sinyal varsa yalnızca olasılığı en yüksek olan gösterilir. Liste olasılığa göre sıralıdır. iddaa oranları ${esc(IDDSRC)} itibarıyla okundu, yalnızca bilgi içindir ve değişebilir; iddaa hafta sonu maçlarını bültene genelde birkaç gün önce ekler, henüz eklenmemiş maçlarda "oran henüz yok" yazar. 1,5 Üst zaten maçların %81'inde geldiği için (model fark yaratmıyor) sinyal verilmez. Örneklem küçük; oranlar garanti değildir.</p>`;
+    const head = `<div class="bnh"><h2>${day == DAY.today ? "Günün gol sinyalleri" : esc(dayShort(day)) + " · gol sinyalleri"}</h2><span>${L.length ? `${new Set(L.map((x) => x.m.id)).size}/${DM.length} maçta %${Math.round(HOMEMIN * 100)} ve üstü sinyal` : `Bu gün %${Math.round(HOMEMIN * 100)} ve üstü sinyal yok.`}</span></div>`;
+    const hint = `<p class="hint">Sinyaller geriye dönük testten (1 Kasım–14 Aralık, ${BTT.n4} lig maçı; her maç yalnızca kendinden önceki sonuçlarla yeniden tahmin edildi). Sinyal eşikleri: 2,5 Üst ≥ %65 (testte %70, tüm maçlarda %58) ve KG Var ≥ %60 (testte %62, tüm maçlarda %56; KG Var'da model ortalamadan yalnızca biraz iyi). Ana sayfada yalnızca olasılığı %${Math.round(HOMEMIN * 100)} ve üstü olan sinyaller gösterilir; aynı maçta birden çok sinyal varsa yalnızca olasılığı en yüksek olan gösterilir. Liste olasılığa göre sıralıdır. iddaa oranları ${esc(IDDSRC)} itibarıyla okundu, yalnızca bilgi içindir ve değişebilir; iddaa hafta sonu maçlarını bültene genelde birkaç gün önce ekler, henüz eklenmemiş maçlarda "oran henüz yok" yazar. 1,5 Üst zaten maçların %81'inde geldiği için (model fark yaratmıyor) sinyal verilmez. Örneklem küçük; oranlar garanti değildir.</p>`;
     if (!DM.length) return "";
     if (!L.length) return `<section class="bnk">${head}${btTable()}${hint}</section>`;
     const BM = new Map();
