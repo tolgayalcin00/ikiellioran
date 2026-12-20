@@ -807,6 +807,11 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
         : `${osrc(m)} ${oddf(o)}`;
   };
 
+  /* ana sayfa listesindeki seçenek (20 Aralık): %65 ve üstü sinyallerden olasılığı en yüksek olan, maç başına bir tane */
+  function homePick(m) {
+    const S = goalSigs(m).filter((s) => s.p >= 0.65 - 1e-9).sort((a, b) => b.p - a.p);
+    return S[0] || null;
+  }
   function liveBar(DM) {
     const L = DM.filter((m) => {
       const st = stOf(m);
@@ -819,23 +824,27 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
     L.forEach((m) => {
       const st = stOf(m);
       err += Math.abs(st.s[0] + st.s[1] - goalPred(m).lam);
-      goalSigs(m).forEach((s) => {
+      const s = homePick(m);
+      if (s) {
         const r = evalBet(s.k, st);
         c[s.k] = c[s.k] || [0, 0];
         c[s.k][1]++;
         if (r == "W") c[s.k][0]++;
-      });
+      }
     });
-    const ks = Object.keys(c);
-    return `<section class="lvbar"><div><b>Gol sinyalleri isabeti · ${L.length} maç</b><span>${esc(note)}</span></div><ul>${
+    const ks = Object.keys(c),
+      tw = ks.reduce((s, k) => s + c[k][0], 0),
+      tn = ks.reduce((s, k) => s + c[k][1], 0);
+    if (ks.length > 1) ks.unshift("_t"), (c._t = [tw, tn]);
+    return `<section class="lvbar"><div><b>Listedeki sinyallerin isabeti · ${L.length} biten maç</b><span>${esc(note)}</span></div><ul>${
       ks.length
         ? ks
             .slice(0, 3)
             .map(
-              (k) => `<li class="${c[k][0] * 2 >= c[k][1] ? "bW" : "bL"}"><b class="num">${c[k][0]}/${c[k][1]}</b>${esc(mkName(k))}</li>`,
+              (k) => `<li class="${c[k][0] * 2 >= c[k][1] ? "bW" : "bL"}"><b class="num">${c[k][0]}/${c[k][1]}</b>${k == "_t" ? "toplam" : esc(mkName(k))}</li>`,
             )
             .join("")
-        : "<li>sinyal yok</li>"
+        : "<li>listede sinyal yoktu</li>"
     }<li><b class="num">${f1(err / L.length)}</b>ort. sapma (gol)</li></ul></section>`;
   }
 
@@ -1267,9 +1276,10 @@ ${(() => {
   function rowRes(m) {
     const st = stOf(m);
     if (!st || st.st != "post" || !st.s) return null;
-    const S = goalSigs(m),
-      R = (S.length ? S.map((x) => x.k) : ["Üst 2.5"]).map((k) => evalBet(k, st));
-    return R.includes("L") ? "L" : R.every((r) => r == "W") ? "W" : null;
+    /* 20 Aralık: çubuk rengi ana sayfa listesindeki seçeneğe göre; listede yoksa 2,5 Üst */
+    const s = homePick(m),
+      r = evalBet(s ? s.k : "Üst 2.5", st);
+    return r == "W" || r == "L" ? r : null;
   }
   /* Satır çubuğu rengi (18 Aralık): başlamamış gri, oynanıyor sarı, kazandı yeşil, kaybetti kırmızı */
   const BARC = { pre: "#8e8e93", in: "#f5c518", W: "#1f9d55", L: "#d93a3a" };
