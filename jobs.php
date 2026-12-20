@@ -864,7 +864,7 @@ function calibration($GP, $P) {
   $O = []; try { foreach (db()->query('SELECT id,o25,o35,kgv FROM odds') as $r) $O[$r['id']] = $r; } catch (Throwable $e) { foreach (db()->query('SELECT id,o25,o35 FROM odds') as $r) $O[$r['id']] = $r; }
   $mk = ['Üst 1.5' => [], 'Üst 2.5' => [], 'Üst 3.5' => [], 'KG Var' => []];
   $sig = ['Üst 2.5' => ['t' => 0.65, 'n' => 0, 'w' => 0, 'on' => 0, 'pr' => 0.0], 'KG Var' => ['t' => 0.60, 'n' => 0, 'w' => 0, 'on' => 0, 'pr' => 0.0]];
-  $lgs = []; $now = time(); $days = [];
+  $lgs = []; $now = time(); $days = []; $HP = [];
   foreach ($P as $id => $p) {
     $g = $byId[$id] ?? null;
     if (!empty($p['m3']['lh'])) { $p['lh'] = $p['m3']['lh']; $p['la'] = $p['m3']['la']; } /* doğruluk ölçümü de M3 ile */
@@ -880,6 +880,15 @@ function calibration($GP, $P) {
       if ($o && $o > 1.001) { $S['on']++; $S['pr'] += $hit[$k] ? $o - 1 : -1; }
     } unset($S);
     $c = comp_name($g['lg']);
+    /* ana sayfa listesi (20 Aralık): %65 ve üstü sinyallerden en olası tek seçenek; lig bazında isabet */
+    $cand = array_filter(['Üst 2.5' => $pr['Üst 2.5'], 'KG Var' => $pr['KG Var']], function ($v) { return $v >= 0.65; });
+    if ($cand) {
+      arsort($cand); reset($cand); $k = key($cand);
+      if (!isset($HP[$c])) $HP[$c] = [0, 0, 0, 0.0];
+      $HP[$c][0]++; $HP[$c][1] += $hit[$k] ? 1 : 0;
+      $o = $O[$id][$k === 'KG Var' ? 'kgv' : 'o25'] ?? null;
+      if ($o && $o > 1.001) { $HP[$c][2]++; $HP[$c][3] += $hit[$k] ? $o - 1 : -1; }
+    }
     if (!isset($lgs[$c])) $lgs[$c] = [0, 0.0, 0];
     $lgs[$c][0]++; $lgs[$c][1] += $pr['Üst 2.5']; $lgs[$c][2] += $hit['Üst 2.5'];
     $days[date('Y-m-d', $g['ts'])] = 1;
@@ -901,6 +910,8 @@ function calibration($GP, $P) {
   foreach ($sig as $k => $S) $res['sig'][$k] = ['t' => $S['t'], 'n' => $S['n'], 'w' => $S['w'], 'on' => $S['on'], 'pr' => round($S['pr'], 2)];
   foreach ($lgs as $c => [$n, $sp, $sy]) $res['lg'][] = [$c, $n, round($sp / $n, 3), round($sy / $n, 3)];
   usort($res['lg'], function ($a, $b) { return $b[1] <=> $a[1]; });
+  $res['hp'] = [];
+  foreach ($HP as $c => [$n, $w, $on, $pr]) $res['hp'][$c] = [$n, $w, $on, round($pr, 2)];
   return $res;
 }
 

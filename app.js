@@ -523,8 +523,12 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
   function calPage() {
     const C = typeof CAL != "undefined" ? CAL : null;
     const head = `<div class="w"><button class="back" id="bk">← Bülten</button><h1 class="pgt">Model doğruluğu</h1>`;
+    const HP = Object.entries(lgRecs()).sort((p, q) => (q[1].n >= LGMIN) - (p[1].n >= LGMIN) || q[1].r - p[1].r || q[1].n - p[1].n);
+    const hpSec = HP.length
+      ? `<div class="sec"><h3>Liglere göre · ana sayfa listesi</h3><p class="hint" style="margin:0 0 8px">Her biten maçta ana sayfada gösterilen tek seçenek (%65 ve üstü). En az ${LGMIN} sinyal olan liglerde isabet %${Math.round(LGOK * 100)} ve üstüyse başarılı, %${Math.round(LGBAD * 100)}'in altındaysa başarısız sayılır. Net: oranı bilinen bahislerde her birine 100 TL.</p><table class="stt cal lgt"><thead><tr><th>Lig</th><th>Tutan</th><th>İsabet</th><th>Net</th><th>Durum</th></tr></thead><tbody>${HP.map(([c, x]) => `<tr class="${x.n < LGMIN ? "few" : ""}"><td class="nohi">${esc(c)}</td><td class="num">${x.w}/${x.n}</td><td class="num">%${Math.round(x.r * 100)}</td><td class="num ${x.on ? (x.pr >= 0 ? "vgood" : "vbad") : ""}">${x.on ? (x.pr >= 0 ? "+" : "−") + Math.abs(Math.round(x.pr * 100)) + " TL" : "—"}</td><td><span class="lgq lg-${x.cls}">${LGCN[x.cls]}</span></td></tr>`).join("")}</tbody></table></div>`
+      : "";
     if (!C || !C.n) {
-      app.innerHTML = head + `<section class="pane"></section><p class="emptyp">Sunucunun otomatik tahminleri sonuçlandıkça canlı doğruluk tabloları da burada birikecek.</p>${footHTML()}</div>`;
+      app.innerHTML = head + `<section class="pane">${hpSec}</section><p class="emptyp">Sunucunun otomatik tahminleri sonuçlandıkça canlı doğruluk tabloları da burada birikecek.</p>${footHTML()}</div>`;
       document.getElementById("bk").onclick = () => goBack();
       hiNums(app.querySelector(".pane"));
       return;
@@ -561,7 +565,7 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
       head +
       `<p class="sint">${C.n} maç · ${esc(dayShort(C.from))} – ${esc(dayShort(C.to))}. Tahminler maç başlamadan dondurulur; burada sonuçlarla karşılaştırılır.</p>
 <section class="pane"><div class="sec"><h3>Nasıl okunur?</h3><p class="emptyp">İyi bir modelde "Model dedi %60–70" satırındaki maçların yaklaşık %65'i tutmalı. Gerçekleşen tahminden belirgin yüksekse model temkinli, düşükse fazla iyimser demektir. Maç sayısı 15'in altındaki satırlar soluk gösterilir; az veride sapma şanstan olabilir.</p></div>
-<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
+${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
 <p class="hint">Yalnızca sunucunun otomatik hesapladığı maçlar dahildir (elle hazırlanmış eski maçlar hariç). Eksik oyuncu etkisi bu hesapta yoktur. Brier skoru: tahmin olasılığı ile sonuç (1 ya da 0) arasındaki farkın karesinin ortalaması; düşük olan iyidir.</p></section>${footHTML()}</div>`;
     document.getElementById("bk").onclick = () => goBack();
     hiNums(app.querySelector(".pane"));
@@ -812,6 +816,41 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
     const S = goalSigs(m).filter((s) => s.p >= 0.65 - 1e-9).sort((a, b) => b.p - a.p);
     return S[0] || null;
   }
+  /* Lig bazında başarı (20 Aralık): ana sayfa listesindeki seçeneklerin o ligdeki geçmiş isabeti.
+     Sunucunun dondurulmuş tahminlerinden (CAL.hp); sunucuda yoksa sitede yüklü biten maçlardan hesaplanır. */
+  const LGMIN = 6, LGOK = 0.65, LGBAD = 0.55;
+  let LGR = null;
+  function lgRecs() {
+    if (LGR) return LGR;
+    const C = typeof CAL != "undefined" && CAL && CAL.hp ? CAL.hp : null;
+    const R = {};
+    if (C && Object.keys(C).length) Object.entries(C).forEach(([c, v]) => (R[c] = { n: v[0], w: v[1], on: v[2], pr: v[3] }));
+    else
+      M.forEach((m) => {
+        const st = stOf(m);
+        if (!st || st.st != "post" || !st.s) return;
+        const s = homePick(m);
+        if (!s) return;
+        const r = evalBet(s.k, st),
+          c = comp(m),
+          o = iddO(m, s.k);
+        const x = R[c] || (R[c] = { n: 0, w: 0, on: 0, pr: 0 });
+        x.n++;
+        if (r == "W") x.w++;
+        if (o && o > 1.001) (x.on++, (x.pr += r == "W" ? o - 1 : -1));
+      });
+    Object.values(R).forEach((x) => {
+      x.r = x.n ? x.w / x.n : 0;
+      x.cls = x.n < LGMIN ? "few" : x.r >= LGOK ? "ok" : x.r < LGBAD ? "bad" : "mid";
+    });
+    return (LGR = R);
+  }
+  const LGCN = { ok: "Başarılı", mid: "Orta", bad: "Başarısız", few: "Veri az" };
+  const lgRec = (m) => lgRecs()[comp(m)] || { n: 0, w: 0, r: 0, cls: "few" };
+  const lgBadge = (m) => {
+    const x = lgRec(m);
+    return x.n ? `<i class="lgq lg-${x.cls}" title="Bu ligde listedeki sinyaller: ${x.w}/${x.n} tuttu (${LGCN[x.cls]})">lig %${Math.round(x.r * 100)}</i>` : "";
+  };
   function liveBar(DM) {
     const L = DM.filter((m) => {
       const st = stOf(m);
@@ -965,7 +1004,7 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
   function sigRow(m, k, p, o, r, H) {
     const st = stOf(m),
       sc = st && st.s && st.st != "pre" ? `${st.s[0]}-${st.s[1]}` : "";
-    return `<li class="sgr${r ? " b" + r : ""}"><button class="srw" data-id="${m.id}" style="--c1:${barCol(m, r == "W" || r == "L" ? r : null)}" aria-label="${esc(mkName(k))}, ${esc(m.h)} – ${esc(m.a)} analizini aç"><span class="sk">${esc(mkName(k))}<small>${m.t ? esc(m.t) : ""}</small></span><span class="sm" title="${esc(comp(m))}"><b><span>${esc(m.h)}</span>${sc ? `<em>${st.s[0]}</em>` : ""}</b><b><span>${esc(m.a)}</span>${sc ? `<em>${st.s[1]}</em>` : ""}</b></span><span class="sp num">${pc(p)}</span><span class="so num">${o && o > 1.001 ? oddf(o) : "—"}</span><span class="sr${r ? " r" + r : ""}">${r ? BST[r][1] : ""}</span></button>${bfavBtn(m.id, k)}</li>`;
+    return `<li class="sgr${r ? " b" + r : ""}"><button class="srw" data-id="${m.id}" style="--c1:${barCol(m, r == "W" || r == "L" ? r : null)}" aria-label="${esc(mkName(k))}, ${esc(m.h)} – ${esc(m.a)} analizini aç"><span class="sk">${esc(mkName(k))}<small>${m.t ? esc(m.t) : ""}${lgBadge(m)}</small></span><span class="sm" title="${esc(comp(m))}"><b><span>${esc(m.h)}</span>${sc ? `<em>${st.s[0]}</em>` : ""}</b><b><span>${esc(m.a)}</span>${sc ? `<em>${st.s[1]}</em>` : ""}</b></span><span class="sp num">${pc(p)}</span><span class="so num">${o && o > 1.001 ? oddf(o) : "—"}</span><span class="sr${r ? " r" + r : ""}">${r ? BST[r][1] : ""}</span></button>${bfavBtn(m.id, k)}</li>`;
   }
   /* aynı maçın birden çok sinyali tek satırda (20 Aralık) */
   function sigRowG(m, IT) {
@@ -1037,7 +1076,7 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
     return s && s.st == "in" ? "in" : s && s.st == "post" ? "post" : "pre";
   };
   const LBS = {
-    sig: [["p", "Olasılık", -1], ["t", "Saat", 1], ["o", "Oran", -1]],
+    sig: [["p", "Olasılık", -1], ["lq", "Lig başarısı", -1], ["t", "Saat", 1], ["o", "Oran", -1]],
     val: [["ev", "Getiri", -1], ["p", "Olasılık", -1], ["o", "Oran", -1], ["t", "Saat", 1]],
     bul: [["lig", "Lige göre", 1], ["t", "Saat", 1], ["gol", "Beklenen gol", -1], ["u25", "2,5 Üst %", -1], ["kg", "KG Var %", -1]],
     rest: [["t", "Saat", 1], ["l", "Lig", 1], ["u25", "2,5 Üst oranı", 1], ["kg", "KG Var oranı", 1]],
@@ -1058,11 +1097,21 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
       const s = it.sort((a, b) => b.p - a.p)[0];
       return { m, k: s.k, p: s.p, o: iddO(m, s.k), r: evalBet(s.k, stOf(m)) };
     });
-    const bar = lbar("sig", [{ k: "k", l: "Seçenek", o: [["", "Tümü"], ...[...new Set(R.map((x) => x.k))].map((k) => [k, mkName(k)])] }, { k: "lg", l: "Lig", o: ligOpts(R, (x) => comp(x.m)) }], LBS.sig),
+    const bar = lbar(
+        "sig",
+        [
+          { k: "k", l: "Seçenek", o: [["", "Tümü"], ...[...new Set(R.map((x) => x.k))].map((k) => [k, mkName(k)])] },
+          { k: "lg", l: "Lig", o: ligOpts(R, (x) => comp(x.m)) },
+          { k: "q", l: "Lig başarısı", o: [["", "Tümü"], ["ok", "Yalnızca başarılı ligler"], ["nobad", "Başarısızları gizle"]] },
+        ],
+        LBS.sig,
+      ),
       st = lbs("sig");
     if (st.f.k) R = R.filter((x) => x.k == st.f.k);
+    if (st.f.q == "ok") R = R.filter((x) => lgRec(x.m).cls == "ok");
+    if (st.f.q == "nobad") R = R.filter((x) => lgRec(x.m).cls != "bad");
     if (st.f.lg) R = R.filter((x) => comp(x.m) == st.f.lg);
-    R = lbSort(R, (x) => (st.s == "t" ? x.m.t || "" : st.s == "o" ? x.o || null : x.p), st.d);
+    R = lbSort(R, (x) => (st.s == "t" ? x.m.t || "" : st.s == "o" ? x.o || null : st.s == "lq" ? (lgRec(x.m).n >= LGMIN ? lgRec(x.m).r : null) : x.p), st.d);
     const grp = `${bar}${R.length ? `${SGH}<ol class="sgo2">${R.map((x) => sigRowG(x.m, [x])).join("")}</ol>` : '<p class="emptyp">Bu filtreye uyan sinyal yok.</p>'}`;
     return `<section class="bnk">${head}${grp}${btTable()}${hint}</section>`;
   }
@@ -1757,7 +1806,7 @@ ${(() => {
         n: LBS.bul.find((x) => x[0] == bs.s)[1] + " sırasıyla",
         m: lbSort(BL, (m) => (bs.s == "t" ? m.t || "" : bs.s == "gol" ? m.lh + m.la : bs.s == "u25" ? u25(m) : kgP(m)), bs.d),
       });
-    app.innerHTML = `<div class="w">${dayStrip()}<div class="sbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="q" type="search" placeholder="Takım ya da lig ara (5 gün)" autocomplete="off" aria-label="Maç ara" value="${esc(Q)}"><button type="button" id="qx" aria-label="Aramayı temizle" ${Q ? "" : "hidden"}>×</button></div><div id="sr">${searchHTML(Q)}</div><div id="bl" ${Q.trim() ? "hidden" : ""}><div id="favw">${favHTML()}</div><section class="hero"><h1>${day == DAY.today ? "Günün bülteni" : esc(dayShort(day))}</h1><span class="hsub">${DM.length ? DM.length + " maç" : "Maç yok"}</span></section>
+    app.innerHTML = `<div class="w">${dayStrip()}<div class="sbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="q" type="search" placeholder="Takım ya da lig ara" autocomplete="off" aria-label="Maç ara" value="${esc(Q)}"><button type="button" id="qx" aria-label="Aramayı temizle" ${Q ? "" : "hidden"}>×</button></div><div id="sr">${searchHTML(Q)}</div><div id="bl" ${Q.trim() ? "hidden" : ""}><div id="favw">${favHTML()}</div><section class="hero"><h1>${day == DAY.today ? "Günün bülteni" : esc(dayShort(day))}</h1><span class="hsub">${DM.length ? DM.length + " maç" : "Maç yok"}</span></section>
 ${liveBar(DM)}
 ${banko(DM)}${valueSec(DM)}
 

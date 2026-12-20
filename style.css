@@ -4937,3 +4937,12 @@ td > .ast:first-child { margin-left: 0; }
 .xgv { display: grid; justify-items: end; gap: 1px; }
 .xgv b { font-size: 22px; font-weight: 800; color: var(--ac); line-height: 1; }
 .xgv small { font-size: 11px; color: var(--mut); }
+
+/* lig başarısı (20 Aralık) */
+.lgq { display: inline-block; margin-left: 5px; padding: 0 5px; border-radius: 6px; font-style: normal; font-size: 10px; font-weight: 800; line-height: 16px; background: var(--chip); color: var(--mut); white-space: nowrap; }
+.lgq.lg-ok { background: color-mix(in srgb, #1f9d55 20%, transparent); color: var(--tg, #1f9d55); }
+.lgq.lg-bad { background: color-mix(in srgb, #d93a3a 20%, transparent); color: var(--tr, #d93a3a); }
+.lgq.lg-mid { background: color-mix(in srgb, #f5c518 18%, transparent); color: var(--ty, #9a5b00); }
+.lgt td .lgq { margin-left: 0; }
+.srw .sk small { display: grid; justify-items: start; gap: 2px; }
+.srw .sk .lgq { margin-left: 0; font-size: 9.5px; line-height: 14px; padding: 0 4px; }
