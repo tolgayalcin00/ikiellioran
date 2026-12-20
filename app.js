@@ -1045,7 +1045,7 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
   };
   const LBS = {
     sig: [["p", "Olasılık", -1], ["lq", "Lig başarısı", -1], ["t", "Saat", 1], ["o", "Oran", -1]],
-    bul: [["lig", "Lige göre", 1], ["t", "Saat", 1], ["gol", "Beklenen gol", -1], ["u25", "2,5 Üst %", -1], ["kg", "KG Var %", -1]],
+    bul: [["gol", "Beklenen gol", -1], ["t", "Saat", 1], ["u25", "2,5 Üst %", -1], ["kg", "KG Var %", -1], ["lig", "Lige göre gruplu", 1]],
     rest: [["t", "Saat", 1], ["l", "Lig", 1], ["u25", "2,5 Üst oranı", 1], ["kg", "KG Var oranı", 1]],
     xg: [["gol", "Toplam beklenen gol", -1], ["h", "Ev sahibi golü", -1], ["a", "Deplasman golü", -1], ["u25", "2,5 Üst %", -1], ["t", "Saat", 1]],
   };
@@ -1308,12 +1308,13 @@ ${(() => {
     }
     return BARC.pre;
   }
+  let FLAT = false; /* düz (lige göre gruplanmamış) listede satırda lig adı yazılır */
   function rowHTML(m, sd) {
     const H = tcol(m.h, 0),
       A = tcol(m.a, 1),
       rc = barCol(m);
 
-    return `<div class="rw"><button class="row" style="--c1:${rc || H[0]};--c2:${rc || A[0]}" data-id="${m.id}" aria-label="${esc(m.h)} – ${esc(m.a)} analizini aç"><div class="tm">${scoreTag(m)}<span class="t">${sd ? esc(dayShort(m.g || DAY.today)) + " · " : ""}${esc(m.t)} · ${esc(m.c.split(" · ")[1] || "")}</span><span class="n"><i class="dot" style="background:${H[0]}"></i>${esc(m.h)}</span><span class="n"><i class="dot" style="background:${A[0]}"></i>${esc(m.a)}</span>${tipChip(m)}${typeof OZ != "undefined" && OZ[m.id] && (OZ[m.id].tag || OZ[m.id].d) ? `<span class="ozc${OZ[m.id].d ? " d" : ""}">${OZ[m.id].d ? "Derbi" : ""}${OZ[m.id].d && OZ[m.id].tag ? " · " : ""}${esc(OZ[m.id].tag || "")}</span>` : ""}${(() => {
+    return `<div class="rw"><button class="row" style="--c1:${rc || H[0]};--c2:${rc || A[0]}" data-id="${m.id}" aria-label="${esc(m.h)} – ${esc(m.a)} analizini aç"><div class="tm">${scoreTag(m)}<span class="t">${sd ? esc(dayShort(m.g || DAY.today)) + " · " : ""}${esc(m.t)} · ${esc(FLAT ? comp(m) : m.c.split(" · ")[1] || "")}</span><span class="n"><i class="dot" style="background:${H[0]}"></i>${esc(m.h)}</span><span class="n"><i class="dot" style="background:${A[0]}"></i>${esc(m.a)}</span>${tipChip(m)}${typeof OZ != "undefined" && OZ[m.id] && (OZ[m.id].tag || OZ[m.id].d) ? `<span class="ozc${OZ[m.id].d ? " d" : ""}">${OZ[m.id].d ? "Derbi" : ""}${OZ[m.id].d && OZ[m.id].tag ? " · " : ""}${esc(OZ[m.id].tag || "")}</span>` : ""}${(() => {
       const G = goalPred(m),
         S = goalSigs(m);
       return (S.length
@@ -1693,9 +1694,9 @@ ${(() => {
       g.hidden = !vis.length;
       const sp = g.querySelector(".gh span");
       if (sp && SIGONLY) sp.textContent = `${vis.length}/${rows.length} maç`;
-      if (!SIGONLY) more(g, vis, day + ":g:" + g.querySelector("h2").textContent, 4, "Ligin tüm maçları");
+      if (!SIGONLY) grps.length == 1 ? more(g, vis, day + ":flat", 20, "Tüm maçlar") : more(g, vis, day + ":g:" + g.querySelector("h2").textContent, 4, "Ligin tüm maçları");
     });
-    if (grps.length) {
+    if (grps.length > 1) {
       const bar = document.createElement("div");
       bar.className = "lgj pcf";
       bar.innerHTML =
@@ -1762,7 +1763,8 @@ ${(() => {
     if (bs.f.st) BL = BL.filter((m) => stK(m) == bs.f.st);
     if (bs.f.sg) BL = BL.filter((m) => (goalSigs(m).length > 0) == (bs.f.sg == "1"));
     const groups = [];
-    if (!bs.s || bs.s == "lig")
+    FLAT = bs.s != "lig";
+    if (bs.s == "lig")
       BL.forEach((m) => {
         let g = groups.find((x) => x.n == comp(m));
         if (!g) groups.push((g = { n: comp(m), m: [] }));
@@ -1770,7 +1772,7 @@ ${(() => {
       });
     else
       groups.push({
-        n: LBS.bul.find((x) => x[0] == bs.s)[1] + " sırasıyla",
+        n: bs.s == "gol" ? "Beklenen gole göre" : LBS.bul.find((x) => x[0] == bs.s)[1] + " sırasıyla",
         m: lbSort(BL, (m) => (bs.s == "t" ? m.t || "" : bs.s == "gol" ? m.lh + m.la : bs.s == "u25" ? u25(m) : kgP(m)), bs.d),
       });
     app.innerHTML = `<div class="w">${dayStrip()}<div class="sbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="q" type="search" placeholder="Takım ya da lig ara" autocomplete="off" aria-label="Maç ara" value="${esc(Q)}"><button type="button" id="qx" aria-label="Aramayı temizle" ${Q ? "" : "hidden"}>×</button></div><div id="sr">${searchHTML(Q)}</div><div id="bl" ${Q.trim() ? "hidden" : ""}><div id="favw">${favHTML()}</div><section class="hero"><h1>${day == DAY.today ? "Günün bülteni" : esc(dayShort(day))}</h1><span class="hsub">${DM.length ? DM.length + " maç" : "Maç yok"}</span></section>
@@ -1788,7 +1790,7 @@ ${DM.length ? bbar : ""}${DM.length && !BL.length ? '<p class="emptyp">Bu filtre
       const rd = app.querySelector("details.rest");
       if (rd) rd.ontoggle = () => (LB.restOpen = rd.open);
     }
-    if (DM.length > 12 && (!bs.s || bs.s == "lig") && !bs.f.lg && !bs.f.st && !bs.f.sg) shorten(DM);
+    if (DM.length > 12 && !bs.f.lg && !bs.f.st && !bs.f.sg) shorten(DM);
     {
       const qi = document.getElementById("q"),
         sr = document.getElementById("sr"),
