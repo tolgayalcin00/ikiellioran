@@ -1022,17 +1022,11 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
       })()}</td><td>${sg || admStar(m, k) ? (sg ? '<span class="sgn" title="Sinyal" aria-label="Sinyal">★</span>' : "") + admStar(m, k) : "—"}${rs ? ` <span class="rs r${rs}">${BST[rs][0]}</span>` : ""}<small style="display:block;color:var(--mut)">${bt ? `testte %${Math.round(bt[2] * 100)} tuttu (${bt[1]} maç)` : "test verisi az"}</small></td></tr>`;
     };
     return `<section class="pick"><div class="lb"><span>Gol tahmini</span>${(() => {
-      const S7 = S.filter((s) => s.p >= 0.65 - 1e-9);
-      return `<span class="conf ${S7.length ? "c3" : "c1"}">${S7.length ? S7.map((s) => esc(mkName(s.k))).join(" · ") : "%65+ sinyal yok"}</span>`;
+      const S7 = S;
+      return `<span class="conf ${S7.length ? "c3" : "c1"}">${S7.length ? S7.map((s) => esc(mkName(s.k))).join(" · ") : "net sinyal yok"}</span>`;
     })()}</div>
 <div class="pk"><b class="num">${f1(G.lam)}</b><span>beklenen toplam gol${fin != null ? ` · <em>maçta ${fin} gol</em>` : ""}</span></div>
-<table class="stt" style="margin-top:10px"><thead><tr><th>Seçenek</th><th>Olasılık</th><th>${esc(osrc(m))}</th><th>Durum</th></tr></thead><tbody>${(() => {
-      /* 20 Aralık: tabloda yalnızca olasılığı %65 ve üstü seçenekler (admin önerisi her zaman görünür) */
-      const ok = (p, k) => p >= 0.65 - 1e-9 || !!admStar(m, k),
-        it = m.ih + m.ia,
-        R = LINES.filter((l) => ok(G.ov[l], "Üst " + l)).map(row).join("") + (m.ih != null && ok(1 - Math.exp(-it) * (1 + it), "İY Üst 1.5") ? iyRow(m, st) : "") + (ok(kgP(m), "KG Var") ? kgRow(m, st) : "");
-      return R || '<tr><td colspan="4" class="emptyp">Bu maçta olasılığı %65 ve üstü seçenek yok.</td></tr>';
-    })()}${(() => {
+<table class="stt" style="margin-top:10px"><thead><tr><th>Seçenek</th><th>Olasılık</th><th>${esc(osrc(m))}</th><th>Durum</th></tr></thead><tbody>${LINES.map(row).join("")}${iyRow(m, st)}${kgRow(m, st)}${(() => {
       const T = typeof TIPS != "undefined" && TIPS[m.id];
       if (!T || !T.k || LINES.some((l) => "Üst " + l == T.k) || T.k == "KG Var" || T.k == "İY Üst 1.5") return "";
       const rs = evalBet(T.k, st);
