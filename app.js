@@ -349,6 +349,37 @@
     );
     hiNums(app.querySelector(".w"));
   }
+  /* Beklenen gol listesi (20 Aralık): 5 günün maçları M3'ün beklenen golüne göre */
+  function xgPage() {
+    const days = (DAY.days || [DAY.today]).filter((d) => d >= DAY.today);
+    if (!LB.xg) LB.xg = { f: { d: DAY.today }, s: "gol", d: -1 };
+    const bar = lbar(
+        "xg",
+        [
+          { k: "d", l: "Gün", o: [["", "Bugün ve sonrası"], ...days.map((d) => [d, dayShort(d)])] },
+          { k: "lg", l: "Lig", o: ligOpts(M, comp) },
+          { k: "st", l: "Durum", o: [["", "Tümü"], ["pre", "Başlamadı"], ["in", "Oynanıyor"], ["post", "Bitti"]] },
+        ],
+        LBS.xg,
+      ),
+      st = lbs("xg");
+    let L = M.filter((m) => m.lh != null && m.la != null && !m.custom && days.includes(m.g || DAY.today));
+    if (st.f.d) L = L.filter((m) => (m.g || DAY.today) == st.f.d);
+    if (st.f.lg) L = L.filter((m) => comp(m) == st.f.lg);
+    if (st.f.st) L = L.filter((m) => stK(m) == st.f.st);
+    L = lbSort(L, (m) => (st.s == "t" ? (m.g || "") + (m.t || "") : st.s == "h" ? m.lh : st.s == "a" ? m.la : st.s == "u25" ? u25(m) : m.lh + m.la), st.d);
+    const mx = Math.max(4, ...L.map((m) => m.lh + m.la));
+    app.innerHTML = `<div class="w"><button class="back" id="bk">← Bülten</button><h1 class="pgt">Beklenen gol listesi</h1><p class="sint">Önümüzdeki günlerin maçları, modelin beklediği toplam gole göre. Sayılar maçta atılması beklenen ortalama gol sayısıdır; ev sahibi ve deplasmanın payı altında yazar.</p>${bar}
+<ol class="xgl">${L.map((m, i) => {
+      const s = stOf(m),
+        sc = s && s.s && s.st != "pre" ? `${s.s[0]}-${s.s[1]}` : "",
+        tot = m.lh + m.la;
+      return `<li><button type="button" class="xgr" data-id="${m.id}" style="--c1:${barCol(m)}"><span class="xgn num">${i + 1}</span><span class="xgm"><small>${esc(dayShort(m.g || DAY.today))} ${esc(m.t || "")} · ${esc(comp(m))}${sc ? ` · <em>${sc}</em>` : ""}</small><b>${esc(m.h)} – ${esc(m.a)}</b><i class="xgb"><i style="width:${Math.round((tot / mx) * 100)}%"></i></i></span><span class="xgv"><b class="num">${f1(tot)}</b><small class="num">${f1(m.lh)} – ${f1(m.la)}</small><small class="num">2,5 Üst ${pc(u25(m))}</small></span></button></li>`;
+    }).join("")}</ol>${L.length ? "" : '<p class="emptyp">Bu filtreye uyan maç yok.</p>'}${footHTML()}</div>`;
+    document.getElementById("bk").onclick = () => goBack();
+    app.querySelectorAll(".xgr[data-id]").forEach((b) => (b.onclick = () => go("mac-" + b.dataset.id)));
+    lbWire(app, LBS, xgPage);
+  }
   function trendPage() {
     const T = typeof TRD != "undefined" ? TRD : {},
       ks = Object.keys(T);
@@ -361,7 +392,7 @@
     if (!ks.includes(TRL)) TRL = ks.includes("tur") ? "tur" : ks[0];
     const Mx = TRMS.find((x) => x[0] == TRM) || TRMS[0],
       L = T[TRL],
-      rows = (L[TRV] || []).filter((r) => r[Mx[2]] != null).sort((a, b) => b[Mx[2]] - a[Mx[2]] || b[1] - a[1]);
+      rows = (L[TRV] || []).filter((r) => r[Mx[2]] != null).sort((a, b) => (b[Mx[2]] - a[Mx[2]] || b[1] - a[1]) * (window.TRD_ASC ? -1 : 1));
     const all = L.all || [],
       lgAvg = all.length ? all.reduce((s, r) => s + (r[Mx[2]] || 0) * r[1], 0) / all.reduce((s, r) => s + r[1], 0) : 0;
     const val = (v) => (Mx[3] ? "%" + Math.round(v * 100) : f1(v));
@@ -371,7 +402,7 @@
       `<p class="sint">Takımların bu sezonki lig maçlarında gol eğilimleri. Bir takıma dokununca sıradaki maçı açılır.</p>
 <div class="pcf tchips">${ks.map((k) => chip("data-trl", k, T[k].n, k == TRL)).join("")}</div>
 <div class="pcf tchips">${TRMS.map((x) => chip("data-trm", x[0], x[1], x[0] == TRM)).join("")}</div>
-<div class="pcf tchips">${TRVS.map((x) => chip("data-trv", x[0], x[1], x[0] == TRV)).join("")}</div>
+<div class="pcf tchips">${TRVS.map((x) => chip("data-trv", x[0], x[1], x[0] == TRV)).join("")}<button type="button" id="trdir" class="lbd" aria-label="Sıralama yönü">${window.TRD_ASC ? "↑ en düşük" : "↓ en yüksek"}</button></div>
 <section class="pane"><div class="sec"><h3>${esc(L.n)} · ${esc(Mx[1])} · ${esc(TRVS.find((x) => x[0] == TRV)[1])}</h3>
 <p class="hint" style="margin:0 0 8px">Lig ortalaması: <b class="num">${val(lgAvg)}</b></p>
 <ol class="trl">${rows
@@ -387,6 +418,7 @@
     app.querySelectorAll("[data-trl]").forEach((b) => (b.onclick = () => ((TRL = b.dataset.trl), trendPage())));
     app.querySelectorAll("[data-trm]").forEach((b) => (b.onclick = () => ((TRM = b.dataset.trm), trendPage())));
     app.querySelectorAll("[data-trv]").forEach((b) => (b.onclick = () => ((TRV = b.dataset.trv), trendPage())));
+    document.getElementById("trdir").onclick = () => ((window.TRD_ASC = !window.TRD_ASC), trendPage());
     app.querySelectorAll(".tri[data-id]").forEach((b) => (b.onclick = () => go("mac-" + b.dataset.id)));
     app.querySelectorAll(".trv").forEach((el) => {
       const b = el.querySelector("b"),
@@ -538,8 +570,8 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
   /* Alt bilgi (bülten, maç ve profil sayfalarında) */
   const footHTML = () => `<footer class="ft">
 <div class="ft-top"><a class="ft-brand" href="#" data-ft=""><img src="logo.svg?v=2" alt="" width="34" height="34">ikiellioran</a><p>İstatistiğe dayalı toplam gol tahminleri, Üst sinyalleri ve iddaa oranları.</p></div>
-<nav class="ft-nav" aria-label="Alt menü"><button type="button" data-ft="">Bülten</button><button type="button" data-ft="trend">Trendler</button><button type="button" data-ft="dogruluk">Doğruluk</button><button type="button" data-ft="profil">Profilim</button><button type="button" data-ft="top">Yukarı ↑</button></nav>
-<dl class="ft-info"><div><dt>Son güncelleme</dt><dd>${esc(DAY.data || "")}</dd></div><div><dt>Kaynaklar</dt><dd>ESPN · iddaa.com · statmuse</dd></div><div><dt>Kapsam</dt><dd>8 lig · 3 Avrupa kupası · 8 ulusal kupa</dd></div></dl>
+<nav class="ft-nav" aria-label="Alt menü"><button type="button" data-ft="">Bülten</button><button type="button" data-ft="gol">Beklenen gol</button><button type="button" data-ft="trend">Trendler</button><button type="button" data-ft="dogruluk">Doğruluk</button><button type="button" data-ft="profil">Profilim</button><button type="button" data-ft="top">Yukarı ↑</button></nav>
+<dl class="ft-info"><div><dt>Son güncelleme</dt><dd>${esc(DAY.data || "")}</dd></div><div><dt>Kaynaklar</dt><dd>ESPN · iddaa.com · Mackolik</dd></div><div><dt>Kapsam</dt><dd>40'tan fazla lig · 3 Avrupa kupası · 8 ulusal kupa</dd></div></dl>
 <div class="ft-warn"><span class="ft-18">18+</span><p>Tahminler garanti değildir; kaybetmeyi göze alamayacağın parayla oynama. Türkiye'de yalnızca lisanslı kanallar yasaldır. Sonuçlar 90 dakikaya göredir; oranlar yalnızca bilgi içindir.</p></div>
 <p class="ft-copy">© ${String(DAY.today || "").slice(0, 4) || new Date().getFullYear()} ikiellioran</p></footer>`;
   document.addEventListener("click", (e) => {
@@ -549,6 +581,14 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
     const v = b.dataset.ft;
     if (v == "top") return scrollTo({ top: 0, behavior: "smooth" });
     if (v == "profil" && view != "profil") PBACK = view;
+    /* logo ve "Bülten": bugünün bültenine dön (20 Aralık) */
+    if (v == "" && b.classList.contains("brand")) {
+      day = DAY.today;
+      if (view == "") {
+        bulletin();
+        return scrollTo({ top: 0, behavior: "smooth" });
+      }
+    }
     if (v !== view) go(v);
     else scrollTo({ top: 0, behavior: "smooth" });
   });
@@ -898,8 +938,10 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
       btv = bt ? `<p class="lvnote" style="margin:4px 0 8px"><b>Dikkat:</b> geriye dönük testte bu tür bahisler ${bt[0].n + bt[1].n} bahiste net ${Math.round((bt[0].pr + bt[1].pr) * 100)} TL ${bt[0].pr + bt[1].pr >= 0 ? "kazandırdı" : "kaybettirdi"} (100 TL'lik bahislerle). Modelin "değer" bulması tek başına güvenilir değil.</p>` : "";
     const note = btv + `<p class="hint">Liste, modele göre 100 TL'lik bahsin ortalama getirisi +5 TL ve üstü olan Üst seçenekleridir (olasılık en az %30). Getiri, model olasılığı × oran − 1 ile hesaplanır; model yanılırsa değer de yanılır, bu yüzden <button class="sgo" data-ft="dogruluk">Model doğruluğu →</button> sayfasındaki isabeti de kontrol et. "Adil %", iddaa'nın Üst ve Alt oranlarından payı çıkarılmış olasılıktır.</p>`;
     if (!L.length) return `<section class="bnk vbk">${head}${note}</section>`;
-    return `<section class="bnk vbk">${head}${SGH}<ol class="sgo2">${L.sort((a, b) => b.ev - a.ev)
-      .slice(0, 12)
+    const vbar = lbar("val", [{ k: "lg", l: "Lig", o: ligOpts(L, (x) => comp(x.m)) }], LBS.val),
+      vs = lbs("val");
+    const VL = lbSort(vs.f.lg ? L.filter((x) => comp(x.m) == vs.f.lg) : L, (x) => (vs.s == "t" ? x.m.t || "" : x[vs.s] ?? null), vs.d);
+    return `<section class="bnk vbk">${head}${vbar}${SGH}<ol class="sgo2">${VL.slice(0, 12)
       .map((x, i) => {
         const m = x.m,
           r = evalBet(x.k, stOf(m)),
@@ -943,6 +985,56 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
     return `<details class="btd"><summary>Geriye dönük test tablosu</summary><table class="stt"><thead><tr><th>Seçenek</th><th>Tüm maçlar</th><th>≥%50</th><th>≥%60</th><th>≥%70</th><th>≥%80</th></tr></thead><tbody>${rows.join("")}</tbody></table><p class="lvnote">1 Kasım–14 Aralık, ${BTT.n4} lig maçı (yeni algoritma). Sütunlar: model o seçeneğe en az şu olasılığı verdiğinde tutma oranı (küçük sayı: maç sayısı). "Tüm maçlar": hiçbir seçim yapmadan tutma oranı.</p></details>`;
   }
   const HOMEMIN = 0.65; /* 20 Aralık: ana sayfada yalnızca %65 ve üstü sinyaller */
+  /* ===== Filtrele ve sırala (20 Aralık): her listenin üstünde ortak araç çubuğu ===== */
+  const LB = {};
+  /* F: [{k, l, o:[[değer, ad]]}]  S: [[anahtar, ad, varsayılan yön (1 artan, -1 azalan)]] */
+  function lbar(id, F, S) {
+    const st = LB[id] || (LB[id] = { f: {}, s: S[0][0], d: S[0][2] || -1 });
+    const opt = (v, l, on) => `<option value="${esc(v)}"${on ? " selected" : ""}>${esc(l)}</option>`;
+    return `<div class="lbar" data-lb="${id}">${F.filter((f) => f.o.length > 2)
+      .map((f) => `<label><span>${esc(f.l)}</span><select data-lbf="${f.k}">${f.o.map(([v, l]) => opt(v, l, (st.f[f.k] || "") == v)).join("")}</select></label>`)
+      .join("")}<label><span>Sırala</span><select data-lbs>${S.map(([v, l]) => opt(v, l, st.s == v)).join("")}</select></label><button type="button" class="lbd" data-lbd title="Sıralama yönü" aria-label="Sıralama yönü: ${st.d < 0 ? "azalan" : "artan"}">${st.d < 0 ? "↓" : "↑"}</button></div>`;
+  }
+  const lbs = (id) => LB[id] || { f: {}, s: "", d: -1 };
+  function lbWire(root, S, redraw) {
+    root.querySelectorAll("[data-lb]").forEach((bar) => {
+      const id = bar.dataset.lb,
+        st = LB[id];
+      if (!st) return;
+      const again = () => {
+        const y = scrollY;
+        redraw();
+        scrollTo(0, y);
+      };
+      bar.querySelectorAll("[data-lbf]").forEach((s) => (s.onchange = () => ((st.f[s.dataset.lbf] = s.value), again())));
+      const so = bar.querySelector("[data-lbs]");
+      so.onchange = () => {
+        st.s = so.value;
+        const d = ((S[id] || []).find((x) => x[0] == st.s) || [])[2];
+        st.d = d || -1;
+        again();
+      };
+      bar.querySelector("[data-lbd]").onclick = () => ((st.d *= -1), again());
+    });
+  }
+  /* sıralama yardımcısı: f(x) sayı ya da metin döndürür */
+  const lbSort = (L, f, d) => L.slice().sort((p, q) => {
+    const a = f(p), b = f(q);
+    return (typeof a == "string" ? a.localeCompare(b, "tr") : (a ?? -1e9) - (b ?? -1e9)) * d;
+  });
+  const u25 = (m) => goalPred(m).ov["2.5"];
+  const stK = (m) => {
+    const s = stOf(m);
+    return s && s.st == "in" ? "in" : s && s.st == "post" ? "post" : "pre";
+  };
+  const LBS = {
+    sig: [["p", "Olasılık", -1], ["t", "Saat", 1], ["o", "Oran", -1]],
+    val: [["ev", "Getiri", -1], ["p", "Olasılık", -1], ["o", "Oran", -1], ["t", "Saat", 1]],
+    bul: [["lig", "Lige göre", 1], ["t", "Saat", 1], ["gol", "Beklenen gol", -1], ["u25", "2,5 Üst %", -1], ["kg", "KG Var %", -1]],
+    rest: [["t", "Saat", 1], ["l", "Lig", 1], ["u25", "2,5 Üst oranı", 1], ["kg", "KG Var oranı", 1]],
+    xg: [["gol", "Toplam beklenen gol", -1], ["h", "Ev sahibi golü", -1], ["a", "Deplasman golü", -1], ["u25", "2,5 Üst %", -1], ["t", "Saat", 1]],
+  };
+  const ligOpts = (L, f) => [["", "Tüm ligler"], ...[...new Set(L.map(f))].sort((a, b) => a.localeCompare(b, "tr")).map((x) => [x, x])];
   function banko(DM) {
     const L = [];
     DM.forEach((m) => goalSigs(m).forEach((s) => s.p >= HOMEMIN - 1e-9 && L.push({ m, s, G: goalPred(m) })));
@@ -952,10 +1044,17 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
     if (!L.length) return `<section class="bnk">${head}${btTable()}${hint}</section>`;
     const BM = new Map();
     L.forEach((x) => (BM.has(x.m.id) ? BM.get(x.m.id) : BM.set(x.m.id, { m: x.m, it: [] }).get(x.m.id)).it.push(x.s));
-    const grp = `${SGH}<ol class="sgo2">${[...BM.values()]
-      .sort((a, b) => Math.max(...b.it.map((s) => s.p)) - Math.max(...a.it.map((s) => s.p)))
-      .map(({ m, it }) => sigRowG(m, it.sort((a, b) => b.p - a.p).slice(0, 1).map((s) => ({ k: s.k, p: s.p, o: iddO(m, s.k), r: evalBet(s.k, stOf(m)) }))))
-      .join("")}</ol>`;
+    /* maç başına tek seçenek: en olası */
+    let R = [...BM.values()].map(({ m, it }) => {
+      const s = it.sort((a, b) => b.p - a.p)[0];
+      return { m, k: s.k, p: s.p, o: iddO(m, s.k), r: evalBet(s.k, stOf(m)) };
+    });
+    const bar = lbar("sig", [{ k: "k", l: "Seçenek", o: [["", "Tümü"], ...[...new Set(R.map((x) => x.k))].map((k) => [k, mkName(k)])] }, { k: "lg", l: "Lig", o: ligOpts(R, (x) => comp(x.m)) }], LBS.sig),
+      st = lbs("sig");
+    if (st.f.k) R = R.filter((x) => x.k == st.f.k);
+    if (st.f.lg) R = R.filter((x) => comp(x.m) == st.f.lg);
+    R = lbSort(R, (x) => (st.s == "t" ? x.m.t || "" : st.s == "o" ? x.o || null : x.p), st.d);
+    const grp = `${bar}${R.length ? `${SGH}<ol class="sgo2">${R.map((x) => sigRowG(x.m, [x])).join("")}</ol>` : '<p class="emptyp">Bu filtreye uyan sinyal yok.</p>'}`;
     return `<section class="bnk">${head}${grp}${btTable()}${hint}</section>`;
   }
   function histSec(m) {
@@ -1599,13 +1698,18 @@ ${(() => {
   }
   /* Bültenin geri kalanı (20 Aralık): modelin kapsamadığı iddaa maçları; yalnızca oranlar, analiz yok */
   function restSec(d) {
-    const L = (typeof IX != "undefined" ? IX : []).filter((x) => x.g == d);
-    if (!L.length) return "";
+    const L0 = (typeof IX != "undefined" ? IX : []).filter((x) => x.g == d);
+    if (!L0.length) return "";
+    const rbar = lbar("rest", [{ k: "lg", l: "Lig", o: ligOpts(L0, (x) => x.l) }], LBS.rest),
+      rs = lbs("rest");
+    const ov = (x, k) => (x.o && x.o[k] > 1.001 ? x.o[k] : null);
+    const L = lbSort(rs.f.lg ? L0.filter((x) => x.l == rs.f.lg) : L0, (x) => (rs.s == "u25" ? ov(x, "Üst 2.5") : rs.s == "kg" ? ov(x, "KG Var") : rs.s == "l" ? x.l + x.t : x.t), rs.d);
     const G = new Map();
-    L.forEach((x) => (G.get(x.l) || G.set(x.l, []).get(x.l)).push(x));
+    if (rs.s == "u25" || rs.s == "kg") G.set(LBS.rest.find((x) => x[0] == rs.s)[1] + " sırasıyla", L);
+    else L.forEach((x) => (G.get(x.l) || G.set(x.l, []).get(x.l)).push(x));
     const od = (o, k) => (o && o[k] > 1.001 ? oddf(o[k]) : "—");
-    return `<details class="rest"><summary><b>Bültenin geri kalanı</b><span>${L.length} maç · ${G.size} lig · yalnızca iddaa oranları</span></summary><p class="hint">Bu maçlar için takım verimiz olmadığından analiz ve sinyal yok; iddaa'daki saat ve oranlar gösterilir. Lig adları Mackolik'ten eşlenir.</p>${[...G.entries()]
-      .sort((p, q) => (p[0] == "Diğer") - (q[0] == "Diğer") || p[0].localeCompare(q[0], "tr"))
+    return `<details class="rest"${LB.restOpen ? " open" : ""}><summary><b>Bültenin geri kalanı</b><span>${L0.length} maç · ${new Set(L0.map((x) => x.l)).size} lig · yalnızca iddaa oranları</span></summary><p class="hint">Bu maçlar için takım verimiz olmadığından analiz ve sinyal yok; iddaa'daki saat ve oranlar gösterilir. Lig adları Mackolik'ten eşlenir.</p>${rbar}${[...G.entries()]
+      .sort((p, q) => (rs.s == "u25" || rs.s == "kg" ? 0 : ((p[0] == "Diğer") - (q[0] == "Diğer") || p[0].localeCompare(q[0], "tr") * (rs.s == "l" ? rs.d : 1))))
       .map(
         ([l, X]) =>
           `<div class="rsg"><h4>${esc(l)}<small>${X.length}</small></h4><table class="rst"><thead><tr><th></th><th>Maç</th><th class="num">2,5 Üst</th><th class="num">3,5 Üst</th><th class="num">KG Var</th></tr></thead><tbody>${X.map((x) => `<tr><td class="num">${esc(x.t)}</td><td>${esc(x.h)} – ${esc(x.a)}${x.mbc == 1 ? ' <small class="mbc">MBS 1</small>' : ""}</td><td class="num">${od(x.o, "Üst 2.5")}</td><td class="num">${od(x.o, "Üst 3.5")}</td><td class="num">${od(x.o, "KG Var")}</td></tr>`).join("")}</tbody></table></div>`,
@@ -1617,23 +1721,48 @@ ${(() => {
     const DM = M.filter((m) => (m.g || DAY.today) == day).sort(
       (a, b) => lgi(a) - lgi(b) || (lgi(a) > 0 ? trk(b) - trk(a) : 0) || a.t.localeCompare(b.t),
     );
+    const bbar = lbar(
+        "bul",
+        [
+          { k: "lg", l: "Lig", o: ligOpts(DM, comp) },
+          { k: "st", l: "Durum", o: [["", "Tümü"], ["pre", "Başlamadı"], ["in", "Oynanıyor"], ["post", "Bitti"]] },
+          { k: "sg", l: "Sinyal", o: [["", "Tümü"], ["1", "Yalnızca sinyalli"], ["0", "Sinyalsiz"]] },
+        ],
+        LBS.bul,
+      ),
+      bs = lbs("bul");
+    let BL = DM;
+    if (bs.f.lg) BL = BL.filter((m) => comp(m) == bs.f.lg);
+    if (bs.f.st) BL = BL.filter((m) => stK(m) == bs.f.st);
+    if (bs.f.sg) BL = BL.filter((m) => (goalSigs(m).length > 0) == (bs.f.sg == "1"));
     const groups = [];
-    DM.forEach((m) => {
-      let g = groups.find((x) => x.n == comp(m));
-      if (!g) groups.push((g = { n: comp(m), m: [] }));
-      g.m.push(m);
-    });
+    if (!bs.s || bs.s == "lig")
+      BL.forEach((m) => {
+        let g = groups.find((x) => x.n == comp(m));
+        if (!g) groups.push((g = { n: comp(m), m: [] }));
+        g.m.push(m);
+      });
+    else
+      groups.push({
+        n: LBS.bul.find((x) => x[0] == bs.s)[1] + " sırasıyla",
+        m: lbSort(BL, (m) => (bs.s == "t" ? m.t || "" : bs.s == "gol" ? m.lh + m.la : bs.s == "u25" ? u25(m) : kgP(m)), bs.d),
+      });
     app.innerHTML = `<div class="w">${dayStrip()}<div class="sbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="q" type="search" placeholder="Takım ya da lig ara (5 gün)" autocomplete="off" aria-label="Maç ara" value="${esc(Q)}"><button type="button" id="qx" aria-label="Aramayı temizle" ${Q ? "" : "hidden"}>×</button></div><div id="sr">${searchHTML(Q)}</div><div id="bl" ${Q.trim() ? "hidden" : ""}><div id="favw">${favHTML()}</div><section class="hero"><h1>${day == DAY.today ? "Günün bülteni" : esc(dayShort(day))}</h1><span class="hsub">${DM.length ? DM.length + " maç" : "Maç yok"}</span></section>
 ${liveBar(DM)}
 ${banko(DM)}${valueSec(DM)}
 
-${DM.length ? "" : `<section class="empty"><b>${esc(dayLong(day))}</b><p>Kapsadığımız liglerde bu tarihte maç yok. Avrupa'da bu günler genelde kupa maçlarına ayrılır. Superliga ve Ligue 1 şu an kış arasında.</p><button class="btn" id="nxd">Maç olan ilk güne git →</button></section>`}
-${groups.map((g) => `<section class="grp"><div class="gh" style="--gc:${CC[g.n] || "#0c0c0e"}"><h2>${esc(g.n)}</h2><span>${g.m.length} maç</span></div>${g.m.map((m) => rowHTML(m)).join("")}</section>`).join("")}${restSec(day)}
-<div class="ctas"><button class="cta" data-ft="trend"><div><b>Trendler</b><span>Takımların Üst, KG ve ilk yarı gol sıralamaları</span></div><span class="arr">→</span></button><button class="cta" data-ft="dogruluk"><div><b>Model doğruluğu</b><span>Model %60 dediğinde gerçekte ne kadar tuttu?</span></div><span class="arr">→</span></button></div>
+${DM.length ? "" : `<section class="empty"><b>${esc(dayLong(day))}</b><p>Kapsadığımız liglerde bu tarihte maç yok. Bazı ligler kış arasında; bültenin geri kalanı aşağıda.</p><button class="btn" id="nxd">Maç olan ilk güne git →</button></section>`}
+${DM.length ? bbar : ""}${DM.length && !BL.length ? '<p class="emptyp">Bu filtreye uyan maç yok.</p>' : ""}${groups.map((g) => `<section class="grp"><div class="gh" style="--gc:${CC[g.n] || "#0c0c0e"}"><h2>${esc(g.n)}</h2><span>${g.m.length} maç</span></div>${g.m.map((m) => rowHTML(m)).join("")}</section>`).join("")}${restSec(day)}
+<div class="ctas"><button class="cta" data-ft="gol"><div><b>Beklenen gol listesi</b><span>5 günün maçları beklenen gole göre, filtrele ve sırala</span></div><span class="arr">→</span></button><button class="cta" data-ft="trend"><div><b>Trendler</b><span>Takımların Üst, KG ve ilk yarı gol sıralamaları</span></div><span class="arr">→</span></button><button class="cta" data-ft="dogruluk"><div><b>Model doğruluğu</b><span>Model %60 dediğinde gerçekte ne kadar tuttu?</span></div><span class="arr">→</span></button></div>
 <button class="cta" data-id="ozel"><div><b>Kendi maçını analiz et</b><span>Gol ortalamalarını gir, olasılıkları gör</span></div><span class="arr">→</span></button>
 </div>${hintBtn()}${footHTML()}</div>`;
     wireRows(app);
-    if (DM.length > 12) shorten(DM);
+    lbWire(app, LBS, bulletin);
+    {
+      const rd = app.querySelector("details.rest");
+      if (rd) rd.ontoggle = () => (LB.restOpen = rd.open);
+    }
+    if (DM.length > 12 && (!bs.s || bs.s == "lig") && !bs.f.lg && !bs.f.st && !bs.f.sg) shorten(DM);
     {
       const qi = document.getElementById("q"),
         sr = document.getElementById("sr"),
@@ -3116,6 +3245,8 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
       profilePage();
     } else if (h == "admin") {
       adminPage();
+    } else if (h == "gol") {
+      xgPage();
     } else if (h == "trend") {
       trendPage();
     } else if (h == "dogruluk") {

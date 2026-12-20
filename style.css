@@ -4914,3 +4914,26 @@ td > .ast:first-child { margin-left: 0; }
 .rst .num { text-align: right; white-space: nowrap; }
 .rst td:first-child { color: var(--mut); width: 40px; text-align: left; }
 .rst .mbc { font-size: 10px; color: var(--ac); font-weight: 700; }
+
+/* filtrele ve sırala çubuğu (20 Aralık) */
+.lbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin: 6px 0 10px; }
+.lbar label { display: grid; gap: 3px; flex: 1 1 120px; min-width: 0; }
+.lbar label span { font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--soft); }
+.lbar select { width: 100%; font: inherit; font-size: 14px; font-weight: 600; padding: 8px 28px 8px 10px; border-radius: 10px; border: 1px solid var(--line2); background: var(--chip); color: var(--ink); appearance: none; -webkit-appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--mut) 50%), linear-gradient(135deg, var(--mut) 50%, transparent 50%); background-position: calc(100% - 15px) 55%, calc(100% - 10px) 55%; background-size: 5px 5px; background-repeat: no-repeat; }
+.lbd { flex: none; min-width: 40px; height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line2); background: var(--chip); color: var(--ac); font: inherit; font-weight: 800; font-size: 15px; cursor: pointer; }
+.tchips .lbd { height: auto; padding: 6px 12px; font-size: 13px; }
+/* beklenen gol listesi */
+.xgl { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.xgr { width: 100%; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); border-left: 4px solid var(--c1); background: var(--card); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.xgr:hover { background: var(--chip); }
+.xgn { font-size: 13px; font-weight: 700; color: var(--soft); text-align: center; }
+.xgm { display: grid; gap: 3px; min-width: 0; }
+.xgm small { font-size: 11.5px; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xgm small em { font-style: normal; font-weight: 800; color: var(--ink); }
+.xgm b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xgb { display: block; height: 4px; border-radius: 3px; background: var(--chip); overflow: hidden; }
+.xgb i { display: block; height: 100%; background: var(--ac); border-radius: 3px; }
+.xgv { display: grid; justify-items: end; gap: 1px; }
+.xgv b { font-size: 22px; font-weight: 800; color: var(--ac); line-height: 1; }
+.xgv small { font-size: 11px; color: var(--mut); }
