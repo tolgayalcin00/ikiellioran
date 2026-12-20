@@ -15,4 +15,4 @@ jobs:
           P: ${{ secrets.FTP_PASSWORD }}
           D: ${{ secrets.FTP_DIR }}
         run: |
-          lftp -u "$U","$P" "$H" -e "set ftp:ssl-allow yes; set ssl:verify-certificate no; set net:timeout 20; set net:max-retries 2; cd \"$D\" && pwd; find -l . ; cd .. ; pwd; cls -l ; bye" | sed 's/^/  /'
+          lftp -u "$U","$P" "$H" -e "set ftp:ssl-allow yes; set ssl:verify-certificate no; set net:timeout 20; set net:max-retries 2; cd \"$D\" && pwd; find -l . ; cd ../analiz ; pwd; find -l . ; bye" | sed 's/^/  /'
