@@ -4788,3 +4788,58 @@ html:not(.dark) .stt .sgn, html:not(.dark) .pick .sgn { color: #e06410; }
 /* kısayollar en üstte (20 Aralık) */
 .hlt { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 4px; }
 .hlt button { min-height: 40px; padding: 8px 10px; font-size: 14px; }
+
+/* ===================== Tema A · Skorbord (21 Aralık) =====================
+   Gece mavisi zemin, stadyum tabelası sarısı, Oswald başlık ve rakamlar.
+   --acf: sarı dolgu, --acx: dolgu üstündeki yazı. Geri almak için bu bloğu silmek yeter. */
+:root {
+  --bg: #EEF1F6; --card: #FFFFFF; --zone: #F6F8FB; --chip: #E4E9F1; --hover: #DCE3EE;
+  --barbg: rgba(238, 241, 246, .95); --line: #D6DDE8; --line2: #C3CCDA;
+  --ink: #0B1220; --mut: #34405A; --soft: #55607A;
+  --ac: #8F5600; --gold: #8F5600; --acf: #FFC53D; --acx: #0B1220;
+  --wbg: #DDF3E6; --lbg: #FBE1E0; --wtx: #126434; --ltx: #A11D18;
+  --hd: "Oswald", "Hanken Grotesk", system-ui, sans-serif;
+}
+html.dark {
+  --bg: #0B1220; --card: #121B2E; --zone: #121B2E; --chip: #18233A; --hover: #16213A;
+  --barbg: rgba(11, 18, 32, .95); --line: #1E2A40; --line2: #2A3A57;
+  --ink: #EEF2F8; --mut: #B7C2D4; --soft: #9AA7BD;
+  --ac: #FFC53D; --gold: #FFC53D; --acf: #FFC53D; --acx: #0B1220;
+  --wbg: #10281F; --lbg: #2B1620; --wtx: #6FE3A0; --ltx: #FF8A88;
+  --tg: #2FBF71; --tr: #F0524F;
+}
+/* başlıklar ve büyük rakamlar */
+html .bar .brand { font-family: var(--hd); font-weight: 700; text-transform: uppercase !important; letter-spacing: .02em; }
+html .hero h1, html .pgt, html .bnh h2, html .gh h2, html .sec h3, html .pane h3 { font-family: var(--hd); font-weight: 700; text-transform: uppercase; letter-spacing: .02em; }
+html .bnh h2 { color: var(--ink); }
+html .days b, html .od b, html .lbn b { font-family: var(--hd); font-weight: 600; }
+/* kısayollar: tabela kutuları */
+html .hlt button { border-radius: 10px; font-family: var(--hd); font-weight: 600; font-size: 16px; text-transform: uppercase; letter-spacing: .03em; background: var(--card); border: 1px solid var(--line2); }
+html .hlt button:first-child { background: var(--acf); border-color: var(--acf); color: var(--acx); }
+/* gün seçici */
+html .days button { border-radius: 10px; }
+html .days button[aria-pressed="true"] { background: var(--acf) !important; border-color: var(--acf) !important; color: var(--acx) !important; }
+html .days button[aria-pressed="true"] small, html .days button[aria-pressed="true"] b, html .days button[aria-pressed="true"] span { color: var(--acx) !important; }
+html .days button[aria-pressed="true"] em { background: var(--acx) !important; color: var(--acf) !important; }
+/* sinyal kutusu ve bölüm başlıkları */
+html .bnk { border-radius: 14px; border: 1px solid var(--line2); background: var(--card); }
+html .gh h2::before { background: var(--acf); border-color: var(--acf); }
+/* maç satırları: kart + kalın durum çizgisi */
+html .rw { margin-bottom: 8px; }
+html .row { background: var(--card); border: 1px solid var(--line2); border-radius: 12px; padding: 14px 10px 14px 18px; overflow: hidden; }
+html .row:hover { background: var(--hover); }
+html .row::before { top: 0; bottom: 0; width: 6px; border-radius: 0; }
+html .od div { border-radius: 8px; background: var(--bg); border-color: var(--line); }
+html .od .top { background: var(--acf) !important; border-color: var(--acf) !important; color: var(--acx) !important; }
+html .od .top.rW, html .od .top.rL { color: #FFFFFF !important; }
+html .od .top.rW { background: #1E9E5A !important; border-color: #1E9E5A !important; }
+html .od .top.rL { background: #D8433F !important; border-color: #D8433F !important; }
+/* sarı dolgulu öğelerde yazı koyu */
+html .bn, html .pick .c3, html .dby span, html .seg button[aria-pressed="true"], html .pgo, html .pcf button[aria-pressed="true"], html .atip i, html .adays button[aria-pressed="true"], html .arole, html .sgt { background: var(--acf); border-color: var(--acf); color: var(--acx) !important; }
+html .lbtg em { background: var(--acf); color: var(--acx); }
+html .lbc button[aria-pressed="true"] { background: var(--acf); border-color: var(--acf); color: var(--acx); }
+/* sinyal satırları: tabela gibi iri yüzde */
+html .srw .sp { font-family: var(--hd); font-size: 24px; font-weight: 700; color: var(--ac); letter-spacing: 0; }
+html .srw .sk { font-family: var(--hd); font-weight: 600; font-size: 15px; letter-spacing: .02em; }
+html .srw .so { font-family: var(--hd); font-weight: 500; font-size: 15px; }
+html .hero h1 { font-size: 30px; }
