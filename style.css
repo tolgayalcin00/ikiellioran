@@ -4915,13 +4915,36 @@ td > .ast:first-child { margin-left: 0; }
 .rst td:first-child { color: var(--mut); width: 40px; text-align: left; }
 .rst .mbc { font-size: 10px; color: var(--ac); font-weight: 700; }
 
-/* filtrele ve sırala çubuğu (20 Aralık) */
-.lbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin: 6px 0 10px; }
-.lbar label { display: grid; gap: 3px; flex: 1 1 120px; min-width: 0; }
-.lbar label span { font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--soft); }
-.lbar select { width: 100%; font: inherit; font-size: 14px; font-weight: 600; padding: 8px 28px 8px 10px; border-radius: 10px; border: 1px solid var(--line2); background: var(--chip); color: var(--ink); appearance: none; -webkit-appearance: none;
-  background-image: linear-gradient(45deg, transparent 50%, var(--mut) 50%), linear-gradient(135deg, var(--mut) 50%, transparent 50%); background-position: calc(100% - 15px) 55%, calc(100% - 10px) 55%; background-size: 5px 5px; background-repeat: no-repeat; }
-.lbd { flex: none; min-width: 40px; height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line2); background: var(--chip); color: var(--ac); font: inherit; font-weight: 800; font-size: 15px; cursor: pointer; }
+/* filtrele ve sırala çubuğu (21 Aralık): üstte sıralama, filtreler açılır panelde, etkin filtreler ✕'li etiket */
+.lbar { display: grid; gap: 9px; margin: 8px 0 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.lbar.lbon { border-color: color-mix(in srgb, var(--ac) 45%, var(--line)); }
+.lbar span:not(.lbn) { font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--soft); }
+.lbt { display: flex; align-items: center; gap: 8px; }
+.lbt .lbso { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; }
+.lbt .lbso span { flex: none; }
+.lbsel select { width: 100%; min-width: 0; min-height: 38px; font: inherit; font-size: 14px; font-weight: 600; padding: 7px 30px 7px 11px; border-radius: 10px; border: 1px solid var(--line2); background-color: var(--chip); color: var(--ink); appearance: none; -webkit-appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--mut) 50%), linear-gradient(135deg, var(--mut) 50%, transparent 50%); background-position: calc(100% - 16px) 55%, calc(100% - 11px) 55%; background-size: 5px 5px; background-repeat: no-repeat; }
+.lbsel.on select { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.lbd { flex: none; min-height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line2); background: var(--chip); color: var(--ink); font: inherit; font-weight: 700; font-size: 13px; white-space: nowrap; cursor: pointer; }
+.lbh { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lbn { font-size: 13px; color: var(--mut); }
+.lbn b { color: var(--ink); font-size: 15px; }
+.lbtg { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 12px 0 14px; border-radius: 999px; border: 1px solid var(--line2); background: var(--chip); color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+.lbtg em { font-style: normal; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--ac); color: var(--bg); font-size: 12px; display: inline-grid; place-items: center; }
+.lbtg i { width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform .15s; }
+.lbopen .lbtg i { transform: translateY(2px) rotate(-135deg); }
+.lbpan { display: none; gap: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.lbopen .lbpan { display: grid; }
+.lbf { display: grid; gap: 5px; min-width: 0; }
+.lbg { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.lbc { display: flex; flex-wrap: wrap; gap: 6px; }
+.lbc button { flex: none; min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line2); background: var(--chip); color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.lbc button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.lbps { display: flex; flex-wrap: wrap; gap: 6px; }
+.lbp { display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 0 10px 0 12px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--ac) 55%, transparent); background: color-mix(in srgb, var(--ac) 12%, transparent); color: var(--ink); font: inherit; font-size: 12.5px; cursor: pointer; }
+.lbp b { font-weight: 700; }
+.lbp i { font-style: normal; font-size: 11px; color: var(--ac); margin-left: 3px; }
+.lbx { min-height: 30px; padding: 0 10px; border: 0; background: none; color: var(--ac); font: inherit; font-size: 12.5px; font-weight: 700; text-decoration: underline; cursor: pointer; }
 .tchips .lbd { height: auto; padding: 6px 12px; font-size: 13px; }
 /* beklenen gol listesi */
 .xgl { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
