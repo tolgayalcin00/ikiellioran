@@ -967,38 +967,6 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
 <p class="lvnote" style="margin-top:10px;line-height:1.45">${K.p * K.o < 1 ? `Model bu kuponu oranın ima ettiğinden daha az olası buluyor: uzun vadede 100 TL başına yaklaşık ${Math.round((1 - K.p * K.o) * 100)} TL kayıp beklenir.` : `Model bu kuponu oranın ima ettiğinden daha olası buluyor (beklenen getiri 100 TL başına +${Math.round((K.p * K.o - 1) * 100)} TL), ama bu tahminin kendisi de belirsizdir.`} Kupon, o günün iddaa oranı 1,20 ve üstü olan gol sinyallerinden, toplam oranı 2,30–2,75 olan ve modele göre en olası 2–5 maçlık kombinasyondur. ${day < DAY.today ? (M.some((m) => m.g == day && typeof IDDS != "undefined" && IDDS[m.id] == "Bet365") ? "Geçmiş gün: oranlar Bet365 maç öncesi oranları (football-data.co.uk); iddaa'nın eski oranları bulunamadı." : "Geçmiş gün: oranlar iddaa'nın maç başlamadan önce okunan son oranları.") + " Kupon maç sonuçları bilinmeden, yalnızca maçtan önceki verilerle kuruldu." : "iddaa oranları " + esc(IDDSRC) + " itibarıyla okundu; oynamadan önce kontrol et."} Tahmindir, kesin sonuç değildir; kaybetmeyi göze alamayacağın parayla oynama.</p></section>`;
   }
 
-  function valueSec(DM) {
-    const L = [];
-    DM.forEach((m) => {
-      const G = goalPred(m);
-      ["2.5", "3.5"].forEach((l) => {
-        const k = "Üst " + l,
-          o = iddO(m, k),
-          p = G.ov[l],
-          ev = evOf(p, o);
-        if (ev != null && ev >= 0.05 && p >= 0.3) L.push({ m, k, l, o, p, ev, fr: fairOf(m, l) });
-      });
-    });
-    if (!DM.some((m) => typeof IDD != "undefined" && IDD[m.id])) return "";
-    const ttl = day == DAY.today ? "Değerli bahisler" : esc(dayShort(day)) + " · değerli bahisler";
-    const head = `<div class="bnh"><h2>${ttl}</h2><span>${L.length ? `Modelin iddaa oranından daha olası bulduğu ${L.length} seçenek` : "Bu gün modelin iddaa oranından belirgin biçimde daha olası bulduğu Üst seçeneği yok."}</span></div>`;
-    const bt = typeof BT10 != "undefined" && BT10 && BT10.v == 2 ? [BT10.new.val, BT10.tnew.val] : null,
-      btv = bt ? `<p class="lvnote" style="margin:4px 0 8px"><b>Dikkat:</b> geriye dönük testte bu tür bahisler ${bt[0].n + bt[1].n} bahiste net ${Math.round((bt[0].pr + bt[1].pr) * 100)} TL ${bt[0].pr + bt[1].pr >= 0 ? "kazandırdı" : "kaybettirdi"} (100 TL'lik bahislerle). Modelin "değer" bulması tek başına güvenilir değil.</p>` : "";
-    const note = btv + `<p class="hint">Liste, modele göre 100 TL'lik bahsin ortalama getirisi +5 TL ve üstü olan Üst seçenekleridir (olasılık en az %30). Getiri, model olasılığı × oran − 1 ile hesaplanır; model yanılırsa değer de yanılır, bu yüzden <button class="sgo" data-ft="dogruluk">Model doğruluğu →</button> sayfasındaki isabeti de kontrol et. "Adil %", iddaa'nın Üst ve Alt oranlarından payı çıkarılmış olasılıktır.</p>`;
-    if (!L.length) return `<section class="bnk vbk">${head}${note}</section>`;
-    const vbar = lbar("val", [{ k: "lg", l: "Lig", o: ligOpts(L, (x) => comp(x.m)) }], LBS.val),
-      vs = lbs("val");
-    const VL = lbSort(vs.f.lg ? L.filter((x) => comp(x.m) == vs.f.lg) : L, (x) => (vs.s == "t" ? x.m.t || "" : x[vs.s] ?? null), vs.d);
-    return `<section class="bnk vbk">${head}${vbar}${SGH}<ol class="sgo2">${VL.slice(0, 12)
-      .map((x, i) => {
-        const m = x.m,
-          r = evalBet(x.k, stOf(m)),
-          H = tcol(m.h, 0)[0],
-          A = tcol(m.a, 1)[0];
-        return sigRow(m, x.k, x.p, x.o, r, H);
-      })
-      .join("")}</ol>${note}</section>`;
-  }
   /* Ana sayfa sinyal satırı (18 Aralık, sade liste): seçenek · maç · olasılık · oran · sonuç */
   const SGH = '<div class="sgh"><span>Seçenek</span><span>Maç</span><span>Olas.</span><span>Oran</span><span></span></div>';
   function sigRow(m, k, p, o, r, H) {
@@ -1077,7 +1045,6 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
   };
   const LBS = {
     sig: [["p", "Olasılık", -1], ["lq", "Lig başarısı", -1], ["t", "Saat", 1], ["o", "Oran", -1]],
-    val: [["ev", "Getiri", -1], ["p", "Olasılık", -1], ["o", "Oran", -1], ["t", "Saat", 1]],
     bul: [["lig", "Lige göre", 1], ["t", "Saat", 1], ["gol", "Beklenen gol", -1], ["u25", "2,5 Üst %", -1], ["kg", "KG Var %", -1]],
     rest: [["t", "Saat", 1], ["l", "Lig", 1], ["u25", "2,5 Üst oranı", 1], ["kg", "KG Var oranı", 1]],
     xg: [["gol", "Toplam beklenen gol", -1], ["h", "Ev sahibi golü", -1], ["a", "Deplasman golü", -1], ["u25", "2,5 Üst %", -1], ["t", "Saat", 1]],
@@ -1808,7 +1775,7 @@ ${(() => {
       });
     app.innerHTML = `<div class="w">${dayStrip()}<div class="sbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="q" type="search" placeholder="Takım ya da lig ara" autocomplete="off" aria-label="Maç ara" value="${esc(Q)}"><button type="button" id="qx" aria-label="Aramayı temizle" ${Q ? "" : "hidden"}>×</button></div><div id="sr">${searchHTML(Q)}</div><div id="bl" ${Q.trim() ? "hidden" : ""}><div id="favw">${favHTML()}</div><section class="hero"><h1>${day == DAY.today ? "Günün bülteni" : esc(dayShort(day))}</h1><span class="hsub">${DM.length ? DM.length + " maç" : "Maç yok"}</span></section>
 ${liveBar(DM)}
-${banko(DM)}${valueSec(DM)}
+${banko(DM)}
 
 ${DM.length ? "" : `<section class="empty"><b>${esc(dayLong(day))}</b><p>Kapsadığımız liglerde bu tarihte maç yok. Bazı ligler kış arasında; bültenin geri kalanı aşağıda.</p><button class="btn" id="nxd">Maç olan ilk güne git →</button></section>`}
 ${DM.length ? bbar : ""}${DM.length && !BL.length ? '<p class="emptyp">Bu filtreye uyan maç yok.</p>' : ""}${groups.map((g) => `<section class="grp"><div class="gh" style="--gc:${CC[g.n] || "#0c0c0e"}"><h2>${esc(g.n)}</h2><span>${g.m.length} maç</span></div>${g.m.map((m) => rowHTML(m)).join("")}</section>`).join("")}${restSec(day)}
