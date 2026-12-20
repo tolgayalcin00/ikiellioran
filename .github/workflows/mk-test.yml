@@ -1,0 +1,32 @@
+# Geçici: Mackolik'te sakat/cezalı bilgisi var mı (yalnızca okuma)
+name: Mackolik eksik testi
+on:
+  workflow_dispatch:
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Test
+        shell: bash
+        run: |
+          UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36'
+          D=$(date -u -d '+1 day' +%d/%m/%Y)
+          curl -s -A "$UA" -e 'https://arsiv.mackolik.com/Canli-Sonuclar' "https://vd.mackolik.com/livedata?date=$D" -o /tmp/l.json -w "livedata %{http_code} %{size_download}\n"
+          cat > /tmp/a.py <<'P'
+          import json
+          j = json.load(open('/tmp/l.json'))
+          R = [r for r in j.get('m', []) if isinstance(r, list) and len(r) > 36 and isinstance(r[36], list) and str(r[36][11]) == '1']
+          pick = [r for r in R if 'Süper Lig' in str(r[36][3]) or 'Premier' in str(r[36][3])][:2] or R[:2]
+          for r in pick:
+              print(r[0], r[2], '-', r[4], '|', r[36][1], r[36][3])
+              print('  alanlar:', [ (i, r[i]) for i in range(len(r)) if i not in (36,) ][:40])
+          open('/tmp/ids', 'w').write('\n'.join(str(r[0]) for r in pick))
+          P
+          sed -i 's/^          //' /tmp/a.py; python3 /tmp/a.py
+          for id in $(cat /tmp/ids); do
+            for u in "https://arsiv.mackolik.com/Mac/$id/" "https://arsiv.mackolik.com/Match/Default.aspx?id=$id" "https://arsiv.mackolik.com/AjaxHandlers/MatchHandler.aspx?command=missingplayers&id=$id" "https://arsiv.mackolik.com/Mac/Kadro/$id"; do
+              curl -sL -A "$UA" -e 'https://arsiv.mackolik.com/' -o /tmp/p -w "$u -> %{http_code} %{size_download} bayt son=%{url_effective}\n" "$u"
+              grep -o -i 'sakat[^<]\{0,60\}\|cezal[^<]\{0,60\}\|eksik oyuncu[^<]\{0,40\}\|injur[^<]\{0,40\}\|suspend[^<]\{0,40\}' /tmp/p | head -8
+              grep -o 'AjaxHandlers/[A-Za-z]*\.aspx[^"'"'"' ]*' /tmp/p | sort -u | head -10
+            done
+          done
