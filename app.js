@@ -13,11 +13,11 @@
   /* ===== Model seçimi (M1 eski, M2 şu anki, M3 kullanıcının modeli) =====
  Her maçın üç modelin gol beklentisi ayrı saklanır; seçili model ana değer olur, eksik etkisi sonra uygulanır.
  Kupa ve Avrupa maçlarında yalnızca tek model var; tüm seçimlerde o kullanılır. */
-  let MODEL = "2";
+  /* 20 Aralık: M1 ve M2 kaldırıldı, tek model M3 */
+  const MODEL = "3";
   try {
-    MODEL = localStorage.getItem("model") || "2";
+    localStorage.removeItem("model");
   } catch (e) {}
-  if (!["1", "2", "3"].includes(MODEL)) MODEL = "2";
   const MNAME = { 1: "M1 · Eski model", 2: "M2 · Şu anki model", 3: "M3 · Senin modelin" };
   function setModel() {
     M.forEach((m) => {
@@ -250,6 +250,30 @@
     "ABD MLS",
     "Danimarka 1. Division",
     "Norveç 1. Divisjon",
+    "İngiltere Championship",
+    "İspanya LaLiga 2",
+    "İtalya Serie B",
+    "Almanya 2. Bundesliga",
+    "Fransa Ligue 2",
+    "Portekiz Liga 2",
+    "Hollanda Eredivisie",
+    "Belçika Pro Lig",
+    "İskoçya Premiership",
+    "Avusturya Bundesliga",
+    "Yunanistan Süper Lig",
+    "Rusya Premier Lig",
+    "İngiltere League One",
+    "İngiltere League Two",
+    "Hollanda Eerste Divisie",
+    "İskoçya Championship",
+    "Suudi Arabistan Pro Lig",
+    "Avustralya A-League",
+    "Meksika Liga MX",
+    "Arjantin Liga Profesional",
+    "Brezilya Serie A",
+    "İsveç Allsvenskan",
+    "Japonya J.League",
+    "Çin Süper Lig",
   ];
   const trk = (m) => (/Trabzonspor|Fenerbahçe|Galatasaray|Beşiktaş|Başakşehir|Samsunspor/.test(m.h + " " + m.a) ? 1 : 0);
   const lgi = (m) => {
@@ -468,7 +492,7 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
     const C = typeof CAL != "undefined" ? CAL : null;
     const head = `<div class="w"><button class="back" id="bk">← Bülten</button><h1 class="pgt">Model doğruluğu</h1>`;
     if (!C || !C.n) {
-      app.innerHTML = head + `<section class="pane">${cmp3Sec()}${btSec()}</section><p class="emptyp">Sunucunun otomatik tahminleri sonuçlandıkça canlı doğruluk tabloları da burada birikecek.</p>${footHTML()}</div>`;
+      app.innerHTML = head + `<section class="pane"></section><p class="emptyp">Sunucunun otomatik tahminleri sonuçlandıkça canlı doğruluk tabloları da burada birikecek.</p>${footHTML()}</div>`;
       document.getElementById("bk").onclick = () => goBack();
       hiNums(app.querySelector(".pane"));
       return;
@@ -504,7 +528,7 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
     app.innerHTML =
       head +
       `<p class="sint">${C.n} maç · ${esc(dayShort(C.from))} – ${esc(dayShort(C.to))}. Tahminler maç başlamadan dondurulur; burada sonuçlarla karşılaştırılır.</p>
-<section class="pane">${cmp3Sec()}${btSec()}<div class="sec"><h3>Nasıl okunur?</h3><p class="emptyp">İyi bir modelde "Model dedi %60–70" satırındaki maçların yaklaşık %65'i tutmalı. Gerçekleşen tahminden belirgin yüksekse model temkinli, düşükse fazla iyimser demektir. Maç sayısı 15'in altındaki satırlar soluk gösterilir; az veride sapma şanstan olabilir.</p></div>
+<section class="pane"><div class="sec"><h3>Nasıl okunur?</h3><p class="emptyp">İyi bir modelde "Model dedi %60–70" satırındaki maçların yaklaşık %65'i tutmalı. Gerçekleşen tahminden belirgin yüksekse model temkinli, düşükse fazla iyimser demektir. Maç sayısı 15'in altındaki satırlar soluk gösterilir; az veride sapma şanstan olabilir.</p></div>
 <div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
 <p class="hint">Yalnızca sunucunun otomatik hesapladığı maçlar dahildir (elle hazırlanmış eski maçlar hariç). Eksik oyuncu etkisi bu hesapta yoktur. Brier skoru: tahmin olasılığı ile sonuç (1 ya da 0) arasındaki farkın karesinin ortalaması; düşük olan iyidir.</p></section>${footHTML()}</div>`;
     document.getElementById("bk").onclick = () => goBack();
@@ -1289,6 +1313,22 @@ ${(() => {
     "tur.2",
     "den.2",
     "nor.2",
+    "ned.1",
+    "bel.1",
+    "sco.1",
+    "aut.1",
+    "gre.1",
+    "rus.1",
+    "eng.2",
+    "esp.2",
+    "ita.2",
+    "ger.2",
+    "fra.2",
+    "eng.3",
+    "ksa.1",
+    "aus.1",
+    "mex.1",
+    "arg.1",
     "uefa.champions",
     "uefa.europa",
     "uefa.europa.conf",
@@ -1557,6 +1597,21 @@ ${(() => {
       );
     }
   }
+  /* Bültenin geri kalanı (20 Aralık): modelin kapsamadığı iddaa maçları; yalnızca oranlar, analiz yok */
+  function restSec(d) {
+    const L = (typeof IX != "undefined" ? IX : []).filter((x) => x.g == d);
+    if (!L.length) return "";
+    const G = new Map();
+    L.forEach((x) => (G.get(x.l) || G.set(x.l, []).get(x.l)).push(x));
+    const od = (o, k) => (o && o[k] > 1.001 ? oddf(o[k]) : "—");
+    return `<details class="rest"><summary><b>Bültenin geri kalanı</b><span>${L.length} maç · ${G.size} lig · yalnızca iddaa oranları</span></summary><p class="hint">Bu maçlar için takım verimiz olmadığından analiz ve sinyal yok; iddaa'daki saat ve oranlar gösterilir. Lig adları Mackolik'ten eşlenir.</p>${[...G.entries()]
+      .sort((p, q) => (p[0] == "Diğer") - (q[0] == "Diğer") || p[0].localeCompare(q[0], "tr"))
+      .map(
+        ([l, X]) =>
+          `<div class="rsg"><h4>${esc(l)}<small>${X.length}</small></h4><table class="rst"><thead><tr><th></th><th>Maç</th><th class="num">2,5 Üst</th><th class="num">3,5 Üst</th><th class="num">KG Var</th></tr></thead><tbody>${X.map((x) => `<tr><td class="num">${esc(x.t)}</td><td>${esc(x.h)} – ${esc(x.a)}${x.mbc == 1 ? ' <small class="mbc">MBS 1</small>' : ""}</td><td class="num">${od(x.o, "Üst 2.5")}</td><td class="num">${od(x.o, "Üst 3.5")}</td><td class="num">${od(x.o, "KG Var")}</td></tr>`).join("")}</tbody></table></div>`,
+      )
+      .join("")}</details>`;
+  }
   function bulletin() {
     document.getElementById("dl").textContent = dayLong(day);
     const DM = M.filter((m) => (m.g || DAY.today) == day).sort(
@@ -1573,7 +1628,7 @@ ${liveBar(DM)}
 ${banko(DM)}${valueSec(DM)}
 
 ${DM.length ? "" : `<section class="empty"><b>${esc(dayLong(day))}</b><p>Kapsadığımız liglerde bu tarihte maç yok. Avrupa'da bu günler genelde kupa maçlarına ayrılır. Superliga ve Ligue 1 şu an kış arasında.</p><button class="btn" id="nxd">Maç olan ilk güne git →</button></section>`}
-${groups.map((g) => `<section class="grp"><div class="gh" style="--gc:${CC[g.n] || "#0c0c0e"}"><h2>${esc(g.n)}</h2><span>${g.m.length} maç</span></div>${g.m.map((m) => rowHTML(m)).join("")}</section>`).join("")}
+${groups.map((g) => `<section class="grp"><div class="gh" style="--gc:${CC[g.n] || "#0c0c0e"}"><h2>${esc(g.n)}</h2><span>${g.m.length} maç</span></div>${g.m.map((m) => rowHTML(m)).join("")}</section>`).join("")}${restSec(day)}
 <div class="ctas"><button class="cta" data-ft="trend"><div><b>Trendler</b><span>Takımların Üst, KG ve ilk yarı gol sıralamaları</span></div><span class="arr">→</span></button><button class="cta" data-ft="dogruluk"><div><b>Model doğruluğu</b><span>Model %60 dediğinde gerçekte ne kadar tuttu?</span></div><span class="arr">→</span></button></div>
 <button class="cta" data-id="ozel"><div><b>Kendi maçını analiz et</b><span>Gol ortalamalarını gir, olasılıkları gör</span></div><span class="arr">→</span></button>
 </div>${hintBtn()}${footHTML()}</div>`;
@@ -3863,7 +3918,7 @@ ${KL.length ? `<section class="pcard"><h2>Favori kuponlarım <span>${KL.length}<
   }
   /* model seçici (sağ üst) */
   {
-    const mb = document.getElementById("mbtn");
+    const mb = null;
     if (mb) {
       const lbl = () => (mb.querySelector("b").textContent = "M" + MODEL);
       lbl();

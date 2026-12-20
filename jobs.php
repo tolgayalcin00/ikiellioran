@@ -14,7 +14,9 @@ function run_due($force = '') {
     foreach (['season_v' => '0', 'hist_pos' => '0', 'hist7_pos' => '0', 'hist_done' => '0', 'hist7_done' => '0', 't_full' => '0', 't_hist' => '0', 'espn_fix' => '1'] as $k => $v) meta($k, $v);
   }
   /* bir kerelik: sezonun maçlarını şut verisiyle yeniden çek */
-  if (meta('season_v') !== '2' && lock_get('full', 900)) { $out[] = job_season(); meta('season_v', '2'); lock_free('full'); }
+  /* sezon indirmesi kaynak kaynak ve süre sınırlı (yeni eklenen ligler de böylece kendiliğinden iner) */
+  if (meta('season_v') !== '2') { meta('season_lgs', '[]'); meta('season_v', '2'); }
+  if (season_todo() && lock_get('full', 300)) { $out[] = job_season(); lock_free('full'); }
   // canlı skor: maç saatlerinde sık
   if ($force === 'live' || ($now - (int)meta('t_live') >= EVERY_LIVE * 60 - 10 && live_window())) {
     if (lock_get('live', 120)) { meta('t_live', $now); $out[] = job_live(); lock_free('live'); }
@@ -49,7 +51,7 @@ function run_due($force = '') {
    vd.mackolik.com/livedata?date=GG/AA/YYYY satırı: [2] ev, [4] deplasman, [5] durum kodu, [6] durum yazısı
    ("MS" bitti, dakika, "IY"), [7] ilk yarı skoru "e-d", [12]/[13] maç skoru, [16] saat, [35] tarih, [36] lig bilgisi,
    [37] spor (1 futbol). Kapsadığımız ülkeler ve Avrupa kupaları süzülür, cache/mack.json'a yazılır. */
-const MK_CTRY = ['Türkiye' => 1, 'İngiltere' => 1, 'İspanya' => 1, 'İtalya' => 1, 'Almanya' => 1, 'Fransa' => 1, 'Portekiz' => 1, 'Danimarka' => 1, 'Norveç' => 1, 'ABD' => 1, 'Amerika' => 1];
+const MK_CTRY = ['Türkiye' => 1, 'İngiltere' => 1, 'İspanya' => 1, 'İtalya' => 1, 'Almanya' => 1, 'Fransa' => 1, 'Portekiz' => 1, 'Danimarka' => 1, 'Norveç' => 1, 'ABD' => 1, 'Amerika' => 1, 'Hollanda' => 1, 'Belçika' => 1, 'İskoçya' => 1, 'Avusturya' => 1, 'Yunanistan' => 1, 'Rusya' => 1, 'Suudi Arabistan' => 1, 'Avustralya' => 1, 'Meksika' => 1, 'Arjantin' => 1, 'Brezilya' => 1, 'İsveç' => 1, 'Japonya' => 1, 'Çin' => 1];
 const MK_LIG = ['Süper Lig' => 1, 'TFF 1. Lig' => 1, 'Premier Lig' => 1, 'Championship' => 1, 'LaLiga' => 1, '2.Lig' => 1, 'Serie A' => 1, 'Serie B' => 1, 'Bundesliga' => 1, '2. Bundesliga' => 1, 'Ligue 1' => 1, 'Ligue 2' => 1, 'Süperlig' => 1, '1.Lig' => 1, '1. Lig' => 1, 'MLS' => 1, 'Major League Soccer' => 1, '1. Division' => 1, '1.Division' => 1, 'NordicBet Liga' => 1, '1. Divisjon' => 1, 'OBOS-ligaen' => 1, 'Eliteserien' => 1];
 function mk_url($d) { return 'https://vd.mackolik.com/livedata?date=' . date('d/m/Y', strtotime($d . ' 12:00')); }
 function mk_rows($j, $d) {
@@ -61,7 +63,7 @@ function mk_rows($j, $d) {
     $ct = $g[1] ?? ''; $lgn = $g[3] ?? '';
     if (!isset(MK_CTRY[$ct]) && !preg_match('/Şampiyonlar|Avrupa|Konferans|UEFA/u', $lgn . ' ' . $ct)) continue;
     if (preg_match('/Kadın|U\d\d|Gençler|Rezerv|Amatör|Basketbol/u', $lgn)) continue;
-    if (!isset(MK_LIG[$lgn]) && !preg_match('/Şampiyonlar|Avrupa|Konferans|UEFA|Kupa|Cup|Copa|Pokal|Coupe|Taça|Coppa/u', $lgn)) continue;
+    if (false && !isset(MK_LIG[$lgn]) && !preg_match('/Şampiyonlar|Avrupa|Konferans|UEFA|Kupa|Cup|Copa|Pokal|Coupe|Taça|Coppa/u', $lgn)) continue;
     $code = (int)$r[5]; $tx = trim((string)$r[6]);
     $st = ($tx === 'MS' || $code === 4) ? 'post' : (in_array($code, [1, 3, 5, 20], true) || $tx === 'IY' || $tx === 'UZ' ? 'in' : (in_array($code, [0, 12], true) ? 'pre' : 'x'));
     if ($st === 'x') continue;
@@ -108,17 +110,26 @@ function migrate5() {
     "CREATE TABLE IF NOT EXISTS tips (id VARCHAR(40) PRIMARY KEY, g DATE, k VARCHAR(30), note VARCHAR(400), h VARCHAR(60), a VARCHAR(60), t VARCHAR(8), c VARCHAR(80), by_ VARCHAR(24), created INT, upd INT, r CHAR(1) NULL, s VARCHAR(9) NULL, KEY(g)) CHARSET=utf8mb4"] as $q) { try { db()->exec($q); } catch (Throwable $e) { } }
   meta('schema', 5);
 }
+function season_todo() {
+  $D = json_decode(meta('season_lgs') ?: '[]', true) ?: [];
+  $o = [];
+  foreach (all_sources() as $lg => $src) if (strpos($src, 'tsdb:') !== 0 && !in_array($lg, $D, true)) $o[$lg] = $src;
+  return $o;
+}
 function job_season() {
-  @set_time_limit(900);
-  $ss = season_start(); $end = strtotime(addday(today(), 5)); $n = 0; $bad = [];
-  foreach (all_sources() as $lg => $src) {
-    if (strpos($src, 'tsdb:') === 0) continue;
+  @set_time_limit(300);
+  /* bu sezon (Temmuz'dan beri) + takvim yılı ligleri için geçen yılın ikinci yarısı da bu aralıkta */
+  $ss = season_start(); $end = strtotime(addday(today(), 5)); $n = 0; $bad = []; $t0 = microtime(true);
+  $D = json_decode(meta('season_lgs') ?: '[]', true) ?: [];
+  foreach (season_todo() as $lg => $src) {
+    if (microtime(true) - $t0 > 35) break;
     for ($t = $ss; $t <= $end; $t = strtotime('+1 month', $t)) {
       $r = pull($lg, $src, date('Ymd', $t), date('Ymd', min($end, strtotime('+1 month -1 day', $t))));
       if ($r < 0) $bad[$lg] = 1; else $n += $r;
     }
+    $D[] = $lg; meta('season_lgs', json_encode($D));
   }
-  $m = "season: $n maç şut verisiyle yenilendi" . ($bad ? ' · alınamayan: ' . implode(',', array_keys($bad)) : '');
+  $m = "season: $n maç, " . count($D) . '/' . count(all_sources()) . ' kaynak tamam' . ($bad ? ' · alınamayan: ' . implode(',', array_keys($bad)) : '');
   logm($m);
   return $m;
 }
@@ -303,7 +314,7 @@ function job_odds() {
   odds_cache($E, $now);
   migrate();
   $q = db()->prepare('INSERT INTO odds(id,o25,o35,u25,u35,kgv,kgy,rd) VALUES(?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE o25=VALUES(o25),o35=VALUES(o35),u25=VALUES(u25),u35=VALUES(u35),kgv=VALUES(kgv),kgy=VALUES(kgy),rd=VALUES(rd)');
-  $hit = 0;
+  $hit = 0; $used = [];
   foreach ($G as $g) {
     $best = null; $bs = 0;
     foreach ($E as $e) {
@@ -312,12 +323,44 @@ function job_odds() {
       $b = max(iddaa_side($e['an'], $g['away']), $g['ar'] ? iddaa_side($e['an'], $g['ar']) : 0); if (!$b) continue;
       if ($a + $b > $bs) { $bs = $a + $b; $best = $e; }
     }
+    if ($best) $used[$best['i']] = 1;
     if ($best && $best['o']) { $q->execute([$g['id'], $best['o']['Üst 2.5'] ?? null, $best['o']['Üst 3.5'] ?? null, $best['o']['Alt 2.5'] ?? null, $best['o']['Alt 3.5'] ?? null, $best['o']['KG Var'] ?? null, $best['o']['KG Yok'] ?? null, $now]); $hit++; }
   }
   meta('iddaa_read', $now);
-  $m = 'odds: ' . count($G) . ' maçın ' . $hit . "'inde iddaa oranı";
+  $nx = idd_rest($E, $used, $now);
+  $m = 'odds: ' . count($G) . ' maçın ' . $hit . "'inde iddaa oranı · bültenin geri kalanı $nx maç";
   logm($m);
   return $m;
+}
+
+/* ================= Bültenin geri kalanı (20 Aralık) =================
+   Modelimizin kapsamadığı iddaa maçları: lig adı Mackolik'ten (aynı gün, aynı saat, iki takım adı), oranlar iddaa'dan.
+   Analiz yok; bültende ayrı bölümde listelenir. */
+function idd_rest($E, $used, $now) {
+  $hi = strtotime(addday(today(), 5) . ' 23:59');
+  $X = array_values(array_filter($E, function ($e) use ($used, $now, $hi) { return !isset($used[$e['i']]) && $e['d'] >= $now - 2 * 3600 && $e['d'] <= $hi; }));
+  if (!$X) { @file_put_contents(__DIR__ . '/cache/iddx.json', '[]'); return 0; }
+  $MK = [];
+  for ($k = 0; $k <= 5; $k++) {
+    $d = addday(today(), $k);
+    $j = http_json(mk_url($d), 30);
+    foreach (($j['m'] ?? []) as $r) {
+      if (!is_array($r) || count($r) < 37) continue;
+      $g = is_array($r[36]) ? $r[36] : [];
+      if ((string)($g[11] ?? '1') !== '1') continue;
+      $MK[$d . ' ' . substr((string)($r[16] ?? ''), 0, 5)][] = [(string)$r[2], (string)$r[4], trim(($g[1] ?? '') . ' · ' . ($g[3] ?? ''), ' ·')];
+    }
+  }
+  $o = [];
+  foreach ($X as $e) {
+    $key = date('Y-m-d H:i', $e['d']); $lg = '';
+    foreach ($MK[$key] ?? [] as $r) if (iddaa_side($e['hn'], $r[0]) && iddaa_side($e['an'], $r[1])) { $lg = $r[2]; break; }
+    $o[] = ['g' => date('Y-m-d', $e['d']), 't' => date('H:i', $e['d']), 'h' => $e['hn'], 'a' => $e['an'], 'l' => $lg ?: 'Diğer', 'o' => $e['o'], 'mbc' => $e['mbc']];
+  }
+  usort($o, function ($a, $b) { return strcmp($a['g'] . $a['l'] . $a['t'], $b['g'] . $b['l'] . $b['t']); });
+  @file_put_contents(__DIR__ . '/cache/iddx.json.tmp', json_encode($o, JSON_UNESCAPED_UNICODE));
+  @rename(__DIR__ . '/cache/iddx.json.tmp', __DIR__ . '/cache/iddx.json');
+  return count($o);
 }
 
 /* ================= Gol modeli ================= */
@@ -658,7 +701,7 @@ function build_base() {
     /* model seçimi: M1 (eski) ve M3 (kullanıcının modeli) lig maçlarında; başlamış maçta yoksa maç öncesi verilerle bir kez hesaplanır */
     $chg = !$started || !isset($P[$id]);
     if (is_league($lg) && (!array_key_exists('m1', $p) || (!$started && ($p['m3']['fm']['sv'] ?? null) === null))) {
-      $q = model_dom1($G, $GP, $g); $p['m1'] = $q ? ['lh' => $q['lh'], 'la' => $q['la'], 'fm' => $q['fm'] ?? null, 'notes' => $q['notes']] : null;
+      $p['m1'] = null; /* 20 Aralık: M1 kaldırıldı, yalnızca M3 */
       $p['m3'] = model_dom3($G, $g, $HHM[$pk($g['home'], $g['away'])] ?? [], $byT);
       $chg = true;
     }
@@ -666,8 +709,8 @@ function build_base() {
     $c = comp_name($lg) . ' · ' . (is_league($lg) ? 'lig maçı' : (($x['note'] ?? '') ?: (isset(EUR[$lg]) ? 'maç' : 'kupa maçı')));
     $m = ['id' => $id, 'g' => date('Y-m-d', $g['ts']), 'h' => $g['home'], 'a' => $g['away'], 't' => date('H:i', $g['ts']), 'c' => $c, 'lh' => $p['lh'], 'la' => $p['la'], 'lite' => 1, 'notes' => $p['notes'], 'auto' => 1];
     if (!empty($p['fm'])) $m['fm'] = $p['fm'];
-    if (!empty($p['m1'])) $m['m1'] = $p['m1'];
-    if (!empty($p['m3'])) $m['m3'] = $p['m3'];
+    /* 20 Aralık: tek model M3. Lig maçında M3 varsa ana değer odur; kupa/Avrupa maçlarında kendi modeli kalır */
+    if (!empty($p['m3']['lh'])) { $m['lh'] = $p['m3']['lh']; $m['la'] = $p['m3']['la']; if (!empty($p['m3']['fm'])) $m['fm'] = $p['m3']['fm']; if (!empty($p['m3']['notes'])) $m['notes'] = $p['m3']['notes']; $m['m3'] = $p['m3']; }
     $out['m'][] = $m;
     // son 10 maç ve aralarındaki maçlar
     $f10 = function ($t) use ($byT, $g) {
@@ -744,7 +787,7 @@ function build_base() {
 function hist_tasks($y7 = false) {
   $T = []; $ss = season_start();
   $from = strtotime(date('Y-m-01', $ss - ($y7 ? 7 : 5) * 366 * 86400)); $to = $y7 ? strtotime(date('Y-m-01', $ss - 5 * 366 * 86400)) : $ss - 366 * 86400;
-  foreach (DOM as $lg => $d) for ($t = $from; $t < $to; $t = strtotime('+1 month', $t)) {
+  foreach (DOM as $lg => $d) if (isset(HIST_LG[$lg])) for ($t = $from; $t < $to; $t = strtotime('+1 month', $t)) {
     $m = (int)date('n', $t); if ($m == 6 || $m == 7) continue; /* yaz arası */
     $T[] = [$lg, $d[0], date('Ymd', $t), date('Ymd', strtotime('+1 month -1 day', $t))];
   }
@@ -824,6 +867,7 @@ function calibration($GP, $P) {
   $lgs = []; $now = time(); $days = [];
   foreach ($P as $id => $p) {
     $g = $byId[$id] ?? null;
+    if (!empty($p['m3']['lh'])) { $p['lh'] = $p['m3']['lh']; $p['la'] = $p['m3']['la']; } /* doğruluk ölçümü de M3 ile */
     if (!$g || $g['st'] !== 'post' || $g['hs'] === null || $g['ts'] > $now || !isset($p['lh'], $p['la'])) continue;
     $lam = $p['lh'] + $p['la']; $tot = $g['hs'] + $g['as_'];
     $pr = ['Üst 1.5' => 1 - pois_cdf($lam, 1), 'Üst 2.5' => 1 - pois_cdf($lam, 2), 'Üst 3.5' => 1 - pois_cdf($lam, 3), 'KG Var' => (1 - exp(-$p['lh'])) * (1 - exp(-$p['la']))];

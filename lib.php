@@ -19,10 +19,37 @@ const DOM = [
   'den' => ['den.1', 'Danimarka Superliga', 'den.2', 'DSL'],
   'usa' => ['usa.1', 'ABD MLS', 'usa.usl.1', 'MLS'], // 18 Aralık: kullanıcı isteği
   'nor' => ['nor.1', 'Norveç Eliteserien', 'nor.2', 'ELI'], // yalnızca model verisi (bültende 2. lig gösterilir)
+  /* 20 Aralık: lig sayısı artırıldı (ESPN'de sonuçları olan ligler; 2. lig kodu boşsa yok) */
+  'ned' => ['ned.1', 'Hollanda Eredivisie', 'ned.2', 'ERE'],
+  'bel' => ['bel.1', 'Belçika Pro Lig', '', 'BEL'],
+  'sco' => ['sco.1', 'İskoçya Premiership', 'sco.2', 'SPL'],
+  'aut' => ['aut.1', 'Avusturya Bundesliga', '', 'AUT'],
+  'gre' => ['gre.1', 'Yunanistan Süper Lig', '', 'GRE'],
+  'rus' => ['rus.1', 'Rusya Premier Lig', '', 'RUS'],
+  'eng3' => ['eng.3', 'İngiltere League One', 'eng.4', 'L1'],
+  'ksa' => ['ksa.1', 'Suudi Arabistan Pro Lig', '', 'SPL'],
+  'aus' => ['aus.1', 'Avustralya A-League', '', 'ALM'],
+  'mex' => ['mex.1', 'Meksika Liga MX', 'mex.2', 'LMX'],
+  'arg' => ['arg.1', 'Arjantin Liga Profesional', 'arg.2', 'ARG'],
+  'bra' => ['bra.1', 'Brezilya Serie A', 'bra.2', 'BRA'],
+  'swe' => ['swe.1', 'İsveç Allsvenskan', '', 'SWE'],
+  'jpn' => ['jpn.1', 'Japonya J.League', '', 'JPN'],
+  'chn' => ['chn.1', 'Çin Süper Lig', '', 'CSL'],
 ];
+/* geçmiş sezon (7 yıl) indirmesi yalnızca bu liglerde; yenilerde bu sezon + geçen sezon yeterli */
+const HIST_LG = ['tur' => 1, 'eng' => 1, 'esp' => 1, 'ita' => 1, 'ger' => 1, 'fra' => 1, 'por' => 1, 'den' => 1];
 // Bültende gösterilen 2. ligler (18 Aralık): anahtar => [Türkçe ad, kısaltma]
 const SHOW2 = [
   'tur2' => ['Türkiye 1. Lig', '1. Lig'],
+  'eng2' => ['İngiltere Championship', 'CH'],
+  'esp2' => ['İspanya LaLiga 2', 'LL2'],
+  'ita2' => ['İtalya Serie B', 'SB'],
+  'ger2' => ['Almanya 2. Bundesliga', 'BL2'],
+  'fra2' => ['Fransa Ligue 2', 'L2'],
+  'ned2' => ['Hollanda Eerste Divisie', 'ED'],
+  'sco2' => ['İskoçya Championship', 'SCH'],
+  'eng32' => ['İngiltere League Two', 'L2'],
+  'por2' => ['Portekiz Liga 2', 'LP2'],
   'den2' => ['Danimarka 1. Division', 'DK 1'],
   'nor2' => ['Norveç 1. Divisjon', 'NO 1'],
 ];
@@ -48,11 +75,11 @@ const CUP = [
   'tpt' => ['por.taca.portugal', 'Portekiz Kupası', 'por'],
 ];
 // Avrupa kupası modeli için ülke katsayısı (bilinmeyen ülke 0,90)
-const SC = ['eng' => 1.25, 'ita' => 1.2, 'esp' => 1.2, 'ger' => 1.2, 'fra' => 1.15, 'por' => 1.05, 'tur' => 1.0, 'den' => 0.95, 'nor' => 0.92, 'usa' => 0.9];
+const SC = ['eng' => 1.25, 'ita' => 1.2, 'esp' => 1.2, 'ger' => 1.2, 'fra' => 1.15, 'por' => 1.05, 'tur' => 1.0, 'den' => 0.95, 'nor' => 0.92, 'usa' => 0.9, 'ned' => 1.05, 'bel' => 1.0, 'sco' => 0.95, 'aut' => 0.95, 'gre' => 0.95, 'rus' => 0.95, 'eng3' => 0.95, 'ksa' => 0.9, 'aus' => 0.85, 'mex' => 0.95, 'arg' => 0.95, 'bra' => 1.0, 'swe' => 0.9, 'jpn' => 0.9, 'chn' => 0.85];
 
 function all_sources() {
   $o = [];
-  foreach (DOM as $k => $d) { $o[$k] = $d[0]; $o[$k . '2'] = $d[2]; }
+  foreach (DOM as $k => $d) { $o[$k] = $d[0]; if ($d[2] !== '') $o[$k . '2'] = $d[2]; }
   foreach (EUR as $k => $d) $o[$k] = $d[0];
   foreach (CUP as $k => $d) $o[$k] = $d[0];
   return $o; // sıra önemli: önce ülke ligleri (takım adları bunlardan eşlenir)
