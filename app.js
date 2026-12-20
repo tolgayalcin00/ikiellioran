@@ -1294,10 +1294,11 @@ ${(() => {
   function searchHTML(q) {
     const n = trn(q).trim();
     if (!n) return "";
+    /* 21 Aralık: yeniden eskiye */
     const R = M.filter((m) => trn(m.h + " " + m.a + " " + m.c).includes(n)).sort(
-      (a, b) => (a.g || "").localeCompare(b.g || "") || a.t.localeCompare(b.t),
+      (a, b) => (b.g || DAY.today).localeCompare(a.g || DAY.today) || (b.t || "").localeCompare(a.t || ""),
     );
-    return `<section class="grp srch"><div class="gh" style="--gc:#888"><h2>Arama: “${esc(q.trim())}”</h2><span>${R.length} maç</span></div>${R.length ? R.map((m) => rowHTML(m, 1)).join("") : '<p class="emptyp" style="padding:14px 4px">Bu 5 günde eşleşen maç yok. Takım ya da lig adını farklı yazmayı dene.</p>'}</section>`;
+    return `<section class="grp srch"><div class="gh" style="--gc:#888"><h2>Arama: “${esc(q.trim())}”</h2><span>${R.length} maç</span></div>${R.length ? R.map((m) => rowHTML(m, 1)).join("") : '<p class="emptyp" style="padding:14px 4px">Sitedeki günlerde eşleşen maç yok. Takım ya da lig adını farklı yazmayı dene.</p>'}</section>`;
   }
   function favHTML() {
     const L = M.filter((m) => isFav(m.id)).sort((a, b) => (a.g || "").localeCompare(b.g || "") || a.t.localeCompare(b.t));
