@@ -382,14 +382,26 @@
   }
   function trendPage() {
     const T = typeof TRD != "undefined" ? TRD : {},
-      ks = Object.keys(T);
+      ks = Object.keys(T).filter((k) => k != "__all");
     const head = `<div class="w"><button class="back" id="bk">← Bülten</button><h1 class="pgt">Trendler</h1>`;
     if (!ks.length) {
       app.innerHTML = head + `<p class="emptyp">Trend verisi henüz yok; sunucudaki ilk güncellemeden sonra görünür.</p>${footHTML()}</div>`;
       document.getElementById("bk").onclick = () => goBack();
       return;
     }
-    if (!ks.includes(TRL)) TRL = ks.includes("tur") ? "tur" : ks[0];
+    /* 20 Aralık: "Tümü" — bütün liglerin takımları tek listede */
+    if (ks.length > 1 && !T.__all) {
+      const A = { n: "Tüm ligler" };
+      ks.forEach((k) =>
+        Object.entries(T[k]).forEach(([v, L]) => {
+          if (!Array.isArray(L)) return;
+          (A[v] = A[v] || []).push(...L.map((r) => Object.assign(r.slice(), { lg: T[k].n })));
+        }),
+      );
+      T.__all = A;
+    }
+    const ks2 = ks.length > 1 ? ["__all", ...ks] : ks;
+    if (!ks2.includes(TRL)) TRL = ks.includes("tur") ? "tur" : ks[0];
     const Mx = TRMS.find((x) => x[0] == TRM) || TRMS[0],
       L = T[TRL],
       rows = (L[TRV] || []).filter((r) => r[Mx[2]] != null).sort((a, b) => (b[Mx[2]] - a[Mx[2]] || b[1] - a[1]) * (window.TRD_ASC ? -1 : 1));
@@ -400,7 +412,7 @@
     app.innerHTML =
       head +
       `<p class="sint">Takımların bu sezonki lig maçlarında gol eğilimleri. Bir takıma dokununca sıradaki maçı açılır.</p>
-<div class="pcf tchips">${ks.map((k) => chip("data-trl", k, T[k].n, k == TRL)).join("")}</div>
+<div class="pcf tchips">${ks2.map((k) => chip("data-trl", k, k == "__all" ? "Tümü" : T[k].n, k == TRL)).join("")}</div>
 <div class="pcf tchips">${TRMS.map((x) => chip("data-trm", x[0], x[1], x[0] == TRM)).join("")}</div>
 <div class="pcf tchips">${TRVS.map((x) => chip("data-trv", x[0], x[1], x[0] == TRV)).join("")}<button type="button" id="trdir" class="lbd" aria-label="Sıralama yönü">${window.TRD_ASC ? "↑ en düşük" : "↓ en yüksek"}</button></div>
 <section class="pane"><div class="sec"><h3>${esc(L.n)} · ${esc(Mx[1])} · ${esc(TRVS.find((x) => x[0] == TRV)[1])}</h3>
@@ -410,7 +422,7 @@
           const nx = nextOf(r[0]),
             v = r[Mx[2]],
             w = Mx[3] ? v * 100 : Math.min(100, (v / 4.5) * 100);
-          return `<li><button type="button" class="tri" ${nx ? `data-id="${nx.id}"` : "disabled"}><span class="trn num">${i + 1}</span><span class="trt"><b>${esc(r[0])}</b><small>${r[1]} maç · maç başı ${f1(r[2])} gol (${f1(r[10])}–${f1(r[11])})${nx ? ` · sıradaki: ${esc(nx.h == r[0] ? nx.a : nx.h)} (${nx.h == r[0] ? "iç saha" : "deplasman"}, ${esc(dayShort(nx.g))})` : ""}</small></span><span class="trv"><b class="num">${val(v)}</b><i><u style="width:${w.toFixed(0)}%"></u></i></span></button></li>`;
+          return `<li><button type="button" class="tri" ${nx ? `data-id="${nx.id}"` : "disabled"}><span class="trn num">${i + 1}</span><span class="trt"><b>${esc(r[0])}</b><small>${r.lg ? esc(r.lg) + " · " : ""}${r[1]} maç · maç başı ${f1(r[2])} gol (${f1(r[10])}–${f1(r[11])})${nx ? ` · sıradaki: ${esc(nx.h == r[0] ? nx.a : nx.h)} (${nx.h == r[0] ? "iç saha" : "deplasman"}, ${esc(dayShort(nx.g))})` : ""}</small></span><span class="trv"><b class="num">${val(v)}</b><i><u style="width:${w.toFixed(0)}%"></u></i></span></button></li>`;
         })
         .join("")}</ol>
 <p class="hint">İY gol: ilk yarıda en az bir gol olan maçların oranı. Gol yemedi / atamadı: takımın gol yemediği / atamadığı maçların oranı. Küçük örneklemlerde (özellikle son 6 maç, iç saha, deplasman) oranlar şansa açıktır. Kaynak: ESPN maç sonuçları.</p></div></section>${footHTML()}</div>`;
@@ -2768,7 +2780,7 @@ ${imp.note ? `<p class="inote">${esc(imp.note)}</p>` : ""}</div>`;
     return `<div class="sec"><h3>Aktif seriler</h3><div class="srsw">${col(m.h, f.h)}${col(m.a, f.a)}</div><p class="hint">Son maçtan geriye kesintisiz süren seriler (en az 2 maç). Tüm turnuvalardaki son 10 maç üzerinden; yeşil olumlu, kırmızı olumsuz, gri gol eğilimi.</p></div>`;
   }
   function analysisPane(m, custom) {
-    return `${custom ? "" : seriesSec(m)}<div id="calc">${analysis(m)}</div>
+    return `<div id="calc">${analysis(m)}</div>
 ${m.notes ? `<div class="sec"><h3>İstatistik notları</h3><ul class="notes">${m.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>` : ""}
 ${
   custom
@@ -2957,6 +2969,7 @@ ${
           ["dakika", "Dakika · Canlı"],
           ["form", "Form"],
           ["h2h", "Aralarında"],
+          ["seri", "Seriler"],
         ]; /* tüm maçlarda aynı sekmeler; verisi olmayan bölüm boş durum mesajı gösterir */
     if (!tabs.some((t) => t[0] == tab)) tab = "ozet";
     const pane =
@@ -2974,6 +2987,8 @@ ${
                   ? F[m.id]
                     ? formPane(m)
                     : emptyPane("Form", "Bu maç için takımların son maç listesi yok. Otomatik güncellemedeki maçlarda son 10 maç ESPN sonuçlarından gelir.")
+                  : tab == "seri"
+                    ? seriesSec(m) ? `<section class="pane">${seriesSec(m)}</section>` : emptyPane("Seriler", "Bu maç için takımların son maç listesi yok.")
                   : tab == "h2h"
                     ? F[m.id] && F[m.id].h2 && F[m.id].h2.length && NM[m.id]
                       ? h2hPane(m)
