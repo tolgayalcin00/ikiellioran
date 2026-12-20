@@ -1,4 +1,4 @@
-# Geçici bakım: sitenin dosya boyutlarını ölçer (yalnızca okuma).
+# Geçici bakım: kullanılmayan dosyaları siler, sonra kalanları listeler ve hızı ölçer.
 name: Olcum
 on:
   workflow_dispatch:
@@ -6,36 +6,22 @@ jobs:
   m:
     runs-on: ubuntu-latest
     steps:
+      - name: lftp kur
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp >/dev/null
+      - name: Sil ve listele
+        env:
+          H: ${{ secrets.FTP_SERVER }}
+          U: ${{ secrets.FTP_USERNAME }}
+          P: ${{ secrets.FTP_PASSWORD }}
+          D: ${{ secrets.FTP_DIR }}
+        run: |
+          lftp -u "$U","$P" "$H" -e "set ftp:ssl-allow yes; set ssl:verify-certificate no; set net:timeout 20; set net:max-retries 2; cd \"$D\"; rm -f KURULUM.txt config error_log config.sample.php install.php; rmdir ../analiz; cls -1 ; bye"
       - name: Olc
         shell: bash
         run: |
-          for f in data.php app.js style.css data.js index.html; do
-            u="https://yesilmavisinop.com/stats/$f"
-            curl -s -o /tmp/r -w "$f ham=%{size_download} sure=%{time_total}s\n" "$u"
-            curl -s -o /dev/null -H 'Accept-Encoding: gzip' -D /tmp/h -w "$f gzip=%{size_download}\n" "$u"
-            grep -i "content-encoding\|cache-control" /tmp/h || true
+          for f in data.php app.js style.css data.js; do
+            curl -s -o /dev/null -H 'Accept-Encoding: gzip' -w "$f gzip=%{size_download} sure=%{time_total}s\n" "https://yesilmavisinop.com/stats/$f"
           done
-          curl -s https://yesilmavisinop.com/stats/data.php > /tmp/d.js
-          cat > /tmp/a.py <<'P'
-          import json
-          s = open('/tmp/d.js').read()
-          i = s.rfind('})(')
-          j = json.loads(s[i+3:s.rfind(');')])
-          L = lambda v: len(json.dumps(v, ensure_ascii=False))
-          for k, v in sorted(j.items(), key=lambda x: -L(x[1])):
-              print(k, L(v))
-          m = j.get('m', [])
-          print('mac', len(m))
-          for k in ['fm', 'notes', 'm3']:
-              print(' m.' + k, sum(L(x.get(k)) for x in m))
-          m3 = [x['m3'] for x in m if x.get('m3')]
-          if m3:
-              for k in m3[0]:
-                  print('  m3.' + k, sum(L(x.get(k)) for x in m3))
-          f = j.get('f', {})
-          if f:
-              k0 = list(f.values())[0]
-              print('f keys', list(k0.keys()) if isinstance(k0, dict) else type(k0))
-          P
-          sed -i 's/^          //' /tmp/a.py
-          python3 /tmp/a.py
+          for i in 1 2; do curl -s -o /dev/null -H 'Accept-Encoding: gzip' -w "data.php tekrar gzip=%{size_download} sure=%{time_total}s\n" "https://yesilmavisinop.com/stats/data.php"; done
+          curl -s -o /dev/null -w "ham=%{size_download}\n" https://yesilmavisinop.com/stats/data.php
+          curl -s -o /dev/null -w "config adresi: %{http_code}\n" https://yesilmavisinop.com/stats/config
