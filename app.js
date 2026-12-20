@@ -947,14 +947,14 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
     const L = [];
     DM.forEach((m) => goalSigs(m).forEach((s) => s.p >= HOMEMIN - 1e-9 && L.push({ m, s, G: goalPred(m) })));
     const head = `<div class="bnh"><h2>${day == DAY.today ? "Günün gol sinyalleri" : esc(dayShort(day)) + " · gol sinyalleri"}</h2><span>${L.length ? `${new Set(L.map((x) => x.m.id)).size}/${DM.length} maçta %65 ve üstü sinyal` : "Bu gün %65 ve üstü sinyal yok."}</span></div>`;
-    const hint = `<p class="hint">Sinyaller geriye dönük testten (1 Kasım–14 Aralık, ${BTT.n4} lig maçı; her maç yalnızca kendinden önceki sonuçlarla yeniden tahmin edildi). Sinyal eşikleri: 2,5 Üst ≥ %65 (testte %70, tüm maçlarda %58) ve KG Var ≥ %60 (testte %62, tüm maçlarda %56; KG Var'da model ortalamadan yalnızca biraz iyi). Ana sayfada yalnızca olasılığı %65 ve üstü olan sinyaller gösterilir; aynı maçta iki sinyal varsa tek satırda birlikte yazılır. Liste olasılığa göre sıralıdır. iddaa oranları ${esc(IDDSRC)} itibarıyla okundu, yalnızca bilgi içindir ve değişebilir; iddaa hafta sonu maçlarını bültene genelde birkaç gün önce ekler, henüz eklenmemiş maçlarda "oran henüz yok" yazar. 1,5 Üst zaten maçların %81'inde geldiği için (model fark yaratmıyor) sinyal verilmez. Örneklem küçük; oranlar garanti değildir.</p>`;
+    const hint = `<p class="hint">Sinyaller geriye dönük testten (1 Kasım–14 Aralık, ${BTT.n4} lig maçı; her maç yalnızca kendinden önceki sonuçlarla yeniden tahmin edildi). Sinyal eşikleri: 2,5 Üst ≥ %65 (testte %70, tüm maçlarda %58) ve KG Var ≥ %60 (testte %62, tüm maçlarda %56; KG Var'da model ortalamadan yalnızca biraz iyi). Ana sayfada yalnızca olasılığı %65 ve üstü olan sinyaller gösterilir; aynı maçta birden çok sinyal varsa yalnızca olasılığı en yüksek olan gösterilir. Liste olasılığa göre sıralıdır. iddaa oranları ${esc(IDDSRC)} itibarıyla okundu, yalnızca bilgi içindir ve değişebilir; iddaa hafta sonu maçlarını bültene genelde birkaç gün önce ekler, henüz eklenmemiş maçlarda "oran henüz yok" yazar. 1,5 Üst zaten maçların %81'inde geldiği için (model fark yaratmıyor) sinyal verilmez. Örneklem küçük; oranlar garanti değildir.</p>`;
     if (!DM.length) return "";
     if (!L.length) return `<section class="bnk">${head}${btTable()}${hint}</section>`;
     const BM = new Map();
     L.forEach((x) => (BM.has(x.m.id) ? BM.get(x.m.id) : BM.set(x.m.id, { m: x.m, it: [] }).get(x.m.id)).it.push(x.s));
     const grp = `${SGH}<ol class="sgo2">${[...BM.values()]
       .sort((a, b) => Math.max(...b.it.map((s) => s.p)) - Math.max(...a.it.map((s) => s.p)))
-      .map(({ m, it }) => sigRowG(m, it.sort((a, b) => b.p - a.p).map((s) => ({ k: s.k, p: s.p, o: iddO(m, s.k), r: evalBet(s.k, stOf(m)) }))))
+      .map(({ m, it }) => sigRowG(m, it.sort((a, b) => b.p - a.p).slice(0, 1).map((s) => ({ k: s.k, p: s.p, o: iddO(m, s.k), r: evalBet(s.k, stOf(m)) }))))
       .join("")}</ol>`;
     return `<section class="bnk">${head}${grp}${btTable()}${hint}</section>`;
   }
