@@ -380,6 +380,61 @@
     app.querySelectorAll(".xgr[data-id]").forEach((b) => (b.onclick = () => go("mac-" + b.dataset.id)));
     lbWire(app, LBS, xgPage);
   }
+  /* Seriler sayfası (20 Aralık): önümüzdeki maçlardaki takımların süren serileri.
+     "Bahse yarayan" bölümünde iki takımın aynı yöndeki serileri (2,5 Üst/Alt, KG Var/Yok) toplanır ve modelin olasılığıyla yan yana konur. */
+  const SRK = { "2,5 Üst": "Üst 2.5", "2,5 Alt": "Alt 2.5", "KG Var": "KG Var", "KG Yok": "KG Yok" };
+  function seriPage() {
+    const days = (DAY.days || [DAY.today]).filter((d) => d >= DAY.today);
+    if (!LB.srm) LB.srm = { f: { d: DAY.today }, s: "sum", d: -1 };
+    if (!LB.srt) LB.srt = { f: { d: DAY.today }, s: "k", d: -1 };
+    const dayF = { k: "d", l: "Gün", o: [["", "Bugün ve sonrası"], ...days.map((d) => [d, dayShort(d)])] };
+    const ML = M.filter((m) => !m.custom && F[m.id] && (F[m.id].h || F[m.id].a) && days.includes(m.g || DAY.today) && stK(m) == "pre");
+    /* 1) bahse yarayan: maç başına seçenek */
+    const pm = (m, k) => {
+      const G = goalPred(m);
+      return k == "Üst 2.5" ? G.o25 : k == "Alt 2.5" ? 1 - G.o25 : k == "KG Var" ? kgP(m) : 1 - kgP(m);
+    };
+    let B = [];
+    ML.forEach((m) => {
+      const H = liveStreaks(F[m.id].h || []),
+        A = liveStreaks(F[m.id].a || []);
+      Object.keys(SRK).forEach((n) => {
+        const h = (H.find((x) => x.n == n) || {}).k || 0,
+          a = (A.find((x) => x.n == n) || {}).k || 0;
+        if (h >= 2 && a >= 2) B.push({ m, n, h, a, sum: h + a, min: Math.min(h, a), p: pm(m, SRK[n]), o: iddO(m, SRK[n]) });
+      });
+    });
+    const bs = lbs("srm"),
+      barB = lbar("srm", [dayF, { k: "n", l: "Seri", o: [["", "Tümü"], ...Object.keys(SRK).map((n) => [n, n])] }, { k: "lg", l: "Lig", o: ligOpts(B, (x) => comp(x.m)) }], [["sum", "İki takımın toplamı", -1], ["min", "Kısa olan seri", -1], ["p", "Model olasılığı", -1], ["t", "Saat", 1]]);
+    if (bs.f.d) B = B.filter((x) => (x.m.g || DAY.today) == bs.f.d);
+    if (bs.f.n) B = B.filter((x) => x.n == bs.f.n);
+    if (bs.f.lg) B = B.filter((x) => comp(x.m) == bs.f.lg);
+    B = lbSort(B, (x) => (bs.s == "t" ? (x.m.g || "") + (x.m.t || "") : x[bs.s]), bs.d);
+    /* 2) en uzun seriler: takım başına */
+    let T = [];
+    ML.forEach((m) =>
+      [
+        [m.h, F[m.id].h, m.a, "iç saha"],
+        [m.a, F[m.id].a, m.h, "deplasman"],
+      ].forEach(([t, L, op, ven]) => liveStreaks(L || []).forEach((x) => x.k >= 3 && T.push({ m, t, op, ven, n: x.n, k: x.k, c: x.c, all: x.k >= (L || []).length }))),
+    );
+    const ts = lbs("srt"),
+      types = [...new Set(T.map((x) => x.n))],
+      barT = lbar("srt", [dayF, { k: "n", l: "Seri", o: [["", "Tümü"], ...types.map((n) => [n, n])] }, { k: "c", l: "Yön", o: [["", "Tümü"], ["g", "Olumlu"], ["b", "Olumsuz"], ["n", "Gol eğilimi"]] }], [["k", "Seri uzunluğu", -1], ["t", "Saat", 1]]);
+    if (ts.f.d) T = T.filter((x) => (x.m.g || DAY.today) == ts.f.d);
+    if (ts.f.n) T = T.filter((x) => x.n == ts.f.n);
+    if (ts.f.c) T = T.filter((x) => x.c == ts.f.c);
+    T = lbSort(T, (x) => (ts.s == "t" ? (x.m.g || "") + (x.m.t || "") : x.k), ts.d);
+    const when = (m) => `${esc(dayShort(m.g || DAY.today))} ${esc(m.t || "")} · ${esc(comp(m))}`;
+    app.innerHTML = `<div class="w"><button class="back" id="bk">← Bülten</button><h1 class="pgt">Seriler</h1><p class="sint">Önümüzdeki maçlara çıkacak takımların şu an süren serileri (tüm turnuvalarda son 10 maç). Analize bakmadan önce eğilimi görmek için.</p>
+<section class="pane"><div class="sec"><h3>Bahse yarayan seriler</h3><p class="hint" style="margin:0 0 8px">İki takımın da aynı yönde en az 2 maçlık serisi olan maçlar. Model sütunu, M3'ün o seçenek için verdiği olasılık: seri ile model aynı yönü gösteriyorsa ikisi birbirini destekliyor demektir.</p>${barB}
+${B.length ? `<ol class="srl">${B.slice(0, 60).map((x) => `<li><button type="button" class="srr" data-id="${x.m.id}"><span class="srm"><small>${when(x.m)}</small><b>${esc(x.m.h)} – ${esc(x.m.a)}</b><span class="srk"><em>${esc(x.n)}</em> ${esc(x.m.h)} <b class="num">${x.h}</b> · ${esc(x.m.a)} <b class="num">${x.a}</b> maçtır</span></span><span class="srv"><b class="num">${x.sum}</b><small>toplam</small><small class="num ${x.p >= 0.6 ? "vgood" : x.p < 0.45 ? "vbad" : ""}">model ${pc(x.p)}</small>${x.o ? `<small class="num">oran ${oddf(x.o)}</small>` : ""}</span></button></li>`).join("")}</ol>` : '<p class="emptyp">Bu filtreye uyan maç yok.</p>'}</div>
+<div class="sec"><h3>En uzun seriler</h3><p class="hint" style="margin:0 0 8px">En az 3 maçtır süren seriler, en uzundan kısaya. Yeşil olumlu, kırmızı olumsuz, gri gol eğilimi.</p>${barT}
+${T.length ? `<ol class="srl">${T.slice(0, 80).map((x) => `<li><button type="button" class="srr sr-${x.c}" data-id="${x.m.id}"><span class="srn num">${x.k}</span><span class="srm"><small>${when(x.m)}</small><b>${esc(x.t)} <em>${esc(x.n)}</em></b><span class="srk">${x.all ? "son " + x.k + " maçın hepsi" : x.k + " maçtır"} · sıradaki: ${esc(x.op)} (${x.ven})</span></span></button></li>`).join("")}</ol>` : '<p class="emptyp">Bu filtreye uyan seri yok.</p>'}</div></section>${footHTML()}</div>`;
+    document.getElementById("bk").onclick = () => goBack();
+    app.querySelectorAll(".srr[data-id]").forEach((b) => (b.onclick = () => go("mac-" + b.dataset.id)));
+    lbWire(app, { srm: [["sum", "", -1], ["min", "", -1], ["p", "", -1], ["t", "", 1]], srt: [["k", "", -1], ["t", "", 1]] }, seriPage);
+  }
   function trendPage() {
     const T = typeof TRD != "undefined" ? TRD : {},
       ks = Object.keys(T).filter((k) => k != "__all");
@@ -586,7 +641,7 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
   /* Alt bilgi (bülten, maç ve profil sayfalarında) */
   const footHTML = () => `<footer class="ft">
 <div class="ft-top"><a class="ft-brand" href="#" data-ft=""><img src="logo.svg?v=6" alt="" width="34" height="34">ikiellioran</a><p>İstatistiğe dayalı toplam gol tahminleri, Üst sinyalleri ve iddaa oranları.</p></div>
-<nav class="ft-nav" aria-label="Alt menü"><button type="button" data-ft="">Bülten</button><button type="button" data-ft="gol">Beklenen gol</button><button type="button" data-ft="trend">Trendler</button><button type="button" data-ft="dogruluk">Doğruluk</button><button type="button" data-ft="profil">Profilim</button><button type="button" data-ft="top">Yukarı ↑</button></nav>
+<nav class="ft-nav" aria-label="Alt menü"><button type="button" data-ft="">Bülten</button><button type="button" data-ft="gol">Beklenen gol</button><button type="button" data-ft="seri">Seriler</button><button type="button" data-ft="trend">Trendler</button><button type="button" data-ft="dogruluk">Doğruluk</button><button type="button" data-ft="profil">Profilim</button><button type="button" data-ft="top">Yukarı ↑</button></nav>
 <dl class="ft-info"><div><dt>Son güncelleme</dt><dd>${esc(DAY.data || "")}</dd></div><div><dt>Kaynaklar</dt><dd>ESPN · iddaa.com · Mackolik</dd></div><div><dt>Kapsam</dt><dd>40'tan fazla lig · 3 Avrupa kupası · 8 ulusal kupa</dd></div></dl>
 <div class="ft-warn"><span class="ft-18">18+</span><p>Tahminler garanti değildir; kaybetmeyi göze alamayacağın parayla oynama. Türkiye'de yalnızca lisanslı kanallar yasaldır. Sonuçlar 90 dakikaya göredir; oranlar yalnızca bilgi içindir.</p></div>
 <p class="ft-copy">© ${String(DAY.today || "").slice(0, 4) || new Date().getFullYear()} ikiellioran</p></footer>`;
@@ -1784,7 +1839,7 @@ ${banko(DM)}
 
 ${DM.length ? "" : `<section class="empty"><b>${esc(dayLong(day))}</b><p>Kapsadığımız liglerde bu tarihte maç yok. Bazı ligler kış arasında; bültenin geri kalanı aşağıda.</p><button class="btn" id="nxd">Maç olan ilk güne git →</button></section>`}
 ${DM.length ? bbar : ""}${DM.length && !BL.length ? '<p class="emptyp">Bu filtreye uyan maç yok.</p>' : ""}${groups.map((g) => `<section class="grp"><div class="gh" style="--gc:${CC[g.n] || "#0c0c0e"}"><h2>${esc(g.n)}</h2><span>${g.m.length} maç</span></div>${g.m.map((m) => rowHTML(m)).join("")}</section>`).join("")}${restSec(day)}
-<div class="ctas"><button class="cta" data-ft="gol"><div><b>Beklenen gol listesi</b><span>5 günün maçları beklenen gole göre, filtrele ve sırala</span></div><span class="arr">→</span></button><button class="cta" data-ft="trend"><div><b>Trendler</b><span>Takımların Üst, KG ve ilk yarı gol sıralamaları</span></div><span class="arr">→</span></button><button class="cta" data-ft="dogruluk"><div><b>Model doğruluğu</b><span>Model %60 dediğinde gerçekte ne kadar tuttu?</span></div><span class="arr">→</span></button></div>
+<div class="ctas"><button class="cta" data-ft="seri"><div><b>Seriler</b><span>En uzun seriler ve bahse yarayan seriler</span></div><span class="arr">→</span></button><button class="cta" data-ft="gol"><div><b>Beklenen gol listesi</b><span>5 günün maçları beklenen gole göre, filtrele ve sırala</span></div><span class="arr">→</span></button><button class="cta" data-ft="trend"><div><b>Trendler</b><span>Takımların Üst, KG ve ilk yarı gol sıralamaları</span></div><span class="arr">→</span></button><button class="cta" data-ft="dogruluk"><div><b>Model doğruluğu</b><span>Model %60 dediğinde gerçekte ne kadar tuttu?</span></div><span class="arr">→</span></button></div>
 <button class="cta" data-id="ozel"><div><b>Kendi maçını analiz et</b><span>Gol ortalamalarını gir, olasılıkları gör</span></div><span class="arr">→</span></button>
 </div>${hintBtn()}${footHTML()}</div>`;
     wireRows(app);
@@ -3279,6 +3334,8 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
       profilePage();
     } else if (h == "admin") {
       adminPage();
+    } else if (h == "seri") {
+      seriPage();
     } else if (h == "gol") {
       xgPage();
     } else if (h == "trend") {

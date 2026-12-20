@@ -4955,3 +4955,21 @@ html .od .top.rL { background: #d93a3a !important; border-color: #d93a3a !import
 html .od .top.rw { background: color-mix(in srgb, #1f9d55 55%, var(--chip)) !important; border-color: #1f9d55 !important; }
 html .od .top.rl { background: color-mix(in srgb, #d93a3a 55%, var(--chip)) !important; border-color: #d93a3a !important; }
 html .od .top small, html .od .top b { color: #fff; }
+
+/* seriler sayfası (20 Aralık) */
+.srl { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.srr { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); border-left: 4px solid var(--ac); background: var(--card); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.srr:hover { background: var(--chip); }
+.srr.sr-g { border-left-color: #1f9d55; } .srr.sr-b { border-left-color: #d93a3a; } .srr.sr-n { border-left-color: var(--soft); }
+.srr:has(.srn) { grid-template-columns: 40px minmax(0, 1fr); }
+.srn { font-size: 22px; font-weight: 800; text-align: center; }
+.sr-g .srn { color: var(--tg, #1f9d55); } .sr-b .srn { color: var(--tr, #d93a3a); }
+.srm { display: grid; gap: 2px; min-width: 0; }
+.srm small { font-size: 11.5px; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.srm > b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.srm em { font-style: normal; color: var(--ac); }
+.srk { font-size: 12.5px; color: var(--mut); }
+.srk b { color: var(--ink); }
+.srv { display: grid; justify-items: end; gap: 1px; }
+.srv > b { font-size: 22px; font-weight: 800; color: var(--ac); line-height: 1; }
+.srv small { font-size: 11px; color: var(--mut); }
