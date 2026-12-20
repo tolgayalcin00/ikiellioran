@@ -4946,3 +4946,12 @@ td > .ast:first-child { margin-left: 0; }
 .lgt td .lgq { margin-left: 0; }
 .srw .sk small { display: grid; justify-items: start; gap: 2px; }
 .srw .sk .lgq { margin-left: 0; font-size: 9.5px; line-height: 14px; padding: 0 4px; }
+/* maç satırı (20 Aralık): beklenen skor ve seçili kutunun sonucu */
+.xsc { display: block; margin-top: 6px; font-size: 13px; color: var(--mut); font-weight: 600; }
+.xsc b { color: var(--ink); font-size: 14px; margin-left: 2px; }
+html .od .top { background: var(--ac); border-color: var(--ac); color: #fff; }
+html .od .top.rW { background: #1f9d55 !important; border-color: #1f9d55 !important; }
+html .od .top.rL { background: #d93a3a !important; border-color: #d93a3a !important; }
+html .od .top.rw { background: color-mix(in srgb, #1f9d55 55%, var(--chip)) !important; border-color: #1f9d55 !important; }
+html .od .top.rl { background: color-mix(in srgb, #d93a3a 55%, var(--chip)) !important; border-color: #d93a3a !important; }
+html .od .top small, html .od .top b { color: #fff; }

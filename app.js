@@ -753,6 +753,11 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
     return { lam, d, ov, o15: ov["1.5"], o25: ov["2.5"], o35: ov["3.5"] };
   }
   /* Skor tahmini: iki takımın gol beklentisinden bağımsız Poisson ile en olası skorlar */
+  /* maç satırında seçili kutu: 2,5 Üst, 3,5 Üst, KG Var içinden en yüksek yüzde */
+  function rowPick(m) {
+    const G = goalPred(m);
+    return [{ k: "Üst 2.5", p: G.o25 }, { k: "Üst 3.5", p: G.o35 }, { k: "KG Var", p: kgP(m) }].sort((a, b) => b.p - a.p)[0];
+  }
   function scorePred(m) {
     const L = [];
     for (let i = 0; i <= 6; i++) for (let j = 0; j <= 6; j++) L.push([pf(m.lh, i) * pf(m.la, j), i, j]);
@@ -1292,9 +1297,8 @@ ${(() => {
   function rowRes(m) {
     const st = stOf(m);
     if (!st || st.st != "post" || !st.s) return null;
-    /* 20 Aralık: çubuk rengi ana sayfa listesindeki seçeneğe göre; listede yoksa 2,5 Üst */
-    const s = homePick(m),
-      r = evalBet(s ? s.k : "Üst 2.5", st);
+    /* 20 Aralık: çubuk rengi satırdaki seçili kutuya (en yüksek yüzde) göre */
+    const r = evalBet(rowPick(m).k, st);
     return r == "W" || r == "L" ? r : null;
   }
   /* Satır çubuğu rengi (18 Aralık): başlamamış gri, oynanıyor sarı, kazandı yeşil, kaybetti kırmızı */
@@ -1315,28 +1319,15 @@ ${(() => {
       rc = barCol(m);
 
     return `<div class="rw"><button class="row" style="--c1:${rc || H[0]};--c2:${rc || A[0]}" data-id="${m.id}" aria-label="${esc(m.h)} – ${esc(m.a)} analizini aç"><div class="tm">${scoreTag(m)}<span class="t">${sd ? esc(dayShort(m.g || DAY.today)) + " · " : ""}${esc(m.t)} · ${esc(FLAT ? comp(m) : m.c.split(" · ")[1] || "")}</span><span class="n"><i class="dot" style="background:${H[0]}"></i>${esc(m.h)}</span><span class="n"><i class="dot" style="background:${A[0]}"></i>${esc(m.a)}</span>${tipChip(m)}${typeof OZ != "undefined" && OZ[m.id] && (OZ[m.id].tag || OZ[m.id].d) ? `<span class="ozc${OZ[m.id].d ? " d" : ""}">${OZ[m.id].d ? "Derbi" : ""}${OZ[m.id].d && OZ[m.id].tag ? " · " : ""}${esc(OZ[m.id].tag || "")}</span>` : ""}${(() => {
-      const G = goalPred(m),
-        S = goalSigs(m);
-      return (S.length
-        ? S.map((s) => {
-            const r = evalBet(s.k, stOf(m)),
-              o = iddO(m, s.k);
-            return `<span class="chip${bcls(r)}">${r ? BST[r][1] + " " : ""}${esc(mkName(s.k))} ${pc(s.p)}${r ? " · " + BST[r][0] : ""}${o ? " · " + esc(osrc(m)) + " " + oddf(o) : r ? " · oran yok" : ""}</span>`;
-          }).join("")
-        : "") + (S.length ? "" : (() => {
-            /* sinyal yoksa: biten maçta modelin 2,5 Üst tahmininin sonucu yine yazılsın */
-            const st = stOf(m),
-              r = st && st.st != "pre" && st.s ? evalBet("Üst 2.5", st) : null;
-            return r
-              ? `<span class="chip${bcls(r)}">${BST[r][1]} 2,5 Üst ${pc(G.o25)} · ${st.s[0] + st.s[1]} gol · ${BST[r][0]}${(() => {
-                  const o = iddO(m, "Üst 2.5");
-                  return o ? " · " + esc(osrc(m)) + " " + oddf(o) : " · oran yok";
-                })()}</span>`
-              : `<span class="chip" style="opacity:.6">Beklenen ${f1(G.lam)} gol · net sinyal yok</span>`;
-          })());
+      const sp = scorePred(m)[0];
+      return `<span class="xsc">Beklenen skor: <b class="num">${sp[1]}-${sp[2]}</b></span>`;
     })()}</div><div class="od">${(() => {
-      const G = goalPred(m);
-      return `<div><small>Gol</small><b class="num">${f1(G.lam)}</b></div><div class="${G.o25 >= 0.6 && G.o35 < 0.5 ? "top" : ""}" style="--bc:#c0392b;--bt:#fff"><small>2,5 Üst</small><b class="num">${pc(G.o25)}</b></div><div class="${G.o35 >= 0.5 ? "top" : ""}" style="--bc:#c0392b;--bt:#fff"><small>3,5 Üst</small><b class="num">${pc(G.o35)}</b></div><div><small>KG Var</small><b class="num">${pc(kgP(m))}</b></div>`;
+      /* 20 Aralık: en yüksek yüzdeli kutu seçili; maç bitince tuttuysa yeşil, tutmadıysa kırmızı */
+      const G = goalPred(m),
+        pk = rowPick(m),
+        r = evalBet(pk.k, stOf(m)),
+        bx = (k, lbl, p) => `<div class="${k == pk.k ? "top" + (r ? " r" + r : "") : ""}"><small>${lbl}</small><b class="num">${pc(p)}</b></div>`;
+      return `<div><small>Gol</small><b class="num">${f1(G.lam)}</b></div>${bx("Üst 2.5", "2,5 Üst", G.o25)}${bx("Üst 3.5", "3,5 Üst", G.o35)}${bx("KG Var", "KG Var", kgP(m))}`;
     })()}</div></button>${favBtn(m.id)}</div>`;
   }
 
