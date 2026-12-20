@@ -24,14 +24,10 @@ jobs:
           P
           sed -i 's/^          //' /tmp/a.py; python3 /tmp/a.py
           set +e +o pipefail
-          id=$(head -1 /tmp/ids)
-          curl -sL -A "$UA" -e 'https://arsiv.mackolik.com/' -o /tmp/p "https://arsiv.mackolik.com/Match/Default.aspx?id=$id"
-          echo "--- ajax/handler adresleri"; grep -o -i '[A-Za-z/._-]*\(Handler\|ashx\|asmx\|aspx\)[^"'"'"' )]*' /tmp/p | sort -u | head -40
-          echo "--- sekmeler"; grep -o -i '<li[^>]*>[^<]\{0,40\}<\|<a[^>]*tab[^>]*>[^<]\{0,40\}' /tmp/p | head -30
-          echo "--- Kadro geçenler"; grep -o -i '.\{80\}kadro.\{80\}' /tmp/p | head -10
-          python3 - <<'P'
-          import re
-          s=open('/tmp/p',encoding='utf-8',errors='ignore').read()
-          for k in ['missing','Missing','sakat','Sakat','Cezal','cezal','injur','Eksik','eksik','Absent','sidelined']:
-              for m in list(re.finditer(k,s))[:3]: print(k,'::',repr(s[max(0,m.start()-120):m.start()+120]))
-          P
+          for id in $(cat /tmp/ids); do
+          for c in "MatchHandler.aspx?command=optaStats&id=$id" "MatchHandler.aspx?command=rbStats&id=$id" "MatchHandler.aspx?command=optaTopPerformers&id=$id" "MatchHandler.aspx?command=missingPlayers&id=$id" "MatchHandler.aspx?command=lineups&id=$id" "MatchHandler.aspx?command=squad&id=$id"; do
+            curl -sL -A "$UA" -e "https://arsiv.mackolik.com/Match/Default.aspx?id=$id" -H 'X-Requested-With: XMLHttpRequest' -o /tmp/q -w "$c -> %{http_code} %{size_download}\n" "https://arsiv.mackolik.com/AjaxHandlers/$c"
+            head -c 300 /tmp/q | tr '\n' ' '; echo
+            grep -o -i '.\{60\}\(sakat\|cezal\|injur\|suspend\|missing\).\{60\}' /tmp/q | head -5
+          done
+          done
