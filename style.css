@@ -4973,3 +4973,29 @@ html .od .top small, html .od .top b { color: #fff; }
 .srv { display: grid; justify-items: end; gap: 1px; }
 .srv > b { font-size: 22px; font-weight: 800; color: var(--ac); line-height: 1; }
 .srv small { font-size: 11px; color: var(--mut); }
+/* maç sayfası yıldızları (20 Aralık): model yıldızı yanıp söner, admin önerisi altın rozet */
+@keyframes sgnPulse {
+  0%, 100% { opacity: 1; transform: scale(1); text-shadow: 0 0 4px rgba(255, 138, 61, .95), 0 0 12px rgba(255, 138, 61, .7), 0 0 22px rgba(255, 138, 61, .45); }
+  50% { opacity: .35; transform: scale(.82); text-shadow: 0 0 2px rgba(255, 138, 61, .4); }
+}
+.stt .sgn, .pick .sgn {
+  display: inline-block; font-size: 1.7em; line-height: 1; color: #ff8a3d; vertical-align: -3px;
+  animation: sgnPulse 1.4s ease-in-out infinite;
+}
+html:not(.dark) .stt .sgn, html:not(.dark) .pick .sgn { color: #e06410; }
+@keyframes astShine {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 197, 24, .75), 0 0 10px rgba(245, 197, 24, .55); }
+  50% { box-shadow: 0 0 0 5px rgba(245, 197, 24, 0), 0 0 18px rgba(245, 197, 24, .85); }
+}
+.stt .ast, .pick .ast {
+  display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 2px 8px 2px 6px;
+  border-radius: 999px; background: linear-gradient(135deg, #ffe27a, #f5b400); color: #1c1600 !important;
+  font-size: 12px; font-weight: 800; letter-spacing: .04em; text-shadow: none; vertical-align: 1px;
+  animation: astShine 1.8s ease-in-out infinite;
+}
+.stt .ast::after, .pick .ast::after { content: "ADMİN"; font-size: 9.5px; letter-spacing: .08em; }
+.stt tr:has(.ast) td, .pick tr:has(.ast) td { background: color-mix(in srgb, #f5c518 10%, transparent); }
+.stt tr:has(.ast) td:first-child, .pick tr:has(.ast) td:first-child { box-shadow: inset 3px 0 0 #f5c518; }
+@media (prefers-reduced-motion: reduce) {
+  .stt .sgn, .pick .sgn, .stt .ast, .pick .ast { animation: none; }
+}
