@@ -24,10 +24,14 @@ jobs:
           P
           sed -i 's/^          //' /tmp/a.py; python3 /tmp/a.py
           set +e +o pipefail
-          for id in $(cat /tmp/ids); do
-            for u in "https://www.mackolik.com/Mac/$id/" "https://www.mackolik.com/mac/x/$id" "https://arsiv.sahadan.com/Mac/$id/" "https://www.sahadan.com/Mac/$id/" "https://arsiv.mackolik.com/Match/Default.aspx?id=$id" "https://m.mackolik.com/Mac/$id"; do
-              curl -sL -A "$UA" -e 'https://www.mackolik.com/' -o /tmp/p -w "$u -> %{http_code} %{size_download} bayt son=%{url_effective}\n" "$u"
-              grep -o -i 'sakat[^<"]\{0,60\}\|cezal[^<"]\{0,60\}\|eksik[^<"]\{0,40\}\|injur[^<"]\{0,40\}' /tmp/p | sort -u | head -8
-              grep -o '"[^"]*/api/[^"]*"' /tmp/p | sort -u | head -8
-            done
-          done
+          id=$(head -1 /tmp/ids)
+          curl -sL -A "$UA" -e 'https://arsiv.mackolik.com/' -o /tmp/p "https://arsiv.mackolik.com/Match/Default.aspx?id=$id"
+          echo "--- ajax/handler adresleri"; grep -o -i '[A-Za-z/._-]*\(Handler\|ashx\|asmx\|aspx\)[^"'"'"' )]*' /tmp/p | sort -u | head -40
+          echo "--- sekmeler"; grep -o -i '<li[^>]*>[^<]\{0,40\}<\|<a[^>]*tab[^>]*>[^<]\{0,40\}' /tmp/p | head -30
+          echo "--- Kadro geçenler"; grep -o -i '.\{80\}kadro.\{80\}' /tmp/p | head -10
+          python3 - <<'P'
+          import re
+          s=open('/tmp/p',encoding='utf-8',errors='ignore').read()
+          for k in ['missing','Missing','sakat','Sakat','Cezal','cezal','injur','Eksik','eksik','Absent','sidelined']:
+              for m in list(re.finditer(k,s))[:3]: print(k,'::',repr(s[max(0,m.start()-120):m.start()+120]))
+          P
