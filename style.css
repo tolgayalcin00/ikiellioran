@@ -4843,3 +4843,14 @@ html .srw .sp { font-family: var(--hd); font-size: 24px; font-weight: 700; color
 html .srw .sk { font-family: var(--hd); font-weight: 600; font-size: 15px; letter-spacing: .02em; }
 html .srw .so { font-family: var(--hd); font-weight: 500; font-size: 15px; }
 html .hero h1 { font-size: 30px; }
+/* kısayol alt yazıları ve sinyal karnesi (21 Aralık) */
+html .hlt button { display: grid; gap: 1px; justify-items: start; text-align: left; padding: 8px 10px; min-height: 52px; }
+html .hlt button small { font-family: "Hanken Grotesk", system-ui, sans-serif; font-size: 11px; font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+html .hlt button:first-child small { color: var(--acx); opacity: .8; }
+.karne { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 12px; border-top: 1px solid var(--line2); padding-top: 12px; text-align: center; }
+.karne div { display: grid; gap: 2px; padding: 0 4px; }
+.karne div + div { border-left: 1px solid var(--line2); }
+.karne b { font-family: var(--hd); font-size: 22px; font-weight: 700; line-height: 1.1; }
+.karne span { font-size: 11px; color: var(--soft); }
+.karne .vgood { color: var(--wtx); } .karne .vbad { color: var(--ltx); }
+.karnet { margin: 6px 0 0; font-size: 11px; color: var(--soft); text-align: center; }

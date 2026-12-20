@@ -873,6 +873,51 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
     const x = lgRec(m);
     return x.n ? `<i class="lgq lg-${x.cls}" title="Bu ligde listedeki sinyaller: ${x.w}/${x.n} tuttu (${LGCN[x.cls]})">lig %${Math.round(x.r * 100)}</i>` : "";
   };
+  /* 21 Aralık (Skorbord): kısayolların altındaki kısa bilgi ve sinyal karnesi */
+  function seriCount(d) {
+    let n = 0;
+    M.forEach((m) => {
+      if (m.custom || (m.g || DAY.today) != d || stK(m) != "pre" || !F[m.id] || !(F[m.id].h || F[m.id].a)) return;
+      const H = liveStreaks(F[m.id].h || []),
+        A = liveStreaks(F[m.id].a || []);
+      Object.keys(SRK).forEach((k) => {
+        const h = (H.find((x) => x.n == k) || {}).k || 0,
+          a = (A.find((x) => x.n == k) || {}).k || 0;
+        if (h >= 2 && a >= 2) n++;
+      });
+    });
+    return n;
+  }
+  function hltNav() {
+    const T = typeof TIPS != "undefined" ? TIPS : {},
+      nt = Object.keys(T).filter((id) => M.some((m) => m.id == id && (m.g || DAY.today) == day)).length,
+      ns = day >= DAY.today ? seriCount(day) : 0,
+      dl = day == DAY.today ? "bugün" : dayShort(day);
+    const b = (ft, t, s) => `<button type="button" data-ft="${ft}"><span>${t}</span><small>${esc(s)}</small></button>`;
+    return `<nav class="hlk hlt" aria-label="Kısayollar">${b("oneriler", "Öneriler", nt ? `Editör · ${nt} ${dl}` : "Editör tercihleri")}${b("seri", "Seriler", ns ? `${ns} seri · ${dl}` : "En uzun seriler")}${b("trend", "Trendler", "Lig sıralamaları")}</nav>`;
+  }
+  /* sinyal karnesi: sitede yüklü geçmiş günlerde ana sayfa listesindeki seçenekler */
+  function karne() {
+    const yd = yday();
+    let n = 0, w = 0, yn = 0, yw = 0, net = 0, no = 0, d0 = null;
+    M.forEach((m) => {
+      const g = m.g || DAY.today;
+      if (g >= DAY.today) return;
+      const s = homePick(m);
+      if (!s) return;
+      const r = evalBet(s.k, stOf(m));
+      if (r != "W" && r != "L") return;
+      n++;
+      if (r == "W") w++;
+      if (!d0 || g < d0) d0 = g;
+      if (g == yd) (yn++, r == "W" && yw++);
+      const o = iddO(m, s.k);
+      if (o && o > 1.001) (no++, (net += r == "W" ? (o - 1) * 100 : -100));
+    });
+    if (!n) return "";
+    const it = (v, l, c) => `<div><b class="num${c ? " " + c : ""}">${v}</b><span>${l}</span></div>`;
+    return `<div class="karne">${it("%" + Math.round((w / n) * 100), `isabet · ${n} maç`, w * 100 >= n * 65 ? "vgood" : w * 100 < n * 55 ? "vbad" : "")}${it(yn ? `${yw}/${yn}` : "—", "dün tutan")}${it(no ? (net >= 0 ? "+" : "−") + Math.abs(Math.round(net)) + " TL" : "—", "100 TL ile net", no ? (net >= 0 ? "vgood" : "vbad") : "")}</div><p class="karnet">${d0 ? esc(dayShort(d0)) + "'dan bu yana" : ""}, ana sayfa listesindeki seçenekler.</p>`;
+  }
   function liveBar(DM) {
     const L = DM.filter((m) => {
       const st = stOf(m);
@@ -1087,7 +1132,7 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
     const head = `<div class="bnh"><h2>${day == DAY.today ? "Günün gol sinyalleri" : esc(dayShort(day)) + " · gol sinyalleri"}</h2><span>${L.length ? `${new Set(L.map((x) => x.m.id)).size}/${DM.length} maçta %${Math.round(HOMEMIN * 100)} ve üstü sinyal` : `Bu gün %${Math.round(HOMEMIN * 100)} ve üstü sinyal yok.`}</span></div>`;
     const hint = `<p class="hint">Sinyaller geriye dönük testten (1 Kasım–14 Aralık, ${BTT.n4} lig maçı; her maç yalnızca kendinden önceki sonuçlarla yeniden tahmin edildi). Sinyal eşikleri: 2,5 Üst ≥ %65 (testte %70, tüm maçlarda %58) ve KG Var ≥ %60 (testte %62, tüm maçlarda %56; KG Var'da model ortalamadan yalnızca biraz iyi). Ana sayfada yalnızca olasılığı %${Math.round(HOMEMIN * 100)} ve üstü olan sinyaller gösterilir; aynı maçta birden çok sinyal varsa yalnızca olasılığı en yüksek olan gösterilir. Liste olasılığa göre sıralıdır. iddaa oranları ${esc(IDDSRC)} itibarıyla okundu, yalnızca bilgi içindir ve değişebilir; iddaa hafta sonu maçlarını bültene genelde birkaç gün önce ekler, henüz eklenmemiş maçlarda "oran henüz yok" yazar. 1,5 Üst zaten maçların %81'inde geldiği için (model fark yaratmıyor) sinyal verilmez. Örneklem küçük; oranlar garanti değildir.</p>`;
     if (!DM.length) return "";
-    if (!L.length) return `<section class="bnk">${head}${btTable()}${hint}</section>`;
+    if (!L.length) return `<section class="bnk">${head}${karne()}${btTable()}${hint}</section>`;
     const BM = new Map();
     L.forEach((x) => (BM.has(x.m.id) ? BM.get(x.m.id) : BM.set(x.m.id, { m: x.m, it: [] }).get(x.m.id)).it.push(x.s));
     /* maç başına tek seçenek: en olası */
@@ -1111,7 +1156,7 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
     if (st.f.lg) R = R.filter((x) => comp(x.m) == st.f.lg);
     R = lbSort(R, (x) => (st.s == "t" ? x.m.t || "" : st.s == "o" ? x.o || null : st.s == "lq" ? (lgRec(x.m).n >= LGMIN ? lgRec(x.m).r : null) : x.p), st.d);
     const grp = `${lbN(bar, R.length, "sinyal")}${R.length ? `${SGH}<ol class="sgo2">${R.map((x) => sigRowG(x.m, [x])).join("")}</ol>` : '<p class="emptyp">Bu filtreye uyan sinyal yok.</p>'}`;
-    return `<section class="bnk">${head}${grp}${btTable()}${hint}</section>`;
+    return `<section class="bnk">${head}${grp}${karne()}${btTable()}${hint}</section>`;
   }
   function histSec(m) {
     const S = (typeof GS != "undefined" && GS[m.id]) || null;
@@ -1790,7 +1835,7 @@ ${(() => {
         n: bs.s == "gol" ? "Beklenen gole göre" : LBS.bul.find((x) => x[0] == bs.s)[1] + " sırasıyla",
         m: lbSort(BL, (m) => (bs.s == "t" ? m.t || "" : bs.s == "gol" ? m.lh + m.la : bs.s == "u25" ? u25(m) : kgP(m)), bs.d),
       });
-    app.innerHTML = `<div class="w"><nav class="hlk hlt" aria-label="Kısayollar"><button type="button" data-ft="oneriler">Öneriler</button><button type="button" data-ft="seri">Seriler</button><button type="button" data-ft="trend">Trendler</button></nav>${dayStrip()}<div class="sbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="q" type="search" placeholder="Takım ya da lig ara" autocomplete="off" aria-label="Maç ara" value="${esc(Q)}"><button type="button" id="qx" aria-label="Aramayı temizle" ${Q ? "" : "hidden"}>×</button></div><div id="sr">${searchHTML(Q)}</div><div id="bl" ${Q.trim() ? "hidden" : ""}><div id="favw">${favHTML()}</div><section class="hero"><div><h1>${day == DAY.today ? "Günün bülteni" : esc(dayShort(day))}</h1><span class="hsub">${DM.length ? DM.length + " maç" : "Maç yok"}</span></div></section>
+    app.innerHTML = `<div class="w">${hltNav()}${dayStrip()}<div class="sbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="q" type="search" placeholder="Takım ya da lig ara" autocomplete="off" aria-label="Maç ara" value="${esc(Q)}"><button type="button" id="qx" aria-label="Aramayı temizle" ${Q ? "" : "hidden"}>×</button></div><div id="sr">${searchHTML(Q)}</div><div id="bl" ${Q.trim() ? "hidden" : ""}><div id="favw">${favHTML()}</div><section class="hero"><div><h1>${day == DAY.today ? "Günün bülteni" : esc(dayShort(day))}</h1><span class="hsub">${DM.length ? DM.length + " maç" : "Maç yok"}</span></div></section>
 ${liveBar(DM)}
 ${banko(DM)}
 
