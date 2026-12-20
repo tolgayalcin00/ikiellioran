@@ -892,6 +892,16 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
       sc = st && st.s && st.st != "pre" ? `${st.s[0]}-${st.s[1]}` : "";
     return `<li class="sgr${r ? " b" + r : ""}"><button class="srw" data-id="${m.id}" style="--c1:${barCol(m, r == "W" || r == "L" ? r : null)}" aria-label="${esc(mkName(k))}, ${esc(m.h)} – ${esc(m.a)} analizini aç"><span class="sk">${esc(mkName(k))}<small>${m.t ? esc(m.t) : ""}</small></span><span class="sm" title="${esc(comp(m))}"><b><span>${esc(m.h)}</span>${sc ? `<em>${st.s[0]}</em>` : ""}</b><b><span>${esc(m.a)}</span>${sc ? `<em>${st.s[1]}</em>` : ""}</b></span><span class="sp num">${pc(p)}</span><span class="so num">${o && o > 1.001 ? oddf(o) : "—"}</span><span class="sr${r ? " r" + r : ""}">${r ? BST[r][1] : ""}</span></button>${bfavBtn(m.id, k)}</li>`;
   }
+  /* aynı maçın birden çok sinyali tek satırda (20 Aralık) */
+  function sigRowG(m, IT) {
+    if (IT.length == 1) return sigRow(m, IT[0].k, IT[0].p, IT[0].o, IT[0].r);
+    const st = stOf(m),
+      sc = st && st.s && st.st != "pre",
+      R = IT.map((x) => x.r),
+      r = R.some((x) => x == "L") ? "L" : R.every((x) => x == "W") ? "W" : R.some((x) => x == "l") ? "l" : R.some((x) => x == "w") ? "w" : null,
+      ln = (f) => IT.map((x) => `<span>${f(x)}</span>`).join("");
+    return `<li class="sgr sgm${r ? " b" + r : ""}"><button class="srw" data-id="${m.id}" style="--c1:${barCol(m, r == "W" || r == "L" ? r : null)}" aria-label="${IT.map((x) => esc(mkName(x.k))).join(" ve ")}, ${esc(m.h)} – ${esc(m.a)} analizini aç"><span class="sk">${ln((x) => esc(mkName(x.k)) + (x.r == "W" ? " ✓" : x.r == "L" ? " ✗" : ""))}<small>${m.t ? esc(m.t) : ""}</small></span><span class="sm" title="${esc(comp(m))}"><b><span>${esc(m.h)}</span>${sc ? `<em>${st.s[0]}</em>` : ""}</b><b><span>${esc(m.a)}</span>${sc ? `<em>${st.s[1]}</em>` : ""}</b></span><span class="sp num">${ln((x) => pc(x.p))}</span><span class="so num">${ln((x) => (x.o ? oddf(x.o) : "—"))}</span><span class="sr${r ? " r" + r : ""}">${r ? BST[r][1] : ""}</span></button>${bfavBtn(m.id, IT[0].k)}</li>`;
+  }
   function btTable() {
     const pct = (x) => (x == null ? "—" : "%" + Math.round(x * 100));
     const rows = [];
@@ -908,23 +918,19 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
     });
     return `<details class="btd"><summary>Geriye dönük test tablosu</summary><table class="stt"><thead><tr><th>Seçenek</th><th>Tüm maçlar</th><th>≥%50</th><th>≥%60</th><th>≥%70</th><th>≥%80</th></tr></thead><tbody>${rows.join("")}</tbody></table><p class="lvnote">1 Kasım–14 Aralık, ${BTT.n4} lig maçı (yeni algoritma). Sütunlar: model o seçeneğe en az şu olasılığı verdiğinde tutma oranı (küçük sayı: maç sayısı). "Tüm maçlar": hiçbir seçim yapmadan tutma oranı.</p></details>`;
   }
+  const HOMEMIN = 0.7; /* 20 Aralık: ana sayfada yalnızca %70 ve üstü sinyaller */
   function banko(DM) {
     const L = [];
-    DM.forEach((m) => goalSigs(m).forEach((s) => L.push({ m, s, G: goalPred(m) })));
-    const head = `<div class="bnh"><h2>${day == DAY.today ? "Günün gol sinyalleri" : esc(dayShort(day)) + " · gol sinyalleri"}</h2><span>${L.length ? `${new Set(L.map((x) => x.m.id)).size}/${DM.length} maçta testte işe yarayan eşik geçildi` : "Bu gün eşiği geçen maç yok."}</span></div>`;
-    const hint = `<p class="hint">Sinyaller geriye dönük testten (1 Kasım–14 Aralık, ${BTT.n4} lig maçı; her maç yalnızca kendinden önceki sonuçlarla yeniden tahmin edildi). Sinyal eşikleri: 2,5 Üst ≥ %65 (testte %70, tüm maçlarda %58) ve KG Var ≥ %60 (testte %62, tüm maçlarda %56; KG Var'da model ortalamadan yalnızca biraz iyi). Liste olasılığa göre sıralıdır. iddaa oranları ${esc(IDDSRC)} itibarıyla okundu, yalnızca bilgi içindir ve değişebilir; iddaa hafta sonu maçlarını bültene genelde birkaç gün önce ekler, henüz eklenmemiş maçlarda "oran henüz yok" yazar. 1,5 Üst zaten maçların %81'inde geldiği için (model fark yaratmıyor) sinyal verilmez. Örneklem küçük; oranlar garanti değildir.</p>`;
+    DM.forEach((m) => goalSigs(m).forEach((s) => s.p >= HOMEMIN - 1e-9 && L.push({ m, s, G: goalPred(m) })));
+    const head = `<div class="bnh"><h2>${day == DAY.today ? "Günün gol sinyalleri" : esc(dayShort(day)) + " · gol sinyalleri"}</h2><span>${L.length ? `${new Set(L.map((x) => x.m.id)).size}/${DM.length} maçta %70 ve üstü sinyal` : "Bu gün %70 ve üstü sinyal yok."}</span></div>`;
+    const hint = `<p class="hint">Sinyaller geriye dönük testten (1 Kasım–14 Aralık, ${BTT.n4} lig maçı; her maç yalnızca kendinden önceki sonuçlarla yeniden tahmin edildi). Sinyal eşikleri: 2,5 Üst ≥ %65 (testte %70, tüm maçlarda %58) ve KG Var ≥ %60 (testte %62, tüm maçlarda %56; KG Var'da model ortalamadan yalnızca biraz iyi). Ana sayfada yalnızca olasılığı %70 ve üstü olan sinyaller gösterilir; aynı maçta iki sinyal varsa tek satırda birlikte yazılır. Liste olasılığa göre sıralıdır. iddaa oranları ${esc(IDDSRC)} itibarıyla okundu, yalnızca bilgi içindir ve değişebilir; iddaa hafta sonu maçlarını bültene genelde birkaç gün önce ekler, henüz eklenmemiş maçlarda "oran henüz yok" yazar. 1,5 Üst zaten maçların %81'inde geldiği için (model fark yaratmıyor) sinyal verilmez. Örneklem küçük; oranlar garanti değildir.</p>`;
     if (!DM.length) return "";
     if (!L.length) return `<section class="bnk">${head}${btTable()}${hint}</section>`;
-    const grp = `${SGH}<ol class="sgo2">${L.sort((a, b) => b.s.p - a.s.p)
-      .map((x, i) => {
-        const m = x.m,
-          k = x.s.k,
-          T = x.s.t,
-          r = evalBet(k, stOf(m)),
-          H = tcol(m.h, 0)[0],
-          A = tcol(m.a, 1)[0];
-        return sigRow(m, k, x.s.p, iddO(m, k), r, H);
-      })
+    const BM = new Map();
+    L.forEach((x) => (BM.has(x.m.id) ? BM.get(x.m.id) : BM.set(x.m.id, { m: x.m, it: [] }).get(x.m.id)).it.push(x.s));
+    const grp = `${SGH}<ol class="sgo2">${[...BM.values()]
+      .sort((a, b) => Math.max(...b.it.map((s) => s.p)) - Math.max(...a.it.map((s) => s.p)))
+      .map(({ m, it }) => sigRowG(m, it.sort((a, b) => b.p - a.p).map((s) => ({ k: s.k, p: s.p, o: iddO(m, s.k), r: evalBet(s.k, stOf(m)) }))))
       .join("")}</ol>`;
     return `<section class="bnk">${head}${grp}${btTable()}${hint}</section>`;
   }
@@ -1015,9 +1021,18 @@ ${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha i
         return `${oddf(o)}<small class="vl">${fr ? "adil %" + Math.round(fr.p * 100) + "<br>" : ""}<span class="vl ${ev >= 0.05 ? "vp" : ev >= 0 ? "v0" : "vn"}">${evTxt(ev)}</span></small>`;
       })()}</td><td>${sg || admStar(m, k) ? (sg ? '<span class="sgn" title="Sinyal" aria-label="Sinyal">★</span>' : "") + admStar(m, k) : "—"}${rs ? ` <span class="rs r${rs}">${BST[rs][0]}</span>` : ""}<small style="display:block;color:var(--mut)">${bt ? `testte %${Math.round(bt[2] * 100)} tuttu (${bt[1]} maç)` : "test verisi az"}</small></td></tr>`;
     };
-    return `<section class="pick"><div class="lb"><span>Gol tahmini</span><span class="conf ${S.length ? "c3" : "c1"}">${S.length ? S.map((s) => esc(mkName(s.k))).join(" · ") : "net sinyal yok"}</span></div>
+    return `<section class="pick"><div class="lb"><span>Gol tahmini</span>${(() => {
+      const S7 = S.filter((s) => s.p >= 0.7 - 1e-9);
+      return `<span class="conf ${S7.length ? "c3" : "c1"}">${S7.length ? S7.map((s) => esc(mkName(s.k))).join(" · ") : "%70+ sinyal yok"}</span>`;
+    })()}</div>
 <div class="pk"><b class="num">${f1(G.lam)}</b><span>beklenen toplam gol${fin != null ? ` · <em>maçta ${fin} gol</em>` : ""}</span></div>
-<table class="stt" style="margin-top:10px"><thead><tr><th>Seçenek</th><th>Olasılık</th><th>${esc(osrc(m))}</th><th>Durum</th></tr></thead><tbody>${LINES.map(row).join("")}${iyRow(m, st)}${kgRow(m, st)}${(() => {
+<table class="stt" style="margin-top:10px"><thead><tr><th>Seçenek</th><th>Olasılık</th><th>${esc(osrc(m))}</th><th>Durum</th></tr></thead><tbody>${(() => {
+      /* 20 Aralık: tabloda yalnızca olasılığı %70 ve üstü seçenekler (admin önerisi her zaman görünür) */
+      const ok = (p, k) => p >= 0.7 - 1e-9 || !!admStar(m, k),
+        it = m.ih + m.ia,
+        R = LINES.filter((l) => ok(G.ov[l], "Üst " + l)).map(row).join("") + (m.ih != null && ok(1 - Math.exp(-it) * (1 + it), "İY Üst 1.5") ? iyRow(m, st) : "") + (ok(kgP(m), "KG Var") ? kgRow(m, st) : "");
+      return R || '<tr><td colspan="4" class="emptyp">Bu maçta olasılığı %70 ve üstü seçenek yok.</td></tr>';
+    })()}${(() => {
       const T = typeof TIPS != "undefined" && TIPS[m.id];
       if (!T || !T.k || LINES.some((l) => "Üst " + l == T.k) || T.k == "KG Var" || T.k == "İY Üst 1.5") return "";
       const rs = evalBet(T.k, st);
@@ -2519,8 +2534,44 @@ ${imp.note ? `<p class="inote">${esc(imp.note)}</p>` : ""}</div>`;
     return `<div class="sec"><h3>Korner ve kart</h3><div class="kk">${cc}${kc}</div>
 <p class="hint">Korner: ev sahibinin kazandığı ile konuğun verdiği korner ortalaması birleştirildi (ve tersi). Veriler: ${esc(m.h)} – ${esc(CK[m.h] ? CK[m.h].s : "yok")}; ${esc(m.a)} – ${esc(CK[m.a] ? CK[m.a].s : "yok")}. Farklı liglerdeki takımlarda lig seviyesi farkı için düzeltme yapıldı (alt lig takımının korner beklentisi düşürüldü). Kart: hakem verisi olan maçlarda hakemin sarı kart ortalaması, olmayanlarda iki takımın maç başı sarı kart ortalamalarının toplamı kullanıldı. Kupa maçlarında ve büyük güç farkında kart sayısı genelde ortalamanın altında kalır.</p></div>`;
   }
+  /* Aktif seriler (20 Aralık): son maçtan geriye kesintisiz süren seriler, en az 2 maç */
+  function liveStreaks(L) {
+    if (!L || !L.length) return [];
+    const T = [
+      ["Galibiyet", (x) => x[3] > x[4], "g"],
+      ["Yenilmezlik", (x) => x[3] >= x[4], "g"],
+      ["Mağlubiyet", (x) => x[3] < x[4], "b"],
+      ["Galibiyetsiz", (x) => x[3] <= x[4], "b"],
+      ["Beraberlik", (x) => x[3] == x[4], "n"],
+      ["Gol atıyor", (x) => x[3] > 0, "g"],
+      ["Gol atamıyor", (x) => x[3] == 0, "b"],
+      ["Gol yemiyor", (x) => x[4] == 0, "g"],
+      ["Gol yiyor", (x) => x[4] > 0, "b"],
+      ["2,5 Üst", (x) => x[3] + x[4] > 2, "n"],
+      ["2,5 Alt", (x) => x[3] + x[4] < 3, "n"],
+      ["KG Var", (x) => x[3] > 0 && x[4] > 0, "n"],
+      ["KG Yok", (x) => !(x[3] > 0 && x[4] > 0), "n"],
+    ];
+    const o = [];
+    T.forEach(([n, f, c]) => {
+      const k = run(L, f);
+      if (k >= 2) o.push({ n, k, c });
+    });
+    /* aynı bilgiyi tekrar eden geniş seriyi at: galibiyet serisi yenilmezliğe eşitse yenilmezliği gösterme vb. */
+    const g = (n) => (o.find((x) => x.n == n) || {}).k || 0;
+    return o.filter((x) => !((x.n == "Yenilmezlik" && g("Galibiyet") == x.k) || (x.n == "Galibiyetsiz" && (g("Mağlubiyet") == x.k || g("Beraberlik") == x.k)) || (x.n == "Yenilmezlik" && g("Beraberlik") == x.k))).sort((a, b) => b.k - a.k);
+  }
+  function seriesSec(m) {
+    const f = F[m.id];
+    if (!f || (!f.h && !f.a)) return "";
+    const col = (name, L) => {
+      const S = liveStreaks(L);
+      return `<div class="srs"><b>${esc(name)}</b>${S.length ? `<ul>${S.map((x) => `<li class="sr-${x.c}"><span class="num">${x.k}</span>${esc(x.n)}<small>${x.k >= (L || []).length ? "son " + x.k + " maçın hepsi" : "maçtır"}</small></li>`).join("")}</ul>` : '<p class="emptyp">Süren seri yok.</p>'}</div>`;
+    };
+    return `<div class="sec"><h3>Aktif seriler</h3><div class="srsw">${col(m.h, f.h)}${col(m.a, f.a)}</div><p class="hint">Son maçtan geriye kesintisiz süren seriler (en az 2 maç). Tüm turnuvalardaki son 10 maç üzerinden; yeşil olumlu, kırmızı olumsuz, gri gol eğilimi.</p></div>`;
+  }
   function analysisPane(m, custom) {
-    return `<div id="calc">${analysis(m)}</div>
+    return `${custom ? "" : seriesSec(m)}<div id="calc">${analysis(m)}</div>
 ${m.notes ? `<div class="sec"><h3>İstatistik notları</h3><ul class="notes">${m.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>` : ""}
 ${
   custom

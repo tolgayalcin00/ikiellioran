@@ -4884,3 +4884,16 @@ html:not(.dark) .ast { color: #b58100; text-shadow: none; }
 
 .sgn + .ast { margin-left: 6px; }
 td > .ast:first-child { margin-left: 0; }
+
+/* aktif seriler (20 Aralık) */
+.srsw { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.srs > b { display: block; font-size: 14px; margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.srs ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.srs li { display: grid; grid-template-columns: 30px 1fr; align-items: center; column-gap: 7px; font-size: 13.5px; font-weight: 600; padding: 5px 8px; border-radius: 9px; background: var(--chip); border-left: 3px solid var(--soft); }
+.srs li .num { grid-row: span 2; font-size: 19px; font-weight: 800; text-align: center; }
+.srs li small { font-size: 11px; font-weight: 500; color: var(--mut); }
+.srs li.sr-g { border-left-color: #1f9d55; } .srs li.sr-g .num { color: var(--tg, #1f9d55); }
+.srs li.sr-b { border-left-color: #d93a3a; } .srs li.sr-b .num { color: var(--tr, #d93a3a); }
+/* aynı maçtan iki sinyal (20 Aralık) */
+.sgm .sk, .sgm .sp, .sgm .so { display: grid; gap: 3px; }
+.sgm .sk small { margin-top: 1px; }
