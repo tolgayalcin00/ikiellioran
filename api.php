@@ -86,12 +86,14 @@ try {
       $cut = function ($v, $n) { return mb_substr(trim((string)$v), 0, $n); };
       db()->prepare('INSERT INTO tips(id,g,k,note,h,a,t,c,by_,created,upd) VALUES(?,?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE k=VALUES(k),note=VALUES(note),by_=VALUES(by_),upd=VALUES(upd),r=NULL')
         ->execute([$id, $g, $cut($k, 30), $cut($note, 400), $cut($in['h'] ?? '', 60), $cut($in['a'] ?? '', 60), $cut($in['t'] ?? '', 8), $cut($in['c'] ?? '', 80), $u['name'], time(), time()]);
+      @unlink(__DIR__ . '/cache/out.js'); /* öneri hemen görünsün */
       out(['ok' => true]);
       break;
     }
     case 'tip_del': {
       $u = $admin(); if (!$u) { out(['ok' => false, 'err' => 'yetki'], 403); break; }
       db()->prepare('DELETE FROM tips WHERE id=?')->execute([(string)($in['id'] ?? '')]);
+      @unlink(__DIR__ . '/cache/out.js');
       out(['ok' => true]);
       break;
     }

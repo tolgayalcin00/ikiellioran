@@ -17,10 +17,14 @@ DirectoryIndex index.html
   </IfModule>
 </Files>
 
-# Sabit dosyalar önbelleğe alınabilir, veri dosyası alınmaz
+# Sabit dosyalar önbelleğe alınır, veri dosyası (data.php) alınmaz
 <IfModule mod_headers.c>
-  <FilesMatch "\.(js|css|svg|png)$">
-    Header set Cache-Control "public, max-age=3600"
+  # js ve css adresleri sürüm numaralı (?v=), değişince adres de değişir: 30 gün önbellek
+  <FilesMatch "\.(js|css)$">
+    Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+  <FilesMatch "\.(svg|png)$">
+    Header set Cache-Control "public, max-age=86400"
   </FilesMatch>
   <FilesMatch "^(index\.html|manifest\.webmanifest)$">
     Header set Cache-Control "no-cache, must-revalidate"

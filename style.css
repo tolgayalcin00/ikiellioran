@@ -290,17 +290,6 @@ button {
   font-size: 22px;
   color: var(--mut);
 }
-.foot {
-  margin: 40px 0 50px;
-  font-size: 13px;
-  color: var(--mut);
-  border-top: 1px solid var(--line);
-  padding-top: 18px;
-}
-.foot p {
-  margin: 0 0 8px;
-  max-width: 70ch;
-}
 
 /* ---- */
 
@@ -770,28 +759,6 @@ button {
 .bp .conf.c1 {
   background: #fdecec;
   color: var(--tr2);
-}
-.kmb {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-top: 10px;
-}
-.kmb div {
-  background: var(--card);
-  border: 1px dashed #d9c79f;
-  border-radius: 14px;
-  padding: 10px 12px;
-  display: grid;
-  gap: 2px;
-}
-.kmb small {
-  font-size: 12px;
-  color: var(--mut);
-}
-.kmb b {
-  font-size: 19px;
-  font-weight: 800;
 }
 .days {
   display: flex;
@@ -2204,7 +2171,6 @@ html .cta,
 html .back,
 html .tabs,
 html .bk,
-html .kmb div,
 html .days button,
 html .btn,
 html .dist .bx,
@@ -2422,9 +2388,6 @@ html .hc {
 html .cta b {
   color: var(--ink);
 }
-html .foot {
-  color: var(--mut);
-}
 html .prob .top {
   background: var(--bc) !important;
   color: var(--bt, #fff) !important;
@@ -2463,38 +2426,6 @@ html.dark .bulb {
   border-color: #3d4048;
   color: var(--ac);
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 /* sade mobil */
 #app .hint:not(.open),
@@ -2578,12 +2509,6 @@ html.dark .bulb {
 .bp b {
   font-size: 20px !important;
 }
-.kmb b {
-  font-size: 16px !important;
-}
-.kmb small {
-  font-size: 11px;
-}
 .tm .n {
   font-size: 16px;
 }
@@ -2597,10 +2522,6 @@ html.dark .bulb {
 .row {
   padding-top: 12px !important;
   padding-bottom: 12px !important;
-}
-.foot {
-  font-size: 12px;
-  padding-top: 10px;
 }
 .pane .sec {
   margin-bottom: 22px;
@@ -2651,10 +2572,6 @@ html .tm .t {
   border-radius: 999px;
   padding: 3px 9px;
   white-space: nowrap;
-}
-.lv.l3 {
-  background: var(--ac);
-  color: #ffffff;
 }
 .lv.l2 {
   background: color-mix(in srgb, var(--ac) 22%, transparent);
@@ -3766,16 +3683,6 @@ html .bv.n {
   width: 16px;
   height: 16px;
 }
-.bnk li.sgl {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 34px;
-  align-items: center;
-  gap: 2px;
-}
-.bnk li.sgl .fav.bfav {
-  width: 34px;
-  height: 34px;
-}
 
 /* ===== Favori kategorileri ===== */
 .pcf {
@@ -4218,9 +4125,6 @@ html .vl.vn {
   letter-spacing: -0.02em;
   margin: 14px 0 4px;
 }
-.tchips {
-  margin: 8px 0 0;
-}
 .trl {
   list-style: none;
   margin: 0;
@@ -4476,10 +4380,6 @@ html .spt span:first-child,
 html .spt b {
   color: var(--ink);
 }
-.tsc {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
 .btm td small {
   display: block;
   color: var(--mut);
@@ -4498,33 +4398,6 @@ html .spt b {
   white-space: nowrap;
 }
 /* üst menü: Kupon düğmesi */
-.kbtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 34px;
-  padding: 0 12px;
-  border-radius: 17px;
-  border: 1px solid var(--ac);
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  font-size: 13.5px;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.kbtn svg {
-  width: 17px;
-  height: 17px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.7;
-}
-.kbtn,
-.kbtn svg {
-  flex-shrink: 0;
-}
 @media (max-width: 480px) {
   .bar .date {
     display: none;
@@ -4549,85 +4422,6 @@ html .pick .mk span {
 }
 
 /* model seçici (sağ üst) */
-.mbtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  height: 34px;
-  padding: 0 6px 0 10px;
-  border-radius: 17px;
-  border: 1px solid var(--line2);
-  background: var(--chip);
-  color: var(--ink);
-  font: inherit;
-  font-size: 13.5px;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-.mbtn b {
-  font-weight: 800;
-  color: var(--ac);
-}
-.mbtn svg {
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-}
-.mpop {
-  position: fixed;
-  top: 62px;
-  right: 12px;
-  z-index: 60;
-  width: min(330px, calc(100vw - 24px));
-  background: var(--card);
-  border: 1px solid var(--line2);
-  border-radius: 16px;
-  padding: 10px;
-  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35);
-  display: grid;
-  gap: 6px;
-}
-.mpop small {
-  color: var(--mut);
-  font-size: 12px;
-  font-weight: 700;
-  padding: 2px 6px;
-}
-.mpop button {
-  text-align: left;
-  display: grid;
-  gap: 2px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  background: var(--bg);
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
-}
-.mpop button b {
-  font-size: 14.5px;
-}
-.mpop button span {
-  font-size: 12.5px;
-  color: var(--mut);
-  line-height: 1.4;
-}
-.mpop button.on {
-  border-color: var(--ac);
-  box-shadow: inset 0 0 0 1px var(--ac);
-}
-.mpop button.on b {
-  color: var(--ac);
-}
-.mpop p {
-  margin: 2px 6px;
-  font-size: 12px;
-  color: var(--mut);
-  line-height: 1.45;
-}
 /* ilk yarı bloğu (tercih kartı) */
 .iyb {
   margin-top: 6px;
@@ -4652,18 +4446,6 @@ html .pick .mk span {
 }
 /* dar ekranda: Kupon düğmesi yalnız simge, logo yazısı biraz küçük */
 @media (max-width: 440px) {
-  .kbtn {
-    font-size: 0;
-    gap: 0;
-    padding: 0;
-    width: 36px;
-    justify-content: center;
-  }
-  .kbtn svg {
-    display: block;
-    width: 19px;
-    height: 19px;
-  }
   .bar .rgt {
     gap: 6px;
   }
@@ -4673,40 +4455,8 @@ html .pick .mk span {
     min-width: 0;
   }
 }
-.m3t td.cur {
-  background: color-mix(in srgb, var(--ac) 12%, transparent);
-}
-.m3t td {
-  white-space: nowrap;
-}
-.m3t td:first-child {
-  white-space: normal;
-}
-.m3t td:first-child,
-.m3t th:first-child {
-  min-width: 128px;
-}
-.m3t td,
-.m3t th {
-  padding-left: 6px;
-  padding-right: 6px;
-}
-.m3t .rs {
-  padding: 0 4px;
-  font-size: 10px;
-}
 
 /* model seçici: yalnız M1 M2 M3 */
-.mpop {
-  width: auto;
-  grid-auto-flow: column;
-  padding: 6px;
-  gap: 6px;
-}
-.mpop button {
-  padding: 9px 16px;
-  text-align: center;
-}
 
 /* SİNYAL etiketi: hafif neon (18 Aralık) */
 .sgn {
@@ -4820,19 +4570,8 @@ html:not(.dark) .vbad, html:not(.dark) .vn { color: #a11d18 !important; }
 }
 .atip i { font-style: normal; font-size: 10px; letter-spacing: .08em; padding: 2px 6px; border-radius: 999px; background: var(--ac); color: #fff; }
 .atip.bW { border-color: #1f9d55; } .atip.bL { border-color: #d93a3a; }
-.atb {
-  margin: 12px 0; padding: 12px 14px; border-radius: 14px; background: var(--card);
-  border: 1px solid color-mix(in srgb, var(--ac) 50%, var(--line)); border-left: 4px solid var(--ac); position: relative;
-}
-.atb.bW { border-left-color: #1f9d55; } .atb.bL { border-left-color: #d93a3a; }
 .atb0 { border-style: dashed; border-left-width: 1px; text-align: center; }
-.atbh { display: flex; align-items: center; gap: 8px; }
-.atbh i { font-style: normal; font-size: 11px; font-weight: 800; letter-spacing: .1em; color: var(--ac); }
-.atbk { display: block; font-size: 20px; margin-top: 4px; }
-.atb p { margin: 6px 0 4px; line-height: 1.45; }
-.atb small { color: var(--mut); font-size: 12px; }
 .atbe { margin-top: 8px; padding: 7px 12px; border-radius: 10px; border: 1px solid var(--line2); background: var(--chip); color: var(--ink); font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; }
-.atb .atbe { position: absolute; top: 4px; right: 10px; }
 .adm h1 { margin-bottom: 10px; }
 .atabs { margin-bottom: 12px; }
 .agrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 8px; margin-bottom: 12px; }
@@ -4945,7 +4684,6 @@ td > .ast:first-child { margin-left: 0; }
 .lbp b { font-weight: 700; }
 .lbp i { font-style: normal; font-size: 11px; color: var(--ac); margin-left: 3px; }
 .lbx { min-height: 30px; padding: 0 10px; border: 0; background: none; color: var(--ac); font: inherit; font-size: 12.5px; font-weight: 700; text-decoration: underline; cursor: pointer; }
-.tchips .lbd { height: auto; padding: 6px 12px; font-size: 13px; }
 /* beklenen gol listesi */
 .xgl { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .xgr { width: 100%; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); border-left: 4px solid var(--c1); background: var(--card); color: inherit; font: inherit; text-align: left; cursor: pointer; }

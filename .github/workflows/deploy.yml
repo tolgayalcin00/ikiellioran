@@ -27,3 +27,5 @@ jobs:
             cache/**
             KURULUM.txt
             README.md
+            config.sample.php
+            install.php

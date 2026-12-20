@@ -1,4 +1,4 @@
-/* ikiellioran · uygulama kodu. Veri data.js dosyasındadır; bu dosyayı güncellemede değiştirmeye gerek yok. */
+/* ikiellioran · uygulama kodu. Veri: data.js (başlangıç verisi) + data.php (sunucunun güncel verisi). */
 {
   const pf = (l, k) => {
     let r = Math.exp(-l);
@@ -10,27 +10,24 @@
  Hücum: eksik oyuncunun takım golündeki payı = (gol + 0,5·asist) / takım lig golü. Yerine oynayan bunun yaklaşık yarısını telafi eder,
  bu yüzden takımın gol beklentisi payın %50'si kadar düşer (şüpheliler yarım sayılır, toplam düşüş en fazla %30).
  Savunma: düzenli oynayan (maçların ≥%60'ı) eksik defans rakibin gol beklentisini %6, kaleci %8 artırır; yarı düzenli olanlar yarısı kadar; maç sayısı bilinmiyorsa %3. Toplam artış en fazla %20. */
-  /* ===== Model seçimi (M1 eski, M2 şu anki, M3 kullanıcının modeli) =====
- Her maçın üç modelin gol beklentisi ayrı saklanır; seçili model ana değer olur, eksik etkisi sonra uygulanır.
- Kupa ve Avrupa maçlarında yalnızca tek model var; tüm seçimlerde o kullanılır. */
-  /* 20 Aralık: M1 ve M2 kaldırıldı, tek model M3 */
-  const MODEL = "3";
+  /* ===== Model: tek model M3 (20 Aralık) =====
+ Lig maçlarında sunucunun M3 tahmini ana değerdir; kupa/Avrupa maçlarında kendi tahmini kalır. Eksik etkisi sonra uygulanır. */
   try {
     localStorage.removeItem("model");
   } catch (e) {}
-  const MNAME = { 1: "M1 · Eski model", 2: "M2 · Şu anki model", 3: "M3 · Senin modelin" };
   function setModel() {
     M.forEach((m) => {
       if (!m._b) m._b = { lh: m.lh, la: m.la, fm: m.fm, notes: m.notes };
-      const v = MODEL == "1" ? m.m1 : MODEL == "3" ? m.m3 : null,
+      const v = m.m3,
         b = v && v.lh ? v : m._b;
       m.lh = b.lh;
       m.la = b.la;
-      m.fm = b.fm;
-      m.notes = b.notes;
-      m.mdl = v && v.lh ? MODEL : "2";
-      /* ilk yarı gol beklentisi: M3'te modelden, diğerlerinde maç golünün ilk yarı payı (%44) */
-      const r = MODEL == "3" && m.m3 && m.m3.ih ? [m.m3.ih, m.m3.ia] : [m.lh * 0.44, m.la * 0.44];
+      /* sunucu M3'ün açıklamasını maçın kendisinde gönderir (21 Aralık) */
+      m.fm = b.fm || m._b.fm;
+      m.notes = b.notes || m._b.notes;
+      m.mdl = v && v.lh ? "3" : "2";
+      /* ilk yarı gol beklentisi: M3'te modelden, yoksa maç golünün ilk yarı payı (%44) */
+      const r = v && v.ih ? [v.ih, v.ia] : [m.lh * 0.44, m.la * 0.44];
       m.ih = r[0];
       m.ia = r[1];
     });
@@ -333,22 +330,7 @@
   const nextOf = (t) =>
     M.filter((m) => (m.g || DAY.today) >= DAY.today && (m.h == t || m.a == t) && !(stOf(m) && stOf(m).st == "post")).sort((a, b) => (a.g + a.t).localeCompare(b.g + b.t))[0];
   /* Günün kuponu: ayrı sayfa (bültende gösterilmez), üst menüdeki "Kupon" düğmesiyle açılır */
-  function couponPage() {
-    document.getElementById("dl").textContent = dayLong(day);
-    const DM = M.filter((m) => (m.g || DAY.today) == day);
-    app.innerHTML = `<div class="w"><button class="back" id="bk">← Bülten</button><h1 class="pgt">Günün kuponu</h1>${dayStrip()}${couponSec(DM) || `<p class="emptyp">Bu gün maç yok.</p>`}${footHTML()}</div>`;
-    document.getElementById("bk").onclick = () => goBack();
-    wireRows(app);
-    app.querySelectorAll("[data-day]").forEach(
-      (b) =>
-        (b.onclick = () => {
-          day = b.dataset.day;
-          couponPage();
-          scrollTo(0, 0);
-        }),
-    );
-    hiNums(app.querySelector(".w"));
-  }
+  
   /* Beklenen gol listesi (20 Aralık): 5 günün maçları M3'ün beklenen golüne göre */
   function xgPage() {
     const days = (DAY.days || [DAY.today]).filter((d) => d >= DAY.today);
@@ -472,6 +454,20 @@ ${T.length ? `<ol class="srl">${T.slice(0, 80).map((x) => `<li><button type="but
     lbWire(app, { srm: [["sum", "", -1], ["min", "", -1], ["p", "", -1], ["t", "", 1]], srt: [["k", "", -1], ["t", "", 1]] }, seriPage);
   }
   function trendPage() {
+    /* 21 Aralık: trend verisi yalnızca bu sayfa açılınca yüklenir */
+    if (!window.TRD_OK && !(typeof TRD != "undefined" && Object.keys(TRD).length)) {
+      app.innerHTML = `<div class="w"><button class="back" id="bk">← Bülten</button><h1 class="pgt">Trendler</h1><p class="emptyp">Yükleniyor…</p></div>`;
+      document.getElementById("bk").onclick = () => goBack();
+      fetch("data.php?tr=1")
+        .then((r) => r.json())
+        .then((j) => (window.TRD = j))
+        .catch(() => {})
+        .then(() => {
+          window.TRD_OK = true;
+          if (view == "trend") trendPage();
+        });
+      return;
+    }
     const T = typeof TRD != "undefined" ? TRD : {},
       ks = Object.keys(T).filter((k) => k != "__all");
     const head = `<div class="w"><button class="back" id="bk">← Bülten</button><h1 class="pgt">Trendler</h1>`;
@@ -512,7 +508,7 @@ ${T.length ? `<ol class="srl">${T.slice(0, 80).map((x) => `<li><button type="but
     const all = L.all || [],
       lgAvg = all.length ? all.reduce((s, r) => s + (r[Mx[2]] || 0) * r[1], 0) / all.reduce((s, r) => s + r[1], 0) : 0;
     const val = (v) => (Mx[3] ? "%" + Math.round(v * 100) : f1(v));
-    const chip = (attr, v, n, on) => `<button type="button" ${attr}="${esc(v)}" aria-pressed="${on}">${esc(n)}</button>`;
+    
     app.innerHTML =
       head +
       `<p class="sint">Takımların bu sezonki lig maçlarında gol eğilimleri. Bir takıma dokununca sıradaki maçı açılır.</p>
@@ -548,89 +544,8 @@ ${lbN(bar, rows.length, "takım")}
   /* ===== Model doğruluğu sayfası ===== */
   /* Geriye dönük kör test: eski ve yeni model karşılaştırması (maç sonuçları bilinmeden) */
   /* üç modelin aynı maçlarda karşılaştırması (kör test) */
-  function cmp3Sec() {
-    const B = typeof BT10 != "undefined" && BT10 && BT10.m3cmp;
-    if (!B) return "";
-    const pct = (x) => "%" + Math.round(x * 100),
-      f2 = (x) => x.toFixed(2).replace(".", ","),
-      br = (x) => String(x).replace(".", ",");
-    const tb = (X, title) => {
-      const best = (vals, low) => {
-        const v = low ? Math.min(...vals) : Math.max(...vals);
-        return vals.map((x) => x == v);
-      };
-      const row = (lbl, f, raw, low) => {
-        const b = raw ? best(X.map(raw), low) : [0, 0, 0];
-        return `<tr><td class="nohi">${lbl}</td>${X.map((x, i) => `<td class="num${MODEL == String(i + 1) ? " cur" : ""}">${f(x)}${b[i] ? ' <span class="rs rW">✓</span>' : ""}</td>`).join("")}</tr>`;
-      };
-      return `<table class="stt cal btc m3t"><thead><tr><th>${title}</th><th>M1</th><th>M2</th><th>M3</th></tr></thead><tbody>
-${row("2,5 Üst/Alt doğru yön", (x) => `${x.d25}/${x.n}`, (x) => x.d25)}
-${row("3,5 Üst/Alt doğru yön", (x) => `${x.d35}/${x.n}`, (x) => x.d35)}
-${row("KG Var/Yok doğru yön", (x) => `${x.kgd}/${x.n}`, (x) => x.kgd)}
-${row("Toplam gol sapması (düşük iyi)", (x) => f2(x.mae), (x) => x.mae, 1)}
-${row("2,5 Üst olasılık hatası (Brier)", (x) => br(x.b25), (x) => x.b25, 1)}
-${row("Skor birebir", (x) => `${x.sc}/${x.n}`, (x) => x.sc)}
-${row("2,5 Üst sinyali (≥ %65)", (x) => (x.sig.n ? `${x.sig.w}/${x.sig.n}` : "–"), (x) => (x.sig.n ? x.sig.w / x.sig.n : 0))}
-${row("Sinyallere 100 TL", (x) => `<b class="${x.sig.pr >= 0 ? "vgood" : "vbad"}">${x.sig.pr >= 0 ? "+" : "−"}${Math.abs(Math.round(x.sig.pr * 100))}</b>`, (x) => x.sig.pr)}
-${row("İlk yarı gol sapması", (x) => f2(x.imae), (x) => x.imae, 1)}
-${row("İY 1,5 Üst/Alt doğru yön", (x) => `${x.i15}/${x.ih}`, (x) => x.i15)}
-</tbody></table>`;
-    };
-    const T = B.test,
-      R = B.train,
-      W = B.week;
-    return `<div class="sec bts"><h3>Modeller karşılaştırması · M1 · M2 · M3</h3>
-<p class="emptyp nohi">Aynı lig maçları oynanmamış gibi üç modelle yeniden tahmin edildi; her maç için yalnızca o maçtan önceki sonuçlar kullanıldı. M3 (senin modelin): son 10 maçta attığı/yediği gol ve iç saha/deplasman maçları, aralarındaki maçlar (son 7 yıl), ilk yarı / ikinci yarı gol istatistiği; ayrıca canlıda xG ve yorgunluk (bunların geçmiş verisi olmadığı için testte yok). M3'ün ayarları 1 Kasım–6 Aralık maçlarıyla seçildi, test maçlarına bakılmadı. ✓: o satırda en iyi model; seçili modelin sütunu vurgulu.</p>
-${W ? `${tb(W, `Son 1 hafta · ${esc(dayShort(B.wf))}–${esc(dayShort(B.wt))} · ${W[0].n} lig maçı`)}<p class="emptyp nohi"><b>Son 1 hafta:</b> 2,5 Üst sinyallerinde en isabetli ve en kazandıran M3 (${W[2].sig.w}/${W[2].sig.n}, ${W[2].sig.pr >= 0 ? "+" : "−"}${Math.abs(Math.round(W[2].sig.pr * 100))} TL); 3,5 Üst/Alt yönünde (${W[2].d35}/${W[2].n}) ve ilk yarı gol tahmininde de M3 önde. 2,5 Üst/Alt yönünde (${W[1].d25}/${W[1].n}), toplam gol sapmasında ve olasılık hatasında M2 önde. M1 en çok sinyali verdi (${W[0].sig.n}) ama en çok yanılan model oldu. 15–16 Aralık'ta lig maçı yoktu; kupa ve Avrupa maçlarında üç model aynı tahmini kullandığı için teste girmedi.</p>` : ""}
-${tb(T, `Test · ${esc(dayShort(B.tf))}–${esc(dayShort(B.tt))} · ${T[0].n} maç`)}
-<p class="emptyp nohi"><b>Özet:</b> M3 testte 2,5 Üst sinyallerinde en isabetli model oldu (${T[2].sig.w}/${T[2].sig.n}) ve 3,5 Üst/Alt'ta en çok doğru yönü buldu; ilk yarı gol tahmininde de en küçük sapmayı verdi. 2,5 Üst/Alt yönünde (${T[2].d25}/${T[2].n}) ve 2,5 Üst olasılık hatasında ise M2 daha iyi. İlk yarı 0,5 Üst maçların %${Math.round(T[2].i05r * 100)}'inde geldi; üç model de neredeyse her maça "İY gol olur" dediği için bu satır ayırt edici değil. ${T[0].n} maç küçük bir örneklem.</p>
-${tb(R, `Ayar dönemi · ${esc(dayShort(B.rf))}–${esc(dayShort(B.rt))} · ${R[0].n} maç`)}</div>`;
-  }
-  function btSec() {
-    const B = typeof BT10 != "undefined" ? BT10 : null;
-    if (!B || B.v != 2) return "";
-    const pct = (x) => "%" + Math.round(x * 100),
-      tl = (x) => `${x >= 0 ? "+" : "−"}${Math.abs(Math.round(x * 100))} TL`,
-      cls = (x) => (x >= 0 ? "vgood" : "vbad"),
-      br = (x) => String(x).replace(".", ","),
-      f2 = (x) => x.toFixed(2).replace(".", ",");
-    const O = B.old,
-      N = B.new,
-      TO = B.told,
-      TN = B.tnew;
-    const win = (a, b, low) => (a == b ? null : low ? b < a : b > a);
-    const ck = '<span class="rs rW">✓</span>';
-    const row = (lbl, a, b, better) => `<tr><td class="nohi">${lbl}</td><td class="num">${a}${better === false ? " " + ck : ""}</td><td class="num">${b}${better ? " " + ck : ""}</td></tr>`;
-    const tbl = (title, O, N, mark) => `<table class="stt cal btc"><thead><tr><th>${title}</th><th>Eski</th><th>Yeni</th></tr></thead><tbody>
-${row("Toplam gol: tahmin / gerçekleşen (maç başı)", `${f2(O.tot[0])} / ${f2(O.tot[1])}`, `${f2(N.tot[0])} / ${f2(N.tot[1])}`, mark ? win(Math.abs(O.tot[0] - O.tot[1]), Math.abs(N.tot[0] - N.tot[1]), 1) : null)}
-${row("Toplam gol ortalama sapma (düşük iyi)", f2(O.mae), f2(N.mae), mark ? win(O.mae, N.mae, 1) : null)}
-${row("2,5 Üst / Alt doğru yön (%50 eşiği)", `${O.d25}/${O.n} (${pct(O.d25 / O.n)})`, `${N.d25}/${N.n} (${pct(N.d25 / N.n)})`, mark ? win(O.d25, N.d25) : null)}
-${row("3,5 Üst / Alt doğru yön", `${O.d35}/${O.n} (${pct(O.d35 / O.n)})`, `${N.d35}/${N.n} (${pct(N.d35 / N.n)})`, mark ? win(O.d35, N.d35) : null)}
-${row("2,5 Üst olasılık hatası (Brier, düşük iyi)", br(O.b25), br(N.b25), mark ? win(O.b25, N.b25, 1) : null)}
-${row("3,5 Üst olasılık hatası (Brier)", br(O.b35), br(N.b35), mark ? win(O.b35, N.b35, 1) : null)}
-${row("Skor tahmini birebir tuttu", `${O.sc}/${O.n}`, `${N.sc}/${N.n}`, mark ? win(O.sc, N.sc) : null)}
-${row(`2,5 Üst sinyali (≥ %${Math.round(N.sig.t * 100)}) tuttu`, O.sig.n ? `${O.sig.w}/${O.sig.n} (${pct(O.sig.w / O.sig.n)})` : "–", N.sig.n ? `${N.sig.w}/${N.sig.n} (${pct(N.sig.w / N.sig.n)})` : "–", mark && O.sig.n && N.sig.n ? win(O.sig.w / O.sig.n, N.sig.w / N.sig.n) : null)}
-${row("Sinyallere 100 TL (Bet365)", `<b class="${cls(O.sig.pr)}">${tl(O.sig.pr)}</b><small> ${O.sig.on} bahis</small>`, `<b class="${cls(N.sig.pr)}">${tl(N.sig.pr)}</b><small> ${N.sig.on} bahis</small>`, mark ? win(O.sig.pr, N.sig.pr) : null)}
-${row("Bet365'in 2,5 Üst hatası (aynı maçlar)", br(O.mkt.b), br(N.mkt.b), null)}
-</tbody></table>`;
-    const rows = B.rows
-      .map((x) => {
-        const t = x[9] + x[10],
-          ok25 = x[7] >= 0.5 == t >= 3,
-          ok35 = x[8] >= 0.5 == t >= 4,
-          sc = x[6] == x[9] + "-" + x[10];
-        return `<tr><td class="nohi">${esc(dayShort(x[0]))}<small>${esc(x[1])}</small></td><td class="nohi">${esc(x[2])} – ${esc(x[3])}</td><td class="num">${f1(x[4])}–${f1(x[5])}<small>${f1(x[4] + x[5])} gol</small></td><td class="num">${x[6]}${sc ? ' <span class="rs rW">✓</span>' : ""}</td><td class="num"><span class="${ok25 ? "vgood" : "vbad"}">${pct(x[7])}</span></td><td class="num"><span class="${ok35 ? "vgood" : "vbad"}">${pct(x[8])}</span></td><td class="num"><b>${x[9]}-${x[10]}</b></td></tr>`;
-      })
-      .join("");
-    return `<div class="sec bts"><h3>Kör test · yeni algoritma (${esc(dayShort(B.test.from))}–${esc(dayShort(B.test.to))})</h3>
-<p class="emptyp nohi">Bu tarihlerdeki ${N.n} lig maçı oynanmamış gibi yeniden tahmin edildi: her maç için yalnızca o maçtan önceki sonuçlar kullanıldı, sonra gerçek skorlarla karşılaştırıldı. <b>Yeni algoritma</b>: iki takımın son 10 lig maçında attığı ve yediği gol, iç saha / deplasman gol karnesi, ligde attığı ve yediği gol, xG ve aralarındaki son 10 maç (yalnızca son 5 yıl). Ağırlıklar ${esc(dayShort(B.train.from))}–${esc(dayShort(B.train.to))} maçlarıyla seçildi, test maçlarına bakılmadı. <b>Eski algoritma</b>: sezon tablosu ve son 6 maç, golleri %6 artırılmış.</p>
-<div class="btg"><div><small class="nohi">2,5 Üst / Alt doğru yön</small><b class="num">${pct(N.d25 / N.n)}</b><span>${N.d25}/${N.n} maç · eski ${pct(O.d25 / O.n)}</span></div><div><small class="nohi">3,5 Üst / Alt doğru yön</small><b class="num">${pct(N.d35 / N.n)}</b><span>${N.d35}/${N.n} maç · eski ${pct(O.d35 / O.n)}</span></div><div><small class="nohi">Toplam gol ortalama sapma</small><b class="num">${f2(N.mae)}</b><span>eski ${f2(O.mae)}</span></div><div><small class="nohi">2,5 Üst sinyali</small><b class="num">${N.sig.n ? pct(N.sig.w / N.sig.n) : "–"}</b><span>${N.sig.w}/${N.sig.n} tuttu · <b class="${cls(N.sig.pr)}">${tl(N.sig.pr)}</b></span></div></div>
-${tbl(`Test · ${N.n} maç`, O, N, 1)}<p class="lvnote">✓: o ölçütte daha iyi olan model.</p>
-<p class="emptyp nohi"><b>Özet:</b> Yeni algoritma test maçlarında her ölçütte eskisinden daha isabetli çıktı: 2,5 Üst/Alt'ta ${N.d25 - O.d25}, 3,5 Üst/Alt'ta ${N.d35 - O.d35} maç daha fazla doğru yön, toplam gol sapması ${f2(O.mae)}'dan ${f2(N.mae)}'a indi ve 2,5 Üst olasılıklarında Bet365'ten bile biraz isabetli oldu (aynı ${N.mkt.n} maçta ${br(N.mkt.bm)}, Bet365 ${br(N.mkt.b)}). Zayıf yanı: golleri az tahmin ediyor (maç başı ${f2(N.tot[0])} tahmin, ${f2(N.tot[1])} gerçekleşen); bu yüzden daha az ama daha isabetli 2,5 Üst sinyali veriyor. Eski model daha çok sinyal verdiği için 100 TL'lik bahislerde toplamda daha çok kazandırdı. Ayar döneminde ise iki model de 2,5 Üst sinyallerinde zarar etti; ${N.n} maç küçük bir örneklem, sonuçlar garanti değildir.</p>
-<h4 class="bth">Ayar dönemi · ${esc(dayShort(B.train.from))}–${esc(dayShort(B.train.to))}</h4>${tbl(`Yeni ${TN.n}, eski ${TO.n} maç`, TO, TN, 0)}
-<details class="btd"><summary>Maç maç sonuçlar (${B.rows.length})</summary><div class="tsc"><table class="stt btm"><thead><tr><th>Gün</th><th>Maç</th><th>Atacağı gol</th><th>Skor tah.</th><th>2,5 Üst</th><th>3,5 Üst</th><th>Sonuç</th></tr></thead><tbody>${rows}</tbody></table></div><p class="lvnote">Yeşil: %50 eşiğine göre Üst/Alt yönü doğru, kırmızı: yanlış. ✓: skor birebir tuttu.</p></details>
-<p class="hint">Sınırlar: xG'nin ve sakat/cezalı listelerinin o günlerdeki hâli bulunamadığı için testte yok (sitede canlı tahminlerde kullanılıyor). Portekiz'de 21 Eylül–20 Kasım sonuçları eksik olduğu için son 10 maç bazı takımlarda daha az maçla hesaplandı. Türkiye'de aralarındaki maçlar yalnızca 2024–25 sezonundan itibaren vardı. 17–20 Aralık maçları henüz oynanmadığı için teste girmedi; oynandıkça bu sayfadaki canlı doğruluk tablolarına eklenir. Getiriler Bet365 maç öncesi oranlarıyla hesaplandı (iddaa genelde daha düşük oran verir). Kaynaklar: football-data.co.uk, openfootball, soccerstats.</p></div>`;
-  }
+  
+  
   function calPage() {
     const C = typeof CAL != "undefined" ? CAL : null;
     const head = `<div class="w"><button class="back" id="bk">← Bülten</button><h1 class="pgt">Model doğruluğu</h1>`;
@@ -916,16 +831,7 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
   };
   const evOf = (p, o) => (o && o > 1.001 && p != null ? p * o - 1 : null);
   const evTxt = (ev) => (ev == null ? "" : `${ev >= 0 ? "+" : "−"}${Math.abs(Math.round(ev * 100))} TL`);
-  const iddTxt = (m, k) => {
-    const o = ((typeof IDD != "undefined" && IDD[m.id]) || {})[k];
-    return o == null
-      ? m.g < DAY.today
-        ? "oran yok"
-        : "iddaa oranı henüz yok"
-      : o <= 1.001
-        ? osrc(m) + ": bahis kapalı"
-        : `${osrc(m)} ${oddf(o)}`;
-  };
+  
 
   /* ana sayfa listesindeki seçenek (20 Aralık): %67 ve üstü sinyallerden olasılığı en yüksek olan, maç başına bir tane */
   function homePick(m) {
@@ -1036,52 +942,9 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
     rec(0, [], 1, 1);
     return best;
   }
-  function kHist() {
-    const o = [];
-    (DAY.days || [])
-      .filter((k) => k < DAY.today)
-      .forEach((k) => {
-        const D = M.filter((m) => m.g == k),
-          K = coupon(D);
-        if (!K) return;
-        const ev = K.legs.map((x) => evalBet(x.k, stOf(x.m)));
-        if (ev.some((r) => r == "L")) o.push([k, 0, K.o]);
-        else if (ev.every((r) => r == "W")) o.push([k, 1, K.o]);
-      });
-    return o;
-  }
-  function kHistTxt() {
-    const H = kHist();
-    if (!H.length) return "";
-    const w = H.filter((x) => x[1]),
-      ret = w.reduce((s, x) => s + x[2], 0);
-    return `<p class="lvnote" style="margin:4px 0 8px">Geçmiş günlerin kuponları (kör test, maç sonuçları bilinmeden kuruldu): <b>${H.length} kupon: <span class="rs rW">${w.length} tuttu</span> <span class="rs rL">${H.length - w.length} yattı</span></b>; her kupona 100 TL ile ${Math.round(ret * 100)} TL döndü (net ${Math.round(ret * 100 - H.length * 100) >= 0 ? "+" : ""}${Math.round(ret * 100 - H.length * 100)} TL). ${H.some((k) => M.some((m) => m.g == k[0] && typeof IDDS != "undefined" && IDDS[m.id] == "Bet365")) ? "Bazı geçmiş günlerde iddaa'nın eski oranları bulunamadığı için Bet365 oranları kullanıldı; iddaa genelde daha düşük oran verir." : "Geçmiş günlerde iddaa'nın maç öncesi son okunan oranları kullanıldı."} Örneklem çok küçük.</p>`;
-  }
-  function couponSec(DM) {
-    if (!DM.length) return "";
-    const K = coupon(DM),
-      ttl = day == DAY.today ? "Günün kuponu" : esc(dayShort(day)) + " · kupon";
-    if (!K) {
-      const any = DM.some((m) => typeof IDD != "undefined" && IDD[m.id]);
-      return `<section class="bnk kpn"><div class="bnh"><h2>${ttl}</h2><span>${day < DAY.today ? "Bu gün oranı 1,20 üstü sinyallerle 2,30–2,75 aralığında kupon kurulamadı (ya da maçların oranı yok)." : any ? "Oranı 1,20 üstü sinyallerle 2,30–2,75 aralığında kupon kurulamadı." : "Bu günün maçları için iddaa oranı henüz yok."}</span></div></section>`;
-    }
-    const ev = K.legs.map((x) => evalBet(x.k, stOf(x.m))),
-      done = ev.every((r) => r == "W"),
-      lost = ev.some((r) => r == "L");
-    const st = lost ? '<span class="bv n">Kupon kaybetti</span>' : done ? '<span class="bv y">Kupon kazandı</span>' : "";
-    return `<section class="bnk kpn"><div class="bnh"><h2>${ttl}</h2><span>${K.legs.length} maç · toplam oran <b class="num">${oddf(K.o)}</b>${day < DAY.today ? " · kör test" : ""}</span></div>${st}${kfavBtn(day)}
-<ol>${K.legs
-      .map((x, i) => {
-        const m = x.m,
-          r = ev[i],
-          H = tcol(m.h, 0)[0],
-          A = tcol(m.a, 1)[0];
-        return `<li class="kl${r ? " b" + r : ""}"><button class="bk" data-id="${m.id}" style="--c1:${H};--c2:${A}" aria-label="${esc(m.h)} – ${esc(m.a)} analizini aç"><span class="bn num${bcls(r)}">${r ? BST[r][1] : i + 1}</span><span class="bm"><small>${m.t ? esc(m.t) + " · " : ""}${esc(comp(m))}</small><b>${esc(m.h)} – ${esc(m.a)}</b><em>${esc(mkName(x.k))} · model ${pc(x.p)} · beklenen ${f1(goalPred(m).lam)} gol${r ? ` <span class="rs r${r}">${BST[r][0]}</span>` : ""}</em></span><span class="bp"><b class="num">${oddf(x.o)}</b><span class="conf">${esc(osrc(m))}</span></span></button>${favBtn(m.id)}</li>`;
-      })
-      .join("")}</ol>
-<div class="kmb"><div><small>Modele göre tutma olasılığı</small><b class="num">${pc(K.p)}</b></div><div><small>Oranın ima ettiği olasılık</small><b class="num">${pc(1 / K.o)}</b></div></div>
-<p class="lvnote" style="margin-top:10px;line-height:1.45">${K.p * K.o < 1 ? `Model bu kuponu oranın ima ettiğinden daha az olası buluyor: uzun vadede 100 TL başına yaklaşık ${Math.round((1 - K.p * K.o) * 100)} TL kayıp beklenir.` : `Model bu kuponu oranın ima ettiğinden daha olası buluyor (beklenen getiri 100 TL başına +${Math.round((K.p * K.o - 1) * 100)} TL), ama bu tahminin kendisi de belirsizdir.`} Kupon, o günün iddaa oranı 1,20 ve üstü olan gol sinyallerinden, toplam oranı 2,30–2,75 olan ve modele göre en olası 2–5 maçlık kombinasyondur. ${day < DAY.today ? (M.some((m) => m.g == day && typeof IDDS != "undefined" && IDDS[m.id] == "Bet365") ? "Geçmiş gün: oranlar Bet365 maç öncesi oranları (football-data.co.uk); iddaa'nın eski oranları bulunamadı." : "Geçmiş gün: oranlar iddaa'nın maç başlamadan önce okunan son oranları.") + " Kupon maç sonuçları bilinmeden, yalnızca maçtan önceki verilerle kuruldu." : "iddaa oranları " + esc(IDDSRC) + " itibarıyla okundu; oynamadan önce kontrol et."} Tahmindir, kesin sonuç değildir; kaybetmeyi göze alamayacağın parayla oynama.</p></section>`;
-  }
+  
+  
+  
 
   /* Ana sayfa sinyal satırı (18 Aralık, sade liste): seçenek · maç · olasılık · oran · sonuç */
   const SGH = '<div class="sgh"><span>Seçenek</span><span>Maç</span><span>Olas.</span><span>Oran</span><span></span></div>';
@@ -1450,13 +1313,7 @@ ${(() => {
   }
   /* biten maçın bahis sonucu: sinyal varsa sinyaller (hepsi kazandıysa W, biri kaybettiyse L), yoksa 2,5 Üst */
   /* bültende KG Var: başlamış maçta sonuç ve oran (olasılık zaten sağdaki kutuda) */
-  function kgChip(m) {
-    const st = stOf(m),
-      r = st && st.st != "pre" && st.s ? evalBet("KG Var", st) : null,
-      o = iddO(m, "KG Var");
-    if (!r || kgP(m) >= 0.6) return "";
-    return `<span class="chip${bcls(r)}">${r ? BST[r][1] + " " : ""}KG Var ${pc(kgP(m))}${r ? " · " + BST[r][0] : ""}${o ? " · " + esc(osrc(m)) + " " + oddf(o) : r ? " · oran yok" : ""}</span>`;
-  }
+  
   function rowRes(m) {
     const st = stOf(m);
     if (!st || st.st != "post" || !st.s) return null;
@@ -1573,7 +1430,7 @@ ${(() => {
     return null;
   }
   const BST = { W: ["Kazandı", "✓"], w: ["Kazanıyor", "●"], l: ["Kaybediyor", "●"], L: ["Kaybetti", "✗"] };
-  const bcls = (r) => (r ? " b" + r : "");
+  
   const scoreTag = (m) => {
     const st = stOf(m);
     if (!st || st.st == "pre" || !st.s) return "";
@@ -1717,7 +1574,10 @@ ${(() => {
     ];
     if (!ds.length) return;
     let got = 0;
-    for (const lg of ESPN_LG)
+    /* 21 Aralık: maçın ligi biliniyorsa yalnızca o lig sorulur (eskiden her seferinde tüm ligler) */
+    const kOf = (m) => m.k || (window.KC || {})[comp(m)],
+      LGS = act.every(kOf) ? [...new Set(act.map(kOf))] : ESPN_LG;
+    for (const lg of LGS)
       for (const dt of ds) {
         try {
           const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${lg}/scoreboard?dates=${dt}`);
@@ -1924,7 +1784,7 @@ ${(() => {
         if (!g) groups.push((g = { n: comp(m), m: [] }));
         g.m.push(m);
       });
-    else
+    else if (BL.length)
       groups.push({
         n: bs.s == "gol" ? "Beklenen gole göre" : LBS.bul.find((x) => x[0] == bs.s)[1] + " sırasıyla",
         m: lbSort(BL, (m) => (bs.s == "t" ? m.t || "" : bs.s == "gol" ? m.lh + m.la : bs.s == "u25" ? u25(m) : kgP(m)), bs.d),
@@ -2665,7 +2525,6 @@ ${F_ && F_.sh ? `<div class="xm"><span>İsabetli şutlara göre bu maç</span><b
     ].forEach(([k, a, b]) => {
       res[k] = { h: rng(H, H.p + a, A, A.p + b), a: rng(A, A.p + b, H, H.p + a) };
     });
-    res.M2 = { h: rng(H, H.p, A, A.p + 3), a: rng(A, A.p + 3, H, H.p) };
     const RR = (x) => (x[0] == x[1] ? `${x[0]}.` : `${x[0]}–${x[1]}.`);
     const imp = (side) => {
       const Z = zones(I.k, n),
@@ -3445,6 +3304,25 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
       detail(custom, true);
     } else if (h.startsWith("mac-")) {
       const m = M.find((x) => x.id == h.slice(4));
+      /* 21 Aralık: dünden eski maçların ayrıntısı ayrıca yüklenir */
+      if (m && typeof LZ != "undefined" && LZ.has(m.id) && !F[m.id]) {
+        app.innerHTML = `<div class="w"><p class="emptyp">Maç yükleniyor…</p></div>`;
+        fetch("data.php?d=" + encodeURIComponent(m.id))
+          .then((r) => r.json())
+          .then((o) => {
+            F[m.id] = o.f || {};
+            if (o.nm) NM[m.id] = o.nm;
+            if (o.gs) GS[m.id] = o.gs;
+            if (o.lu) LU[m.id] = o.lu;
+            if (o.fm && !m.fm) m.fm = o.fm;
+            if (o.notes && !m.notes) m.notes = o.notes;
+            const s = stOf(m);
+            if (o.ev && s) s.ev = o.ev;
+          })
+          .catch(() => (F[m.id] = {}))
+          .then(() => view == h && route());
+        return;
+      }
       if (m) {
         detail(m, false);
       } else bulletin();
@@ -4236,56 +4114,6 @@ ${KL.length ? `<section class="pcard"><h2>Favori kuponlarım <span>${KL.length}<
         }),
     );
   }
-  /* model seçici (sağ üst) */
-  {
-    const mb = null;
-    if (mb) {
-      const lbl = () => (mb.querySelector("b").textContent = "M" + MODEL);
-      lbl();
-      mb.addEventListener("click", (ev) => {
-        ev.stopPropagation();
-        let pop = document.getElementById("mpop");
-        if (pop) return pop.remove();
-        pop = document.createElement("div");
-        pop.id = "mpop";
-        pop.className = "mpop";
-        const D = {
-          1: "Sezon tablosu, son 6 maç, xG, isabetli şut; aralarındaki son 4 maç.",
-          2: "Son 10 maç, iç saha/deplasman, sezon geneli, xG; aralarındaki maçlar (5 yıl).",
-          3: "Son 10 maçta attığı/yediği gol, aralarındaki maçlar (7 yıl), ilk yarı gol tahmini.",
-        };
-        pop.innerHTML = ["1", "2", "3"].map((k) => `<button type="button" data-mdl="${k}" class="${k == MODEL ? "on" : ""}"><b>M${k}</b></button>`).join("");
-        document.body.appendChild(pop);
-        pop.querySelectorAll("[data-mdl]").forEach(
-          (b) =>
-            (b.onclick = () => {
-              MODEL = b.dataset.mdl;
-              try {
-                localStorage.setItem("model", MODEL);
-              } catch (e) {}
-              pop.remove();
-              lbl();
-              setModel();
-              const y = scrollY;
-              route();
-              scrollTo(0, y);
-            }),
-        );
-        const close = (e) => {
-          if (!pop.contains(e.target)) {
-            pop.remove();
-            document.removeEventListener("click", close);
-          }
-        };
-        setTimeout(() => document.addEventListener("click", close), 0);
-      });
-    }
-  }
-  document.getElementById("kbtn") &&
-    document.getElementById("kbtn").addEventListener("click", () => {
-      if (view != "kupon") go("kupon");
-      else scrollTo({ top: 0, behavior: "smooth" });
-    });
   document.getElementById("pbtn").addEventListener("click", () => {
     if (view != "profil") {
       PBACK = view;
@@ -4301,11 +4129,10 @@ ${KL.length ? `<section class="pcard"><h2>Favori kuponlarım <span>${KL.length}<
   /* Sayfa uzun süre açık kalırsa (ya da gece yarısı geçerse) yeni bülten için sessizce yenile. */
   const loadedDay = DAY.today;
   setInterval(() => {
-    fetch("data.php?v=" + Date.now(), { cache: "no-store" })
-      .then((r) => r.text())
-      .then((t) => {
-        const m = t.match(/"today":"(\d{4}-\d\d-\d\d)"/);
-        if (m && m[1] != loadedDay && (view === "" || view == null)) location.reload();
+    fetch("data.php?today=1&v=" + Date.now(), { cache: "no-store" })
+      .then((r) => r.json())
+      .then((j) => {
+        if (j && j.today && j.today != loadedDay && (view === "" || view == null)) location.reload();
       })
       .catch(() => {});
   }, 10 * 6e4);

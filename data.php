@@ -3,14 +3,40 @@
 define('IKO', 1);
 header('Content-Type: application/javascript; charset=utf-8');
 header('Cache-Control: no-cache, no-store, max-age=0');
+require __DIR__ . '/lib.php';
+/* 21 Aralık hız: hafif istekler ve 60 saniyelik çıktı önbelleği */
+$OUT = __DIR__ . '/cache/out.js';
+if (isset($_GET['today'])) { echo json_encode(['today' => today()]); exit; }
+if (isset($_GET['d']) || isset($_GET['tr'])) {
+  header('Content-Type: application/json; charset=utf-8');
+  $B = json_decode(@file_get_contents(__DIR__ . '/cache/base.json'), true) ?: [];
+  if (isset($_GET['tr'])) { echo json_encode((object)($B['tr'] ?? []), JSON_UNESCAPED_UNICODE); exit; }
+  /* eski maçın ayrıntısı (form, aralarındaki maçlar, gol istatistiği, kadro, olaylar): maç sayfası açılınca istenir */
+  $id = substr((string)$_GET['d'], 0, 40); $o = [];
+  foreach (['f', 'nm', 'gs', 'lu'] as $k) if (isset($B[$k][$id])) $o[$k] = $B[$k][$id];
+  foreach ($B['m'] ?? [] as $m) if ($m['id'] === $id) { foreach (['fm', 'notes'] as $k) if (isset($m[$k])) $o[$k] = $m[$k]; break; }
+  try { $s = db()->prepare('SELECT x FROM games WHERE id=?'); $s->execute([$id]); $x = json_decode($s->fetchColumn() ?: '{}', true) ?: []; if (isset($x['ev'])) $o['ev'] = $x['ev']; } catch (Throwable $e) { }
+  echo json_encode((object)$o, JSON_UNESCAPED_UNICODE); exit;
+}
+if (is_file($OUT) && filemtime($OUT) > time() - 60 && date('Y-m-d', filemtime($OUT)) === today()) { readfile($OUT); exit; }
+ob_start();
+$cacheOk = true;
 try {
-  require __DIR__ . '/lib.php';
   $t0 = today(); $now = time();
   $days = []; for ($i = -10; $i <= 4; $i++) $days[] = addday($t0, $i);
   $ts0 = strtotime($t0 . ' 12:00');
   $B = json_decode(@file_get_contents(__DIR__ . '/cache/base.json'), true) ?: ['m' => [], 'f' => [], 'nm' => [], 'gs' => [], 'ha' => [], 'st' => [], 'stk' => [], 'stsrc' => [], 'built' => 0];
   $B['m'] = array_values(array_filter($B['m'], function ($m) use ($days) { return in_array($m['g'], $days, true); }));
   $ids = array_column($B['m'], 'id');
+  /* 21 Aralık: dünden eski maçların ayrıntısı sayfa açılınca ayrıca istenir (?d=ID); M3'ün tekrar eden alanları gönderilmez */
+  $cut = addday($t0, -1); $LZ = []; $keep = [];
+  foreach ($B['m'] as &$m) {
+    if (isset($m['m3']) && is_array($m['m3'])) $m['m3'] = array_intersect_key($m['m3'], ['lh' => 1, 'la' => 1, 'ih' => 1, 'ia' => 1]);
+    if ($m['g'] < $cut) { $LZ[] = $m['id']; unset($m['fm'], $m['notes']); } else $keep[$m['id']] = 1;
+  }
+  unset($m);
+  foreach (['f', 'nm', 'gs', 'lu', 'ab'] as $k) $B[$k] = array_intersect_key($B[$k] ?? [], $k == 'ab' ? array_flip($ids) : $keep);
+  $lzf = array_flip($LZ);
   $live = []; $idd = [];
   if ($ids) {
     $in = implode(',', array_fill(0, count($ids), '?'));
@@ -21,6 +47,7 @@ try {
       $o = ['s' => [(int)$r['hs'], (int)$r['as_']], 'st' => $r['st']];
       foreach (['ht', 'c', 'y', 'ev'] as $k) if (isset($x[$k])) $o[$k] = $x[$k];
       if ($r['st'] === 'in') { $o['min'] = $x['min'] ?? ''; $o['per'] = $x['per'] ?? 1; }
+      if (isset($lzf[$r['id']])) unset($o['ev']);
       $live[$r['id']] = $o;
     }
     try { $s = db()->prepare("SELECT id,o25,o35,u25,u35,kgv,kgy FROM odds WHERE id IN ($in)"); $s->execute($ids); }
@@ -35,7 +62,7 @@ try {
     'news' => gunay($ts0),
     'live' => $lv ? 'Skorlar ESPN · ' . gunay($lv) . ' ' . date('H:i', $lv) : '',
   ];
-  $MK = json_decode(@file_get_contents(__DIR__ . '/cache/mack.json'), true) ?: [];
+  $MK = array_values(array_filter(json_decode(@file_get_contents(__DIR__ . '/cache/mack.json'), true) ?: [], function ($r) { return is_array($r) && ($r['st'] ?? 'pre') !== 'pre'; }));
   $IX = json_decode(@file_get_contents(__DIR__ . '/cache/iddx.json'), true) ?: [];
   /* iddaa bülteni (sade): sunucunun maç listesine eşlenemeyen maçlara tarayıcıda ad + gün/saatle eşlenir */
   $IE = []; $lo = strtotime($days[0] . ' 00:00');
@@ -47,9 +74,11 @@ try {
   try { $s = db()->prepare('SELECT id,k,note,by_,upd,r,s FROM tips WHERE g>=?'); $s->execute([date('Y-m-d', time() - 12 * 86400)]);
     foreach ($s as $r) $TP[$r['id']] = ['k' => $r['k'], 'n' => $r['note'], 'by' => $r['by_'], 'at' => (int)$r['upd']]; } catch (Throwable $e) { }
   $BT = json_decode(@file_get_contents(__DIR__ . '/backtest.json'), true);
-  $P = ['bt' => $BT, 'day' => $day, 'iddsrc' => $ir ? 'iddaa.com bülteni · ' . gunay($ir) . ' ' . date('H:i', $ir) : '', 'm' => $B['m'], 'f' => (object)$B['f'], 'nm' => (object)$B['nm'], 'gs' => (object)$B['gs'], 'ha' => (object)$B['ha'], 'st' => (object)$B['st'], 'stk' => (object)$B['stk'], 'stsrc' => (object)$B['stsrc'], 'xg' => (object)($B['xg'] ?? []), 'xgavg' => (object)($B['xgavg'] ?? []), 'sh' => (object)($B['sh'] ?? []), 'tr' => (object)($B['tr'] ?? []), 'cal' => $B['cal'] ?? null, 'lu' => (object)($B['lu'] ?? []), 'ab' => (object)($B['ab'] ?? []), 'live' => (object)$live, 'idd' => (object)$idd, 'ie' => $IE, 'mk' => $MK, 'tips' => (object)$TP, 'ix' => $IX];
+  $KC = []; foreach (all_sources() as $k => $src) if (strpos($src, 'tsdb:') !== 0 && comp_name($k) !== '') $KC[comp_name($k)] = $src;
+  $P = ['bt' => $BT, 'day' => $day, 'iddsrc' => $ir ? 'iddaa.com bülteni · ' . gunay($ir) . ' ' . date('H:i', $ir) : '', 'm' => $B['m'], 'f' => (object)$B['f'], 'nm' => (object)$B['nm'], 'gs' => (object)$B['gs'], 'ha' => (object)$B['ha'], 'st' => (object)$B['st'], 'stk' => (object)$B['stk'], 'stsrc' => (object)$B['stsrc'], 'xg' => (object)($B['xg'] ?? []), 'xgavg' => (object)($B['xgavg'] ?? []), 'sh' => (object)($B['sh'] ?? []), 'cal' => $B['cal'] ?? null, 'lu' => (object)($B['lu'] ?? []), 'ab' => (object)($B['ab'] ?? []), 'live' => (object)$live, 'idd' => (object)$idd, 'ie' => $IE, 'mk' => $MK, 'tips' => (object)$TP, 'ix' => $IX, 'lz' => $LZ, 'kc' => $KC];
   $json = json_encode($P, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
 } catch (Throwable $e) {
+  $cacheOk = false;
   $t = date('Y-m-d'); $days = []; for ($i = -10; $i <= 4; $i++) $days[] = date('Y-m-d', strtotime("$t $i day"));
   $json = json_encode(['day' => ['today' => $t, 'days' => $days], 'iddsrc' => '', 'm' => [], 'f' => new stdClass, 'nm' => new stdClass, 'gs' => new stdClass, 'ha' => new stdClass, 'st' => new stdClass, 'stk' => new stdClass, 'stsrc' => new stdClass, 'live' => new stdClass, 'idd' => new stdClass, 'err' => 'Veritabanına bağlanılamadı']);
 }
@@ -82,9 +111,9 @@ try {
       if (B.gs[m.id] && !GS[d.id]) GS[d.id] = B.gs[m.id];
       /* oynanmamış lig maçlarında gol beklentisi otomatik (güncel) modelden gelsin */
       if (m.fm && m.g >= DAY.today && !(LIVE[d.id] && LIVE[d.id].st != "pre")) { d.lh = m.lh; d.la = m.la; d.fm = m.fm; d.notes = m.notes; }
-      /* model seçimi: M1 ve M3 tahminleri (maç öncesi verilerle hesaplanmış) */
-      if (m.m1) d.m1 = m.m1;
+      /* M3 tahmini (maç öncesi verilerle hesaplanmış) ve ESPN lig kodu */
       if (m.m3) d.m3 = m.m3;
+      if (m.k) d.k = m.k;
       if (B.lu[m.id]) { LU[d.id] = B.lu[m.id]; if (typeof LN != "undefined") delete LN[d.id]; }
       if (B.ab[m.id] && typeof AB != "undefined" && !AB[d.id] && !(typeof X != "undefined" && X[d.id])) AB[d.id] = B.ab[m.id];
       if (B.live[m.id] && (!LIVE[d.id] || LIVE[d.id].st != "post")) LIVE[d.id] = B.live[m.id];
@@ -145,9 +174,14 @@ try {
   if (typeof XGAVG != "undefined" && B.xgavg) Object.assign(XGAVG, B.xgavg);
   window.SHT = B.sh || {};
   window.TRD = B.tr || {};
+  window.LZ = new Set(B.lz || []);
+  window.KC = B.kc || {};
   window.CAL = B.cal || null;
   window.BT10 = B.bt || null;
   window.TIPS = B.tips || {};
   window.IX = B.ix || [];
   if (B.err) console.warn("ikiellioran:", B.err);
 })(<?= $json ?>);
+<?php
+$o = ob_get_flush();
+if ($cacheOk) { $tmp = $OUT . '.' . getmypid() . '.tmp'; if (@file_put_contents($tmp, $o) !== false) @rename($tmp, $OUT); }
