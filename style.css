@@ -4994,16 +4994,33 @@ html:not(.dark) .stt .sgn, html:not(.dark) .pick .sgn { color: #e06410; }
   animation: astShine 1.8s ease-in-out infinite;
 }
 .stt .ast::after, .pick .ast::after { content: "EDİTÖR"; font-size: 9.5px; letter-spacing: .08em; }
-.stt tr:has(.ast) td, .pick tr:has(.ast) td { background: color-mix(in srgb, #f5c518 10%, transparent); }
-.stt tr:has(.ast) td:first-child, .pick tr:has(.ast) td:first-child { box-shadow: inset 3px 0 0 #f5c518; }
 @media (prefers-reduced-motion: reduce) {
   .stt .sgn, .pick .sgn, .stt .ast, .pick .ast { animation: none; }
 }
 
 /* 20 Aralık: yıldız yerine renkli satır — sinyal turuncu, editör önerisi altın */
-.stt tr.sgrow td, .pick tr.sgrow td { background: color-mix(in srgb, var(--ac) 16%, transparent); }
-.stt tr.sgrow td:first-child, .pick tr.sgrow td:first-child { box-shadow: inset 4px 0 0 var(--ac); }
-.stt tr.sgrow td b, .pick tr.sgrow td b { color: var(--ac); }
 .sgt { display: inline-block; padding: 1px 7px; border-radius: 999px; background: var(--ac); color: #fff; font-size: 10.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
 .stt .ast, .pick .ast { padding: 2px 8px; gap: 0; }
-.stt tr.sgrow td .opt, .stt tr.sgrow td .opt *:not(.fav):not(svg):not(path) { color: var(--ac); }
+
+/* 20 Aralık: sinyal ve editör satırları diğerleriyle aynı renkte; yalnızca etiketler kalır */
+/* bülten başlığındaki kısayollar */
+.hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.hero > div { display: grid; gap: 2px; }
+.hlk { display: flex; gap: 6px; flex-wrap: wrap; }
+.hlk button { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line2); background: var(--chip); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.hlk button:first-child { border-color: #f5c518; }
+.hlk button:hover { border-color: var(--ac); color: var(--ac); }
+/* editör tercihleri sayfası */
+.tpl { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tpr { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 12px; border-radius: 14px; border: 1px solid var(--line); border-left: 4px solid var(--c1); background: var(--card); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tpr:hover { background: var(--chip); }
+.tpm { display: grid; gap: 4px; min-width: 0; }
+.tpm small { font-size: 11.5px; color: var(--mut); }
+.tpm small em { font-style: normal; font-weight: 800; color: var(--ink); }
+.tpm > b { font-size: 15.5px; }
+.tpk { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-weight: 800; font-size: 15px; }
+.tpk i { font-style: normal; font-size: 10px; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; background: linear-gradient(135deg, #ffe27a, #f5b400); color: #1c1600; }
+.tpn { font-size: 13px; color: var(--mut); line-height: 1.4; }
+.tpv { display: grid; justify-items: end; gap: 1px; }
+.tpv b { font-size: 20px; font-weight: 800; }
+.tpv small { font-size: 11px; color: var(--mut); }

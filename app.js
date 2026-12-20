@@ -383,6 +383,42 @@
   /* Seriler sayfası (20 Aralık): önümüzdeki maçlardaki takımların süren serileri.
      "Bahse yarayan" bölümünde iki takımın aynı yöndeki serileri (2,5 Üst/Alt, KG Var/Yok) toplanır ve modelin olasılığıyla yan yana konur. */
   const SRK = { "2,5 Üst": "Üst 2.5", "2,5 Alt": "Alt 2.5", "KG Var": "KG Var", "KG Yok": "KG Yok" };
+  /* Editör tercihleri sayfası (20 Aralık) */
+  function tipsPage() {
+    const T = typeof TIPS != "undefined" ? TIPS : {};
+    let L = Object.entries(T)
+      .map(([id, t]) => {
+        const m = M.find((x) => x.id == id);
+        if (!m || !t.k) return null;
+        const r = evalBet(t.k, stOf(m));
+        return { m, t, r, p: /^(Üst|Alt) \d/.test(t.k) ? pOf(goalPred(m), t.k) : t.k == "KG Var" ? kgP(m) : t.k == "KG Yok" ? 1 - kgP(m) : null, o: iddO(m, t.k) };
+      })
+      .filter(Boolean);
+    const done = L.filter((x) => x.r == "W" || x.r == "L"),
+      won = done.filter((x) => x.r == "W").length;
+    if (!LB.tip) LB.tip = { f: {}, s: "t", d: 1 };
+    const bar = lbar("tip", [{ k: "st", l: "Durum", o: [["", "Tümü"], ["pre", "Bekleyen"], ["fin", "Sonuçlanan"]] }], [["t", "Tarih", 1], ["p", "Model olasılığı", -1]]),
+      st = lbs("tip");
+    if (st.f.st == "pre") L = L.filter((x) => !(x.r == "W" || x.r == "L"));
+    if (st.f.st == "fin") L = L.filter((x) => x.r == "W" || x.r == "L");
+    /* varsayılan: önce bekleyenler (en yakın), sonra sonuçlananlar (en yeni) */
+    L = st.s == "p" ? lbSort(L, (x) => x.p, st.d) : L.slice().sort((p, q) => {
+      const fp = p.r == "W" || p.r == "L", fq = q.r == "W" || q.r == "L";
+      if (fp != fq) return fp - fq;
+      const kp = (p.m.g || "") + (p.m.t || ""), kq = (q.m.g || "") + (q.m.t || "");
+      return (fp ? kq.localeCompare(kp) : kp.localeCompare(kq)) * st.d;
+    });
+    app.innerHTML = `<div class="w"><button class="back" id="bk">← Bülten</button><h1 class="pgt">Editör tercihleri</h1><p class="sint">Editörün seçtiği maçlar ve tercihleri. Önce oynanacak maçlar, altında sonuçlananlar.</p>
+<div class="agrid">${[[L.length && !st.f.st ? Object.keys(T).length : L.length, "öneri"], [done.length ? won + "/" + done.length : "—", "tutan"], [done.length ? "%" + Math.round((won / done.length) * 100) : "—", "isabet"]].map(([v, l]) => `<div class="pt"><b class="num">${v}</b><span>${l}</span></div>`).join("")}</div>${bar}
+${L.length ? `<ol class="tpl">${L.map((x) => {
+      const s = stOf(x.m),
+        sc = s && s.s && s.st != "pre" ? `${s.s[0]}-${s.s[1]}` : "";
+      return `<li><button type="button" class="tpr${x.r ? " b" + x.r : ""}" data-id="${x.m.id}" style="--c1:${x.r == "W" ? BARC.W : x.r == "L" ? BARC.L : s && s.st == "in" ? BARC.in : "#f5c518"}"><span class="tpm"><small>${esc(dayShort(x.m.g || DAY.today))} ${esc(x.m.t || "")} · ${esc(comp(x.m))}${sc ? ` · <em>${sc}</em>` : ""}</small><b>${esc(x.m.h)} – ${esc(x.m.a)}</b><span class="tpk"><i>EDİTÖR</i>${esc(tipName(x.t.k))}${x.r ? ` <span class="rs r${x.r == "W" || x.r == "w" ? "W" : "L"}">${BST[x.r][0]}</span>` : ""}</span>${x.t.n ? `<span class="tpn">${esc(x.t.n)}</span>` : ""}</span><span class="tpv">${x.p != null ? `<b class="num">${pc(x.p)}</b><small>model</small>` : ""}${x.o ? `<small class="num">oran ${oddf(x.o)}</small>` : ""}</span></button></li>`;
+    }).join("")}</ol>` : `<p class="emptyp">${Object.keys(T).length ? "Bu filtreye uyan öneri yok." : "Henüz editör önerisi yok."}</p>`}${footHTML()}</div>`;
+    document.getElementById("bk").onclick = () => goBack();
+    app.querySelectorAll(".tpr[data-id]").forEach((b) => (b.onclick = () => go("mac-" + b.dataset.id)));
+    lbWire(app, { tip: [["t", "", 1], ["p", "", -1]] }, tipsPage);
+  }
   function seriPage() {
     const days = (DAY.days || [DAY.today]).filter((d) => d >= DAY.today);
     if (!LB.srm) LB.srm = { f: { d: DAY.today }, s: "sum", d: -1 };
@@ -1833,7 +1869,7 @@ ${(() => {
         n: bs.s == "gol" ? "Beklenen gole göre" : LBS.bul.find((x) => x[0] == bs.s)[1] + " sırasıyla",
         m: lbSort(BL, (m) => (bs.s == "t" ? m.t || "" : bs.s == "gol" ? m.lh + m.la : bs.s == "u25" ? u25(m) : kgP(m)), bs.d),
       });
-    app.innerHTML = `<div class="w">${dayStrip()}<div class="sbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="q" type="search" placeholder="Takım ya da lig ara" autocomplete="off" aria-label="Maç ara" value="${esc(Q)}"><button type="button" id="qx" aria-label="Aramayı temizle" ${Q ? "" : "hidden"}>×</button></div><div id="sr">${searchHTML(Q)}</div><div id="bl" ${Q.trim() ? "hidden" : ""}><div id="favw">${favHTML()}</div><section class="hero"><h1>${day == DAY.today ? "Günün bülteni" : esc(dayShort(day))}</h1><span class="hsub">${DM.length ? DM.length + " maç" : "Maç yok"}</span></section>
+    app.innerHTML = `<div class="w">${dayStrip()}<div class="sbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="q" type="search" placeholder="Takım ya da lig ara" autocomplete="off" aria-label="Maç ara" value="${esc(Q)}"><button type="button" id="qx" aria-label="Aramayı temizle" ${Q ? "" : "hidden"}>×</button></div><div id="sr">${searchHTML(Q)}</div><div id="bl" ${Q.trim() ? "hidden" : ""}><div id="favw">${favHTML()}</div><section class="hero"><div><h1>${day == DAY.today ? "Günün bülteni" : esc(dayShort(day))}</h1><span class="hsub">${DM.length ? DM.length + " maç" : "Maç yok"}</span></div><nav class="hlk" aria-label="Kısayollar"><button type="button" data-ft="oneriler">Öneriler</button><button type="button" data-ft="seri">Seriler</button><button type="button" data-ft="trend">Trendler</button></nav></section>
 ${liveBar(DM)}
 ${banko(DM)}
 
@@ -3334,6 +3370,8 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
       profilePage();
     } else if (h == "admin") {
       adminPage();
+    } else if (h == "oneriler") {
+      tipsPage();
     } else if (h == "seri") {
       seriPage();
     } else if (h == "gol") {
