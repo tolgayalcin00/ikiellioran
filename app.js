@@ -2777,162 +2777,6 @@ ${
       n.parentNode.replaceChild(wrap, n);
     });
   }
-  /* ===== Simülasyon (21 Aralık) =====
-     Maç, iki takımın gol beklentisiyle (M3) 15 dakikalık dilimlerde Poisson olarak oynatılır.
-     İlk yarı payı M3'ün ilk yarı tahmininden, dilim dağılımı takımların dakika verisinden (yoksa tipik lig dağılımı). */
-  const SIMN = 20000;
-  const SB = [[1, 15], [16, 30], [31, 45], [46, 60], [61, 75], [76, 90]];
-  const rng32 = (s) => () => {
-    s |= 0;
-    s = (s + 0x6d2b79f5) | 0;
-    let t = Math.imul(s ^ (s >>> 15), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  const hseed = (str) => {
-    let h = 2166136261;
-    for (const c of String(str)) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
-    return h >>> 0;
-  };
-  const poi = (l, r) => {
-    if (l <= 0) return 0;
-    const L = Math.exp(-l);
-    let k = 0,
-      p = 1;
-    do {
-      k++;
-      p *= r();
-    } while (p > L);
-    return k - 1;
-  };
-  /* her takım için 6 dilimin gol beklentisi */
-  function simRates(m) {
-    const w = W(m),
-      fh = (lam, ih) => Math.min(0.58, Math.max(0.32, lam > 0 && ih > 0 ? ih / lam : 0.44)),
-      part = (lam, ih, wt) => {
-        const f = fh(lam, ih),
-          a = wt[0] + wt[1] + wt[2],
-          b = wt[3] + wt[4] + wt[5];
-        return wt.map((x, i) => (i < 3 ? (lam * f * x) / a : (lam * (1 - f) * x) / b));
-      };
-    return { h: part(m.lh, m.ih, w.wh), a: part(m.la, m.ia, w.wa) };
-  }
-  /* tek maç: gollerin dakikası ve takımı */
-  function simOne(R, r) {
-    const G = [];
-    for (let i = 0; i < 6; i++)
-      for (const [t, L] of [["h", R.h[i]], ["a", R.a[i]]]) {
-        const k = poi(L, r);
-        for (let j = 0; j < k; j++) G.push({ t, m: SB[i][0] + Math.floor(r() * (SB[i][1] - SB[i][0] + 1)) });
-      }
-    return G.sort((x, y) => x.m - y.m || (x.t == "h" ? -1 : 1));
-  }
-  const SIMC = {};
-  function simStats(m) {
-    const R = simRates(m),
-      key = m.id + "|" + m.lh.toFixed(3) + "|" + m.la.toFixed(3) + "|" + (m.ih || 0).toFixed(3);
-    if (SIMC[m.id] && SIMC[m.id].key == key) return SIMC[m.id].v;
-    const r = rng32(hseed(key)),
-      c = { h: 0, d: 0, a: 0, h2: 0, a2: 0, iyh: 0, iyd: 0, iya: 0, s05: 0, s15: 0, bh: 0, m1: 0, m2: 0, me: 0, fh: 0, fa: 0, f0: 0, l75: 0, o25: 0, kg: 0 },
-      fb = [0, 0, 0, 0, 0, 0],
-      SC = {};
-    for (let n = 0; n < SIMN; n++) {
-      const G = simOne(R, r);
-      let h = 0, a = 0, h1 = 0, a1 = 0;
-      G.forEach((g) => {
-        g.t == "h" ? h++ : a++;
-        if (g.m <= 45) g.t == "h" ? h1++ : a1++;
-      });
-      const g1 = h1 + a1,
-        g2 = h + a - g1;
-      h > a ? c.h++ : h < a ? c.a++ : c.d++;
-      if (h - a >= 2) c.h2++;
-      if (a - h >= 2) c.a2++;
-      h1 > a1 ? c.iyh++ : h1 < a1 ? c.iya++ : c.iyd++;
-      if (g2 >= 1) c.s05++;
-      if (g2 >= 2) c.s15++;
-      if (g1 && g2) c.bh++;
-      g1 > g2 ? c.m1++ : g1 < g2 ? c.m2++ : c.me++;
-      if (G.length) {
-        G[0].t == "h" ? c.fh++ : c.fa++;
-        fb[SB.findIndex((b) => G[0].m <= b[1])]++;
-      } else c.f0++;
-      if (G.some((g) => g.m > 75)) c.l75++;
-      if (h + a >= 3) c.o25++;
-      if (h && a) c.kg++;
-      const sk = h + "-" + a;
-      SC[sk] = (SC[sk] || 0) + 1;
-    }
-    const p = (x) => x / SIMN,
-      v = { n: SIMN, R };
-    Object.keys(c).forEach((k) => (v[k] = p(c[k])));
-    v.fb = fb.map(p);
-    v.sc = Object.entries(SC).sort((x, y) => y[1] - x[1]).slice(0, 6).map(([s, k]) => [s, p(k)]);
-    SIMC[m.id] = { key, v };
-    return v;
-  }
-  let simTimer = null;
-  const simStop = () => simTimer && (clearInterval(simTimer), (simTimer = null));
-  function simPane(m) {
-    const S = simStats(m),
-      pc = (x) => `%${Math.round(x * 100)}`,
-      row = (l, x, sub) => `<tr><th scope="row">${l}${sub ? `<small>${sub}</small>` : ""}</th><td class="num"><span class="sbar"><i style="width:${Math.round(x * 100)}%"></i></span><b>${pc(x)}</b></td></tr>`,
-      grp = (t, rows) => `<div class="simg"><h4>${t}</h4><table class="simt"><tbody>${rows.join("")}</tbody></table></div>`,
-      mx = Math.max(...S.fb, S.f0);
-    return `<div class="sec simplay"><h3>Maçı oynat</h3><p class="sint">Modelin gol beklentisiyle (${f1(m.lh)} – ${f1(m.la)}) olası bir maçı dakika dakika oynatır. Her oynatma farklı bir senaryodur; tek bir senaryo tahmin değildir.</p>
-<div class="simbox" id="simbox"><div class="simsb"><span>${esc(m.h)}</span><b class="num" id="simsc">0 - 0</b><span>${esc(m.a)}</span></div><div class="simmin"><i id="simbar"></i></div><p class="simst num" id="simst">Başlamadı</p><ol class="simev" id="simev"></ol>
-<div class="simbt"><button type="button" class="pgo" id="simgo">Simüle et</button><button type="button" class="lbd" id="simfast" aria-pressed="false">Hızlı</button></div></div></div>
-<div class="sec"><h3>${(SIMN / 1000).toFixed(0)}.000 maçlık simülasyon</h3><p class="sint">Aynı maç ${SIMN.toLocaleString("tr-TR")} kez oynatıldı; yüzdeler bu maçların kaçında olduğunu gösterir.</p>
-<div class="simgs">${grp("Maç sonucu", [row("1 · " + esc(m.h), S.h), row("X · beraberlik", S.d), row("2 · " + esc(m.a), S.a), row("1X", S.h + S.d), row("X2", S.d + S.a), row("12", S.h + S.a)])}
-${grp("Handikap ve ilk yarı", [row(esc(m.h) + " en az 2 farkla", S.h2), row(esc(m.a) + " en az 2 farkla", S.a2), row("İY 1", S.iyh), row("İY X", S.iyd), row("İY 2", S.iya)])}
-${grp("İkinci yarı ve dakikalar", [row("2. yarı 0,5 Üst", S.s05), row("2. yarı 1,5 Üst", S.s15), row("Her iki yarıda gol", S.bh), row("76-90 arası gol", S.l75), row("Daha çok gol 1. yarıda", S.m1), row("Daha çok gol 2. yarıda", S.m2), row("İki yarıda eşit gol", S.me, "golsüz dahil")])}
-${grp("İlk gol", [row(esc(m.h), S.fh), row(esc(m.a), S.fa), row("Gol yok", S.f0)])}</div>
-<div class="simg"><h4>İlk golün dakikası</h4><div class="simfb">${S.fb.map((x, i) => `<div><div class="bb"><i style="height:${(x / mx) * 100}%"></i></div><b class="num">${pc(x)}</b><span>${SL[i]}</span></div>`).join("")}<div><div class="bb"><i style="height:${(S.f0 / mx) * 100}%;opacity:.45"></i></div><b class="num">${pc(S.f0)}</b><span>gol yok</span></div></div></div>
-<div class="simg"><h4>En sık skorlar</h4><div class="simsc">${S.sc.map(([s, x]) => `<span><b class="num">${s}</b>${pc(x)}</span>`).join("")}</div></div>
-<p class="hint">Kontrol: simülasyonda 2,5 Üst ${pc(S.o25)}, KG Var ${pc(S.kg)} çıktı; gol tahmini tablosundaki yüzdelerle aynı gol beklentisinden geldiği için birbirine yakındır. Dilimler 15 dakikalık; 31-45 ve 76-90 uzatma dakikalarını içerir. İlk yarı payı M3'ün ilk yarı tahmininden, dilim dağılımı takımların bu sezonki gol dakikalarından (yoksa tipik lig dağılımı) gelir.</p></div>`;
-  }
-  function simLine(m) {
-    if (!(m.lh > 0 && m.la > 0)) return "";
-    const S = simStats(m),
-      pc = (x) => `%${Math.round(x * 100)}`;
-    return `<button type="button" class="simln" data-tab="sim"><span>Simülasyon</span><b>1 ${pc(S.h)} · X ${pc(S.d)} · 2 ${pc(S.a)}</b><span>Maçı oynat →</span></button>`;
-  }
-  function simWire(m) {
-    const go = document.getElementById("simgo");
-    if (!go) return;
-    const fast = document.getElementById("simfast");
-    fast.onclick = () => fast.setAttribute("aria-pressed", fast.getAttribute("aria-pressed") != "true");
-    go.onclick = () => {
-      simStop();
-      const G = simOne(simRates(m), rng32((Date.now() ^ hseed(m.id)) >>> 0)),
-        sc = document.getElementById("simsc"),
-        st = document.getElementById("simst"),
-        ev = document.getElementById("simev"),
-        bar = document.getElementById("simbar");
-      let t = 0, h = 0, a = 0;
-      ev.innerHTML = "";
-      go.textContent = "Tekrar oynat";
-      const step = () => {
-        t++;
-        G.filter((g) => g.m == t).forEach((g) => {
-          g.t == "h" ? h++ : a++;
-          ev.insertAdjacentHTML("afterbegin", `<li class="${g.t}"><b class="num">${g.m}'</b> GOL · ${esc(g.t == "h" ? m.h : m.a)} <span class="num">${h}-${a}</span></li>`);
-        });
-        sc.textContent = `${h} - ${a}`;
-        bar.style.width = (t / 90) * 100 + "%";
-        st.textContent = t == 45 ? `Devre arası · ${h}-${a}` : t >= 90 ? `Maç sonu · ${h}-${a}` : `${t}'`;
-        if (t >= 90) {
-          simStop();
-          if (!G.length) ev.innerHTML = `<li>Golsüz bitti.</li>`;
-        }
-      };
-      if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        for (let i = 0; i < 90; i++) step();
-        return;
-      }
-      simTimer = setInterval(step, fast.getAttribute("aria-pressed") == "true" ? 25 : 90);
-    };
-  }
   const emptyPane = (h, t) => `<div class="sec"><h3>${esc(h)}</h3><p class="emptyp">${esc(t)}</p></div>`;
   function detail(m, custom) {
     const tabs = custom
@@ -2940,7 +2784,6 @@ ${grp("İlk gol", [row(esc(m.h), S.fh), row(esc(m.a), S.fa), row("Gol yok", S.f0
           ["ozet", "Özet"],
           ["analiz", "Analiz"],
           ["dakika", "Dakika · Canlı"],
-          ["sim", "Simülasyon"],
         ]
       : [
           ["ozet", "Özet"],
@@ -2951,13 +2794,11 @@ ${grp("İlk gol", [row(esc(m.h), S.fh), row(esc(m.a), S.fa), row("Gol yok", S.f0
           ["form", "Form"],
           ["h2h", "Aralarında"],
           ["seri", "Seriler"],
-          ["sim", "Simülasyon"],
         ]; /* tüm maçlarda aynı sekmeler; verisi olmayan bölüm boş durum mesajı gösterir */
     if (!tabs.some((t) => t[0] == tab)) tab = "ozet";
-    simStop();
     const pane =
       tab == "ozet"
-        ? `<div id="pkx">${pickCard(m)}</div>${simLine(m)}${custom ? "" : (histSec(m) || emptyPane("Takımların maçlarında gol", "Bu maç için takımların gol istatistiği yok (kupa ya da Avrupa maçı).")) + modelSec(m)}<div id="smx">${summary(m, !custom)}</div>`
+        ? `<div id="pkx">${pickCard(m)}</div>${custom ? "" : (histSec(m) || emptyPane("Takımların maçlarında gol", "Bu maç için takımların gol istatistiği yok (kupa ya da Avrupa maçı).")) + modelSec(m)}<div id="smx">${summary(m, !custom)}</div>`
         : tab == "ozel"
           ? special(m)
           : tab == "puan"
@@ -2966,8 +2807,6 @@ ${grp("İlk gol", [row(esc(m.h), S.fh), row(esc(m.a), S.fa), row("Gol yok", S.f0
               ? analysisPane(m, custom)
               : tab == "dakika"
                 ? timePane(m)
-                : tab == "sim"
-                  ? simPane(m)
                 : tab == "form"
                   ? F[m.id]
                     ? formPane(m)
@@ -2991,7 +2830,6 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
 <nav class="tabs" role="tablist">${tabs.map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="${tab == k}">${n}</button>`).join("")}</nav>
 <section class="pane">${paneX}</section>${hintBtn()}${footHTML()}</div>`;
     hiNums(app.querySelector(".pane"));
-    if (tab == "sim") simWire(m);
     document.getElementById("bk").onclick = () => go("");
     app.querySelectorAll("[data-tab]").forEach(
       (b) =>
