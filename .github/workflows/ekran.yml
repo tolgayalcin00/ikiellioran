@@ -37,7 +37,6 @@ jobs:
                   await b.close()
           asyncio.run(main())
           P
-          sed -i 's/^          //' s.py
           python s.py
       - uses: actions/upload-artifact@v4
         with:
