@@ -1,0 +1,29 @@
+# Geçici: xG kaynaklarına erişim testi (yalnızca okuma)
+name: xG testi
+on:
+  workflow_dispatch:
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Test
+        shell: bash
+        run: |
+          set +e
+          UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36'
+          t() { curl -sL -A "$UA" -H 'Accept: application/json, text/html' -o /tmp/b -w "$1 -> %{http_code} %{size_download} bayt %{time_total}s\n" "$2"; head -c 260 /tmp/b | tr '\n' ' '; echo; echo; }
+          t understat-lig https://understat.com/league/EPL/2025
+          grep -o "datesData\|teamsData\|playersData\|getLeagueData[^'\"]*" /tmp/b | sort | uniq -c
+          t understat-api https://understat.com/getLeagueData/EPL/2025
+          python3 -c "import json;j=json.load(open('/tmp/b'));print(list(j.keys()) if isinstance(j,dict) else type(j)); d=j.get('dates') if isinstance(j,dict) else None; print(d[0] if d else '')" 2>&1 | head -5
+          t understat-mac https://understat.com/match/28000
+          t understat-matchapi https://understat.com/getMatchData/28000
+          t fotmob-api "https://www.fotmob.com/api/data/matches?date=20261220"
+          t fotmob-api2 "https://www.fotmob.com/api/matches?date=20261220"
+          t sofascore "https://api.sofascore.com/api/v1/sport/football/scheduled-events/2026-12-20"
+          t sofascore-www "https://www.sofascore.com/api/v1/sport/football/scheduled-events/2026-12-20"
+          t theanalyst https://theanalyst.com/competition/premier-league/stats
+          t statsbomb-open https://raw.githubusercontent.com/statsbomb/open-data/master/data/competitions.json
+          python3 -c "import json;j=json.load(open('/tmp/b'));s=sorted({(c['competition_name'],c['season_name']) for c in j},key=lambda x:x[1]);print(len(j),'kayıt; en yeni sezonlar:',s[-6:])"
+          t espn-summary "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/summary?event=740000"
+          t fbref https://fbref.com/en/comps/9/schedule/Premier-League-Scores-and-Fixtures
