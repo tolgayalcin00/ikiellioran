@@ -12,11 +12,7 @@ jobs:
           set +e
           UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36'
           t() { curl -sL -A "$UA" -H 'Accept: application/json, text/html' -o /tmp/b -w "$1 -> %{http_code} %{size_download} bayt %{time_total}s\n" "$2"; head -c 260 /tmp/b | tr '\n' ' '; echo; echo; }
-          t u1 https://understat.com/league/EPL
-          python3 -c "import re,html;s=open('/tmp/b',errors='ignore').read();t=re.sub(r'<script.*?</script>|<style.*?</style>','',s,flags=re.S);print(re.sub(r'\s+',' ',html.unescape(re.sub(r'<[^>]+>',' ',t)))[:400])"
-          grep -o "datesData\|teamsData\|playersData\|JSON.parse\|getLeagueData[^'\"]*\|/main/[a-z]*\.js[^'\"]*\|src=\"[^\"]*\.js[^\"]*\"" /tmp/b | sort | uniq -c | head -20
-          t u2 https://understat.com/
-          python3 -c "import re,html;s=open('/tmp/b',errors='ignore').read();t=re.sub(r'<script.*?</script>|<style.*?</style>','',s,flags=re.S);print(re.sub(r'\s+',' ',html.unescape(re.sub(r'<[^>]+>',' ',t)))[:300])"
-          t u3 https://understat.com/getLeagueData/EPL/2025
-          t u4 "https://understat.com/league/EPL/2024"
-          grep -o "datesData\|teamsData\|JSON.parse" /tmp/b | sort | uniq -c
+          for sl in premier-league la-liga super-lig turkish-super-lig eredivisie primeira-liga liga-portugal mls championship belgian-pro-league scottish-premiership; do
+            curl -sL -A "$UA" -o /tmp/s "https://www.statmuse.com/fc/ask/$sl-team-expected-goals-this-season" -w "statmuse $sl -> %{http_code} %{size_download}\n"
+            python3 -c "import re,html;s=open('/tmp/s',errors='ignore').read();m=re.search(r'<title>(.*?)</title>',s,re.S);print('   ',html.unescape(m.group(1)).strip()[:120] if m else '', '| tablo:', s.count('<table'), '| XG başlığı:', 'XGA' in s)"
+          done
