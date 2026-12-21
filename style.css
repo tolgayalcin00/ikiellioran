@@ -4886,3 +4886,6 @@ html .sgm .srw .sk span + span::before, html .sgm .srw .sp span + span::before {
   .lbt { flex-wrap: wrap; }
   .lbt .lbso { flex: 1 1 100%; }
 }
+/* gün şeridi: kaydırılabildiği kenarlardaki solmayla belli, günler yarım kesilmez */
+html .days { scroll-snap-type: x mandatory; scroll-padding: 0 24px; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%); padding-left: 18px; padding-right: 18px; }
+html .days button { scroll-snap-align: center; }
