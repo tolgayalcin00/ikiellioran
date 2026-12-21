@@ -655,11 +655,6 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
     });
   });
   const app = document.getElementById("app");
-  if (location.protocol.startsWith("http"))
-    setTimeout(() => {
-      lvTimer = setInterval(livePoll, 60000);
-      livePoll();
-    }, 1500);
   document.getElementById("dl").textContent = dayLong(day);
   M.forEach((m) => (m.l0 = [m.lh, m.la]));
   (function tick() {
@@ -1476,108 +1471,7 @@ ${(() => {
     if (!st || st.st == "pre" || !st.s) return "";
     return `<span class="lsc${st.st == "in" ? " on" : ""}">${st.st == "in" ? `<i></i>${esc(st.min || "canlı")}` : "MS"} <b class="num">${st.s[0]}-${st.s[1]}</b></span>`;
   };
-  /* ESPN canlı skor: sayfa kendi sitende (http/https) açıldığında maç saatlerinde dakikada bir yenilenir */
-  const ESPN_LG = [
-    "tur.1",
-    "eng.1",
-    "esp.1",
-    "ita.1",
-    "ger.1",
-    "fra.1",
-    "por.1",
-    "den.1",
-    "usa.1",
-    "tur.2",
-    "den.2",
-    "nor.2",
-    "ned.1",
-    "bel.1",
-    "sco.1",
-    "aut.1",
-    "gre.1",
-    "rus.1",
-    "eng.2",
-    "esp.2",
-    "ita.2",
-    "ger.2",
-    "fra.2",
-    "eng.3",
-    "ksa.1",
-    "aus.1",
-    "mex.1",
-    "arg.1",
-    "uefa.champions",
-    "uefa.europa",
-    "uefa.europa.conf",
-    "eng.league_cup",
-    "esp.copa_del_rey",
-    "ita.coppa_italia",
-    "eng.fa",
-    "ger.dfb_pokal",
-    "fra.coupe_de_france",
-    "por.taca.portugal",
-  ];
-  const ALIAS = {
-    "Bayern Münih": "bayern",
-    Köln: "koln|cologne",
-    Kızılyıldız: "red star|crvena|zvezda",
-    Kopenhag: "copenhagen|kobenhavn",
-    "Kairat Almatı": "kairat",
-    "CSKA Sofya": "cska",
-    "Universitatea Craiova": "craiova",
-    "Iberia 1999": "iberia",
-    Aarhus: "agf|aarhus",
-    Hearts: "heart",
-    "Kauno Žalgiris": "zalgiris",
-    Inter: "internazionale|inter ",
-    Milan: "ac milan",
-    "Eintracht Frankfurt": "frankfurt",
-    "RB Leipzig": "leipzig",
-    "Werder Bremen": "werder|bremen",
-    "Real Zaragoza": "zaragoza",
-    "Racing Santander": "racing",
-    "Manchester City": "manchester city|man city",
-    "Newcastle United": "newcastle",
-    "Leeds United": "leeds",
-    "Coventry City": "coventry",
-    "Hull City": "hull",
-    "Real Sociedad": "real sociedad",
-    "Sint-Truiden": "truiden|truidense",
-    "Lincoln Red Imps": "lincoln",
-    "Inter Escaldes": "escaldes",
-    "Borac Banja Luka": "borac",
-    Mjällby: "mjallby",
-    Nordsjælland: "nordsjaelland|nordsjalland",
-    "Atlético Madrid": "atletico",
-    Hamburg: "hamburg",
-    Roma: "roma",
-    Lazio: "lazio",
-    Como: "como",
-  };
-  const ktoks = (n) =>
-    (
-      ALIAS[n] ||
-      trn(n)
-        .replace(/\b(fc|cf|ac|as|sc|rc|ud|ss|afc|sk|fk|cd|ca|cs|club|calcio)\b/g, "")
-        .trim()
-        .split(/\s+/)
-        .sort((a, b) => b.length - a.length)[0]
-    ).split("|");
-  const nmatch = (ours, theirs) => {
-    const t = " " + trn(theirs) + " ";
-    return ktoks(ours).some((k) => t.includes(trn(k).trim() ? " " + trn(k).trim() : "@@") || t.includes(trn(k).trim()));
-  };
-  const kickTs = (m) => {
-    const [y, mo, d] = (m.g || DAY.today).split("-").map(Number),
-      [hh, mi] = (m.t || "00:00").split(":").map(Number);
-    return Date.UTC(y, mo - 1, d, hh - 3, mi);
-  };
-  let espnOk = null,
-    lvTimer = null;
-
-  async function livePoll() {
-    await espnPoll();
-  }
+  /* 21 Aralık: tarayıcıdan ESPN'e sorulmuyor (ESPN tarayıcı isteklerini CORS ile engelliyor); canlı skorları sunucu getiriyor */
   /* biten maçların skorları tarayıcıda 3 gün saklanır (sunucu gecikse bile sayfa yenilenince kaybolmasın) */
   const LVK = "lv2fin";
   try {
@@ -1585,125 +1479,10 @@ ${(() => {
       lim = Date.now() - 3 * 864e5;
     for (const k in sv) if (sv[k].at > lim && !(typeof LIVE != "undefined" && LIVE[k] && LIVE[k].st == "post")) LV2[k] = sv[k].o;
   } catch (e) {}
-  const saveFin = () => {
-    try {
-      const sv = JSON.parse(localStorage.getItem(LVK) || "{}");
-      for (const k in LV2) if (LV2[k].st == "post" && !sv[k]) sv[k] = { at: Date.now(), o: LV2[k] };
-      localStorage.setItem(LVK, JSON.stringify(sv));
-    } catch (e) {}
-  };
-  let lateDone = false;
-  async function espnPoll() {
-    const now = Date.now(),
-      fin = (m) => (typeof LIVE != "undefined" && LIVE[m.id] && LIVE[m.id].st == "post") || (LV2[m.id] && LV2[m.id].st == "post"),
-      act = M.filter((m) => {
-        const k = kickTs(m);
-        if (now > k - 15 * 6e4 && now < k + 150 * 6e4) return true;
-        /* sayfa açılışında bir kez: son 36 saatte başlamış ama sonucu hâlâ gelmemiş maçlar */
-        return !lateDone && now > k + 150 * 6e4 && now < k + 36 * 36e5 && !fin(m);
-      });
-    lateDone = true;
-    if (!act.length && espnOk !== null) return;
-    const ds = [
-      ...new Set(
-        act.map((m) => {
-          const t = new Date(kickTs(m));
-          return t.getUTCFullYear() + String(t.getUTCMonth() + 1).padStart(2, "0") + String(t.getUTCDate()).padStart(2, "0");
-        }),
-      ),
-    ];
-    if (!ds.length) return;
-    let got = 0;
-    /* 21 Aralık: maçın ligi biliniyorsa yalnızca o lig sorulur (eskiden her seferinde tüm ligler) */
-    const kOf = (m) => m.k || (window.KC || {})[comp(m)],
-      LGS = act.every(kOf) ? [...new Set(act.map(kOf))] : ESPN_LG;
-    for (const lg of LGS)
-      for (const dt of ds) {
-        try {
-          const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${lg}/scoreboard?dates=${dt}`);
-          if (!r.ok) continue;
-          const j = await r.json();
-          got++;
-          (j.events || []).forEach((ev) => {
-            const c = ev.competitions && ev.competitions[0];
-            if (!c) return;
-            const H = c.competitors.find((x) => x.homeAway == "home"),
-              A = c.competitors.find((x) => x.homeAway == "away");
-            if (!H || !A) return;
-            const hn = H.team.displayName || H.team.name,
-              an = A.team.displayName || A.team.name,
-              et = Date.parse(ev.date || "");
-            /* önce iki takım adı; olmazsa aynı başlama saatinde bir takım adı tutan maç (Türkçe adlar: Kızılyıldız, Kopenhag…) */
-            const m =
-              act.find((m) => nmatch(m.h, hn) && nmatch(m.a, an)) ||
-              act.find((m) => Math.abs(kickTs(m) - et) < 6e4 && (nmatch(m.h, hn) || nmatch(m.a, an)));
-            if (!m) return;
-            const S = ev.status || c.status || {},
-              ty = S.type || {},
-              stat = (T, n) => {
-                const x = (T.statistics || []).find((z) => z.name == n);
-                return x ? +x.displayValue : null;
-              };
-            const lh = (H.linescores || [])[0],
-              la = (A.linescores || [])[0];
-            const per = S.period || 1;
-            const o = { s: [+H.score || 0, +A.score || 0], st: ty.state || "pre", min: S.displayClock || "", per };
-            if (lh && la && per >= 2) o.ht = [+lh.value || 0, +la.value || 0];
-            const ch = stat(H, "wonCorners"),
-              ca = stat(A, "wonCorners");
-            if (ch != null && ca != null) o.c = [ch, ca];
-            const yh = stat(H, "yellowCards"),
-              ya = stat(A, "yellowCards");
-            if (yh != null && ya != null) o.y = [yh, ya];
-            const ids = { [H.team.id]: "h", [A.team.id]: "a" };
-            o.ev = (c.details || [])
-              .map((d) => {
-                const k = d.redCard
-                  ? "r"
-                  : d.yellowCard
-                    ? "y"
-                    : d.ownGoal
-                      ? "o"
-                      : d.penaltyKick && d.scoringPlay
-                        ? "p"
-                        : d.scoringPlay
-                          ? "g"
-                          : null;
-                if (!k) return null;
-                const p = ((d.athletesInvolved || [])[0] || {}).displayName || "";
-                return { k, t: ids[(d.team || {}).id] || "h", m: (d.clock || {}).displayValue || "", p: p.split(" ").slice(-1)[0] };
-              })
-              .filter(Boolean);
-            if (!o.y) {
-              const yc = (t) => o.ev.filter((e) => e.k == "y" && e.t == t).length;
-              if (o.ev.length) o.y = [yc("h"), yc("a")];
-            }
-            LV2[m.id] = o;
-          });
-        } catch (e) {}
-      }
-    espnOk = got > 0;
-    if (!espnOk && lvTimer) {
-      clearInterval(lvTimer);
-      lvTimer = null;
-    }
-    saveFin();
-    if (espnOk) {
-      LVSRC = "ESPN canlı · " + new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
-      refreshLive();
-    }
-  }
-  function refreshLive() {
-    if (view === "" || view == null) {
-      const y = scrollY;
-      bulletin();
-      scrollTo(0, y);
-    } else if (/^mac-/.test(view) && !document.activeElement.matches("input")) {
-      const y = scrollY;
-      route();
-      scrollTo(0, y);
-    }
-  }
+  
+  
+  
+  
 
   /* Kalabalık günlerde bülteni kısalt: listelerde ilk 5, liglerde ilk 4 maç; lig kısayolları ve "yalnızca sinyalli" süzgeci */
   const OPEN = new Set();
