@@ -4899,3 +4899,51 @@ html .days { scroll-snap-type: x mandatory; scroll-padding: 0 24px; -webkit-mask
 html .days button { scroll-snap-align: center; }
 html:not(.dark) .srw .sk { color: var(--ink); }
 html:not(.dark) .srw .sm b em { color: var(--ac); }
+/* ===== Simülasyon (21 Aralık) ===== */
+.simln { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; margin: 10px 0 4px; padding: 12px 14px; border: 0; border-radius: 18px; background: var(--sum); color: #FFFFFF; text-align: left; cursor: pointer; font: inherit; }
+.simln span { font-size: 12px; color: #B9B8C2; font-weight: 600; }
+.simln b { font-size: 14.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.simln span:last-child { color: var(--pt); }
+html.dark .simln span:last-child { color: #9FE8C5; }
+.simbox { display: grid; gap: 12px; padding: 16px; border-radius: 22px; background: var(--sum); color: #FFFFFF; }
+.simsb { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; }
+.simsb span { font-weight: 800; font-size: 15px; overflow-wrap: anywhere; }
+.simsb span:last-child { text-align: right; }
+.simsb b { font-size: 34px; font-weight: 800; letter-spacing: -.02em; padding: 4px 14px; border-radius: 14px; background: var(--sum2); }
+.simmin { height: 6px; border-radius: 3px; background: var(--sum2); overflow: hidden; }
+.simmin i { display: block; height: 100%; width: 0; background: #9FE8C5; transition: width .08s linear; }
+.simst { margin: 0; text-align: center; font-size: 13px; color: #B9B8C2; font-weight: 700; }
+.simev { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 220px; overflow-y: auto; }
+.simev li { padding: 8px 12px; border-radius: 12px; background: var(--sum2); font-size: 13.5px; font-weight: 600; }
+.simev li.h { border-left: 4px solid #9FE8C5; } .simev li.a { border-left: 4px solid #C9B8FF; }
+.simev li b { margin-right: 6px; } .simev li span { float: right; color: #B9B8C2; }
+.simbt { display: flex; gap: 8px; }
+.simbt .pgo { flex: 1; min-height: 44px; border-radius: 999px; border: 0; background: #9FE8C5 !important; color: #16161A !important; font-weight: 800; font-size: 15px; cursor: pointer; }
+.simbt .lbd { min-height: 44px; background: var(--sum2); color: #FFFFFF; border: 0; }
+.simbt .lbd[aria-pressed="true"] { background: #C9B8FF; color: #16161A; }
+@media (prefers-reduced-motion: reduce) { .simmin i { transition: none; } }
+.simgs { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.simg { padding: 12px 14px; border-radius: 18px; background: var(--chip); margin-top: 12px; }
+.simgs .simg { margin-top: 0; }
+.simg h4 { margin: 0 0 6px; font-size: 14px; font-weight: 800; }
+.simt { width: 100%; border-collapse: collapse; }
+.simt th { text-align: left; font-weight: 600; font-size: 13.5px; padding: 6px 0; overflow-wrap: anywhere; }
+.simt th small { display: block; font-size: 11px; color: var(--soft); font-weight: 500; }
+.simt td { width: 48%; padding: 6px 0; }
+.simt td { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+.simt td b { min-width: 38px; text-align: right; font-weight: 800; }
+.sbar { flex: 1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; max-width: 120px; }
+.sbar i { display: block; height: 100%; background: var(--ink); border-radius: 3px; }
+.simt tr + tr th, .simt tr + tr td { border-top: 1px solid var(--line); }
+.simfb { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; align-items: end; }
+.simfb > div { display: grid; justify-items: center; gap: 3px; }
+.simfb .bb { width: 100%; height: 90px; display: flex; align-items: flex-end; justify-content: center; }
+.simfb .bb i { display: block; width: 70%; border-radius: 6px 6px 2px 2px; background: var(--ink); }
+.simfb b { font-size: 12px; } .simfb span { font-size: 10.5px; color: var(--soft); white-space: nowrap; }
+.simsc { display: flex; flex-wrap: wrap; gap: 6px; }
+.simsc span { display: inline-flex; gap: 6px; align-items: baseline; padding: 6px 10px; border-radius: 999px; background: var(--card); font-size: 12.5px; color: var(--soft); }
+.simsc b { color: var(--ink); font-size: 14px; font-weight: 800; }
+html .simbox, html .simbox b, html .simbox li, html .simsb span { color: #FFFFFF !important; }
+html .simbox .simst, html .simev li span { color: #B9B8C2 !important; }
+.sbar { display: block; min-width: 40px; }
+.simt td { white-space: nowrap; }
