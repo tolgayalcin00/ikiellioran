@@ -2,6 +2,8 @@
 name: Ekran
 on:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   s:
     runs-on: ubuntu-latest
@@ -38,8 +40,11 @@ jobs:
           asyncio.run(main())
           P
           python s.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ekran
-          path: out/
-          retention-days: 1
+      - name: Dala yukle
+        shell: bash
+        run: |
+          cd out
+          git init -q -b ekran-goruntu
+          git -c user.name=ek -c user.email=ek@ek add -A
+          git -c user.name=ek -c user.email=ek@ek commit -qm ekran
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" ekran-goruntu
