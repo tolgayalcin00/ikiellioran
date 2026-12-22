@@ -1058,6 +1058,15 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
     return `<div class="lbar${act ? " lbon" : ""}${st.o ? " lbopen" : ""}" data-lb="${id}"><div class="lbt"><label class="lbsel lbso"><span>Sırala</span><select data-lbs aria-label="Sıralama">${S.map(([v, l]) => opt(v, l, st.s == v)).join("")}</select></label>${st.s == "lig" ? "" : `<button type="button" class="lbd" data-lbd aria-label="Sıralama yönünü çevir">${st.d < 0 ? "↓" : "↑"} ${lbDir(st.s, st.d)}</button>`}</div><div class="lbh"><span class="lbn">\u0001</span>${FF.length ? `<button type="button" class="lbtg" data-lbo aria-expanded="${!!st.o}">Filtrele${act ? ` <em>${act}</em>` : ""}<i aria-hidden="true"></i></button>` : ""}</div>${pills ? `<div class="lbps">${pills}${act > 1 ? `<button type="button" class="lbx" data-lbx>Tümünü sıfırla</button>` : ""}</div>` : ""}${FF.length ? `<div class="lbpan">${filt}</div>` : ""}</div>`;
   }
   /* sonuç sayısını çubuğa yazar */
+  /* 22 Aralık: bülten çubuğunda biten maçlardan kaçının seçili kutusu tuttu */
+  const bulRes = (L) => {
+    let w = 0, f = 0;
+    L.forEach((m) => {
+      const r = rowRes(m);
+      if (r) (f++, r == "W" && w++);
+    });
+    return f ? ` · <b class="num ${w * 100 >= f * 65 ? "vgood" : w * 100 < f * 55 ? "vbad" : ""}">${w}</b>/${f} tuttu` : "";
+  };
   const lbN = (bar, n, u) => bar.replace("\u0001", `<b class="num">${n}</b> ${u}`);
   const lbs = (id) => LB[id] || { f: {}, s: "", d: -1 };
   function lbWire(root, S, redraw) {
@@ -1613,7 +1622,7 @@ ${liveBar(DM)}
 ${banko(DM)}
 
 ${DM.length ? "" : `<section class="empty"><b>${esc(dayLong(day))}</b><p>Kapsadığımız liglerde bu tarihte maç yok. Bazı ligler kış arasında; bültenin geri kalanı aşağıda.</p><button class="btn" id="nxd">Maç olan ilk güne git →</button></section>`}
-${DM.length ? lbN(bbar, BL.length, "maç") : ""}${DM.length && !BL.length ? '<p class="emptyp">Bu filtreye uyan maç yok.</p>' : ""}${groups.map((g) => `<section class="grp"><div class="gh" style="--gc:${CC[g.n] || "#0c0c0e"}"><h2>${esc(g.n)}</h2><span>${g.m.length} maç</span></div>${g.m.map((m) => rowHTML(m)).join("")}</section>`).join("")}${restSec(day)}
+${DM.length ? lbN(bbar, BL.length, "maç" + bulRes(BL)) : ""}${DM.length && !BL.length ? '<p class="emptyp">Bu filtreye uyan maç yok.</p>' : ""}${groups.map((g) => `<section class="grp"><div class="gh" style="--gc:${CC[g.n] || "#0c0c0e"}"><h2>${esc(g.n)}</h2><span>${g.m.length} maç</span></div>${g.m.map((m) => rowHTML(m)).join("")}</section>`).join("")}${restSec(day)}
 <div class="ctas"><button class="cta" data-ft="seri"><div><b>Seriler</b><span>En uzun seriler ve bahse yarayan seriler</span></div><span class="arr">→</span></button><button class="cta" data-ft="gol"><div><b>Beklenen gol listesi</b><span>5 günün maçları beklenen gole göre, filtrele ve sırala</span></div><span class="arr">→</span></button><button class="cta" data-ft="trend"><div><b>Trendler</b><span>Takımların Üst, KG ve ilk yarı gol sıralamaları</span></div><span class="arr">→</span></button><button class="cta" data-ft="dogruluk"><div><b>Model doğruluğu</b><span>Model %60 dediğinde gerçekte ne kadar tuttu?</span></div><span class="arr">→</span></button></div>
 <button class="cta" data-id="ozel"><div><b>Kendi maçını analiz et</b><span>Gol ortalamalarını gir, olasılıkları gör</span></div><span class="arr">→</span></button>
 </div>${hintBtn()}${footHTML()}</div>`;

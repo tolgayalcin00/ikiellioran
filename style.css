@@ -4899,3 +4899,4 @@ html .days { scroll-snap-type: x mandatory; scroll-padding: 0 24px; -webkit-mask
 html .days button { scroll-snap-align: center; }
 html:not(.dark) .srw .sk { color: var(--ink); }
 html:not(.dark) .srw .sm b em { color: var(--ac); }
+.lbn b.vgood { color: var(--wtx); } .lbn b.vbad { color: var(--ltx); }
