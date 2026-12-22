@@ -5018,3 +5018,13 @@ html .bnk.srbx .srl { margin-top: 8px; }
 html .sdc .opt { white-space: nowrap; }
 html .sdc .stt td:first-child { min-width: 112px; }
 html .sdc .opt .ol { flex: none; white-space: nowrap; min-width: max-content; }
+/* 22 Aralık: kısayollar küçük, simgesiz; öneriler sayfası kutucukları küçük */
+html .hlt { gap: 6px; margin: 10px 0 4px; }
+html .hlt button, html .hlt button:nth-child(2), html .hlt button:nth-child(3) { display: flex; align-items: center; justify-content: center; min-height: 38px; padding: 6px 10px; border-radius: 999px; font-size: 14px; font-weight: 700; text-align: center; }
+html .hlt .hic, html .hlt button small { display: none; }
+html .agrid { gap: 6px; margin-bottom: 10px; }
+html .agrid .pt { padding: 6px 4px; border-radius: 12px; min-height: 0; }
+html .agrid .pt b { font-size: 16px; line-height: 1.15; }
+html .agrid .pt span { font-size: 10.5px; }
+html .agrid .pt { display: flex; align-items: baseline; justify-content: center; gap: 5px; padding: 6px 8px; }
+html .agrid .pt b { display: inline; font-size: 15px; }

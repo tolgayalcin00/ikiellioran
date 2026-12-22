@@ -961,12 +961,7 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
       nt = Object.keys(T).filter((id) => M.some((m) => m.id == id && (m.g || DAY.today) == day)).length,
       ns = day >= DAY.today ? seriCount(day) : 0,
       dl = day == DAY.today ? "bugün" : dayShort(day);
-    const IC = {
-      oneriler: '<path d="M12 4.5l2.2 4.6 5 .6-3.7 3.4 1 5-4.5-2.5-4.5 2.5 1-5L4.8 9.7l5-.6z"/>',
-      seri: '<path d="M5 15.5l4-4 3 3 7-7"/><path d="M14.5 7.5H19V12"/>',
-      trend: '<path d="M6 19V11M12 19V5M18 19v-6"/>',
-    };
-    const b = (ft, t, s) => `<button type="button" data-ft="${ft}"><i class="hic" aria-hidden="true"><svg viewBox="0 0 24 24">${IC[ft]}</svg></i><span>${t}</span><small>${esc(s)}</small></button>`;
+    const b = (ft, t, s) => `<button type="button" data-ft="${ft}" title="${esc(s)}"><span>${t}</span></button>`;
     return `<nav class="hlk hlt" aria-label="Kısayollar">${b("oneriler", "Öneriler", nt ? `Editör · ${nt} ${dl}` : "Editör tercihleri")}${b("seri", "Seriler", ns ? `${ns} seri · ${dl}` : "En uzun seriler")}${b("trend", "Trendler", "Lig sıralamaları")}</nav>`;
   }
   /* sinyal karnesi: sitede yüklü geçmiş günlerde ana sayfa listesindeki seçenekler */
@@ -1783,7 +1778,7 @@ ${(() => {
         n: bs.s == "gol" ? "Beklenen gole göre" : LBS.bul.find((x) => x[0] == bs.s)[1] + " sırasıyla",
         m: lbSort(BL, (m) => (bs.s == "t" ? m.t || "" : bs.s == "gol" ? m.lh + m.la : bs.s == "u25" ? u25(m) : kgP(m)), bs.d),
       });
-    app.innerHTML = `<div class="w">${hltNav()}${dayStrip()}<div class="sbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="q" type="search" placeholder="Takım ya da lig ara" autocomplete="off" aria-label="Maç ara" value="${esc(Q)}"><button type="button" id="qx" aria-label="Aramayı temizle" ${Q ? "" : "hidden"}>×</button></div><div id="sr">${searchHTML(Q)}</div><div id="bl" ${Q.trim() ? "hidden" : ""}><div id="favw">${favHTML()}</div><section class="hero"><div><h1>${day == DAY.today ? "Günün bülteni" : esc(dayShort(day))}</h1><span class="hsub">${DM.length ? DM.length + " maç" : "Maç yok"}</span></div></section>
+    app.innerHTML = `<div class="w">${hltNav()}${dayStrip()}<div class="sbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="q" type="search" placeholder="Takım ya da lig ara" autocomplete="off" aria-label="Maç ara" value="${esc(Q)}"><button type="button" id="qx" aria-label="Aramayı temizle" ${Q ? "" : "hidden"}>×</button></div><div id="sr">${searchHTML(Q)}</div><div id="bl" ${Q.trim() ? "hidden" : ""}><div id="favw">${favHTML()}</div>
 ${liveBar(DM)}
 ${banko(DM)}
 
