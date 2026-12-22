@@ -4989,3 +4989,10 @@ html.dark .srw .ska.kin, html.dark .kadd.on { background: #55555E; border-color:
 html #pkx .gdc { margin-top: 14px; }
 .gdc .gdh { margin: 10px 0 6px; font-size: 13px; font-weight: 700; color: var(--mut); }
 .gdc .spr { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+/* bülten genel çerçevede (22 Aralık) */
+html .bnk.bul { margin-top: 14px; }
+html .bul .row { background: var(--bg); }
+html .bul .row:hover { background: var(--hover); }
+html.dark .bul .row { background: rgba(255, 255, 255, .03); }
+html .bul .grp:first-of-type { margin-top: 6px; }
+html .bul .rw:last-child { margin-bottom: 0; }
