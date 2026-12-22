@@ -1353,9 +1353,9 @@ ${(() => {
   let KUP = (() => {
     try {
       const j = JSON.parse(localStorage.getItem(KPK) || "{}");
-      return { legs: Array.isArray(j.legs) ? j.legs.filter((x) => x && x.id && x.k) : [], st: +j.st > 0 ? +j.st : 100 };
+      return { legs: Array.isArray(j.legs) ? j.legs.filter((x) => x && x.id && x.k) : [], st: +j.st > 0 ? +j.st : 100, n: typeof j.n == "string" ? j.n.slice(0, 40) : "", eid: j.eid || "" };
     } catch (e) {
-      return { legs: [], st: 100 };
+      return { legs: [], st: 100, n: "", eid: "" };
     }
   })();
   const kupHas = (id, k) => KUP.legs.some((x) => x.id == id && x.k == k);
@@ -3523,6 +3523,7 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
     const i = KUP.legs.findIndex((x) => x.id == id);
     if (i >= 0 && KUP.legs[i].k == k) {
       KUP.legs.splice(i, 1);
+      if (!KUP.legs.length) (KUP.n = ""), (KUP.eid = "");
       kupToast("Kupondan çıkarıldı");
     } else {
       const o = iddO(m, k),
@@ -3540,10 +3541,16 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
     kupPaint();
   }
   function kupCalc() {
-    const L = KUP.legs.map((x) => ({ ...x, m: M.find((z) => z.id == x.id) })).filter((x) => x.m),
+    /* düzenlenen kuponda listeden düşmüş maçlar kayıtlı bilgisiyle (sn) gösterilir */
+    const L = KUP.legs
+        .map((x) => {
+          const m = M.find((z) => z.id == x.id) || (x.sn ? { id: x.id, h: x.sn.h, a: x.sn.a, g: x.sn.g, t: x.sn.t, c: x.sn.c || "", snap: 1 } : null);
+          return { ...x, m, pp: m ? (m.snap ? (x.sn.p != null ? x.sn.p : null) : legP(m, x.k)) : null };
+        })
+        .filter((x) => x.m),
       miss = L.filter((x) => !(x.o > 1)).length,
       o = L.reduce((s, x) => s * (x.o > 1 ? x.o : 1), 1),
-      ps = L.map((x) => legP(x.m, x.k)),
+      ps = L.map((x) => x.pp),
       p = ps.every((x) => x != null) ? ps.reduce((s, x) => s * x, 1) : null;
     return { L, miss, o, p, win: KUP.st * o };
   }
@@ -3580,21 +3587,36 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
     bar.hidden = false;
     document.body.classList.add("kupon");
     const rows = C.L.map(
-      (x) => `<li><div class="kl"><small>${esc(dayShort(x.m.g || DAY.today))} · ${esc(x.m.t || "")} · ${esc(comp(x.m))}</small><b>${esc(x.m.h)} – ${esc(x.m.a)}</b><span>${esc(mkName(x.k))}${legP(x.m, x.k) != null ? ` · model %${Math.round(legP(x.m, x.k) * 100)}` : ""}</span></div>
+      (x) => `<li><div class="kl"><small>${esc(dayShort(x.m.g || DAY.today))} · ${esc(x.m.t || "")} · ${esc(comp(x.m))}</small><b>${esc(x.m.h)} – ${esc(x.m.a)}</b><span>${esc(mkName(x.k))}${x.pp != null ? ` · model %${Math.round(x.pp * 100)}` : ""}</span></div>
 <label class="ko"><span>Oran</span><input type="text" inputmode="decimal" value="${x.o > 1 ? oddf(x.o) : ""}" placeholder="—" data-ko="${esc(x.id)}" aria-label="${esc(x.m.h)} – ${esc(x.m.a)} oranı"></label><button type="button" class="kx" data-kx="${esc(x.id)}" aria-label="${esc(x.m.h)} – ${esc(x.m.a)} kupondan çıkar">×</button></li>`,
     ).join("");
-    bar.innerHTML = `<button type="button" class="kbtn" aria-expanded="${kupOpen}" aria-controls="ksheet"><span class="kn num">${C.L.length}</span><span><b>Kuponum</b><small>${C.L.length} maç · oran ${oddf(C.o)}</small></span><span class="kw num">${tl(C.win)}</span><i aria-hidden="true"></i></button>
+    bar.innerHTML = `<button type="button" class="kbtn" aria-expanded="${kupOpen}" aria-controls="ksheet"><span class="kn num">${C.L.length}</span><span><b class="kt">${esc(KUP.n || "Kuponum")}</b><small>${KUP.eid ? "düzenleniyor · " : ""}${C.L.length} maç · oran ${oddf(C.o)}</small></span><span class="kw num">${tl(C.win)}</span><i aria-hidden="true"></i></button>
 <div id="ksheet" class="ksheet" ${kupOpen ? "" : "hidden"} role="region" aria-label="Kupon">
+<label class="knm"><span>Kupon adı</span><input type="text" id="knm" maxlength="40" autocomplete="off" value="${esc(KUP.n || "")}" placeholder="Örn. Hafta sonu üstleri"></label>
 <ol class="klist">${rows}</ol>
 ${C.miss ? `<p class="kmiss">${C.miss} maçın oranı yok; oranı kendin yazabilirsin, yazmazsan hesaba 1,00 olarak girer.</p>` : ""}
 <div class="kcalc"><label><span>Yatırım</span><span class="kin2"><input type="text" inputmode="decimal" id="kst" value="${String(KUP.st).replace(".", ",")}" aria-label="Yatırım tutarı (TL)"><em>TL</em></span></label>
 <div><span>Toplam oran</span><b class="num">${oddf(C.o)}</b></div><div><span>Olası kazanç</span><b class="num kwin">${tl(C.win)}</b></div>${C.p != null ? `<div><span>Modelin olasılığı</span><b class="num">%${(C.p * 100).toFixed(C.p < 0.1 ? 1 : 0).replace(".", ",")}</b></div>` : ""}</div>
-<div class="kact"><button type="button" class="pgo" id="ksave">Kuponu kaydet</button><button type="button" class="lbd" id="kclr">Temizle</button></div></div>`;
+<div class="kact"><button type="button" class="pgo" id="ksave">${KUP.eid ? "Değişiklikleri kaydet" : "Kuponu kaydet"}</button><button type="button" class="lbd" id="kclr">${KUP.eid ? "Vazgeç" : "Temizle"}</button></div></div>`;
+    const nm = bar.querySelector("#knm");
+    nm.oninput = () => {
+      KUP.n = nm.value.replace(/\s+/g, " ").slice(0, 40);
+      kupSave();
+      bar.querySelector(".kt").textContent = KUP.n.trim() || "Kuponum";
+    };
     bar.querySelector(".kbtn").onclick = () => {
       kupOpen = !kupOpen;
       kupPaint();
     };
-    bar.querySelectorAll("[data-kx]").forEach((b) => (b.onclick = () => ((KUP.legs = KUP.legs.filter((x) => x.id != b.dataset.kx)), kupSave(), kupPaint())));
+    bar.querySelectorAll("[data-kx]").forEach(
+      (b) =>
+        (b.onclick = () => {
+          KUP.legs = KUP.legs.filter((x) => x.id != b.dataset.kx);
+          if (!KUP.legs.length && !KUP.eid) KUP.n = "";
+          kupSave();
+          kupPaint();
+        }),
+    );
     const num = (v) => parseFloat(String(v).replace(/\s/g, "").replace(",", "."));
     bar.querySelectorAll("[data-ko]").forEach(
       (inp) =>
@@ -3616,35 +3638,69 @@ ${C.miss ? `<p class="kmiss">${C.miss} maçın oranı yok; oranı kendin yazabil
       }
     };
     bar.querySelector("#kclr").onclick = () => {
-      KUP.legs = [];
+      const ed = !!KUP.eid;
+      KUP = { legs: [], st: KUP.st, n: "", eid: "" };
       kupSave();
       kupPaint();
+      if (ed) kupToast("Düzenleme iptal edildi");
     };
     bar.querySelector("#ksave").onclick = () => {
       if (needProfile({ t: "ku" })) return;
       kupStore();
     };
   }
+  /* profildeki kuponu düzenlemek için kupon çubuğuna yükle */
+  function kupEdit(id) {
+    const c = PS.coupons[id];
+    if (!c) return;
+    if (KUP.legs.length && KUP.eid != id) {
+      kupOpen = true;
+      kupPaint();
+      return kupToast("Önce açık kuponu kaydet ya da temizle");
+    }
+    KUP = {
+      legs: (c.legs || []).map((l) => ({ id: l.id, k: l.k, o: l.o || null, sn: { h: l.h, a: l.a, g: l.g, t: l.t, c: l.c, p: l.p, src: l.src } })),
+      st: c.st > 0 ? c.st : 100,
+      n: c.n || "",
+      eid: id,
+    };
+    kupOpen = true;
+    kupSave();
+    kupPaint();
+    kupToast("Kupon düzenleniyor");
+  }
   /* kaydet: profildeki kuponlara eklenir, taslak temizlenir */
   function kupStore() {
     const C = kupCalc();
     if (!C.L.length) return;
-    const id = "u" + Date.now().toString(36);
+    const old = KUP.eid && PS.coupons[KUP.eid],
+      id = old ? KUP.eid : "u" + Date.now().toString(36),
+      prev = (l) => (old ? (old.legs || []).find((z) => z.id == l.id && z.k == l.k) : null);
     PS.coupons[id] = {
       u: 1,
+      n: (KUP.n || "").trim(),
+      cat: old ? old.cat : undefined,
       g: C.L.map((x) => x.m.g || DAY.today).sort()[0],
       o: +C.o.toFixed(2),
       p: C.p != null ? +C.p.toFixed(4) : null,
       st: +KUP.st.toFixed(2),
-      at: Date.now(),
-      legs: C.L.map((x) => ({ id: x.id, h: x.m.h, a: x.m.a, g: x.m.g || DAY.today, t: x.m.t || "", c: comp(x.m), k: x.k, p: legP(x.m, x.k) != null ? +legP(x.m, x.k).toFixed(3) : null, o: x.o > 1 ? x.o : null, src: x.o > 1 ? osrc(x.m) : "" })),
+      at: old ? old.at || Date.now() : Date.now(),
+      legs: C.L.map((x) => {
+        const P = prev(x),
+          l = { id: x.id, h: x.m.h, a: x.m.a, g: x.m.g || DAY.today, t: x.m.t || "", c: comp(x.m), k: x.k, p: x.pp != null ? +x.pp.toFixed(3) : null, o: x.o > 1 ? x.o : null, src: x.o > 1 ? (x.m.snap ? (x.sn && x.sn.src) || "" : osrc(x.m)) : "" };
+        if (P && P.r) (l.r = P.r), (l.s = P.s);
+        return l;
+      }),
     };
+    if (!PS.coupons[id].n) delete PS.coupons[id].n;
+    if (PS.coupons[id].cat === undefined) delete PS.coupons[id].cat;
     saveLocal();
     pbtnPaint();
-    KUP.legs = [];
+    KUP = { legs: [], st: KUP.st, n: "", eid: "" };
     kupSave();
     kupPaint();
-    kupToast("Kupon profiline kaydedildi");
+    kupToast(old ? "Kupon güncellendi" : "Kupon profiline kaydedildi");
+    if (location.hash == "#profil") profilePage();
   }
   document.addEventListener(
     "click",
@@ -3948,7 +4004,7 @@ ${PEND ? '<p class="pnote">Profil oluşunca seçtiğin favori hemen eklenecek.</
     const cards = KL.map((x) => {
       const c = x.c,
         R = KLBL[x.r];
-      return `<li class="pkc ${R ? "b" + R[1] : ""}"><div class="pkh"><div><b>${c.u ? "Kuponum · " : ""}${esc(fdate(c.g))}${c.u ? "" : " kuponu"}</b><small>${c.legs.length} maç · toplam oran <b class="num">${oddf(c.o)}</b>${c.p != null ? ` · model ${pc(c.p)}` : ""}${c.st ? ` · ${tl(c.st)} → <b class="num">${tl(c.st * c.o)}</b>` : ""}</small>${catSel("k", x.id, c)}${catEdit("k", x.id, c)}</div><span class="pr">${R ? R[0] : "bekliyor"}</span><button class="pdel" type="button" data-delk="${esc(x.id)}" aria-label="Kuponu favorilerden çıkar">×</button></div>
+      return `<li class="pkc ${R ? "b" + R[1] : ""}"><div class="pkh"><div><b>${c.n ? esc(c.n) : c.u ? "Kuponum" : esc(fdate(c.g)) + " kuponu"}</b><small>${c.u ? esc(fdate(c.g)) + " · " : ""}${c.legs.length} maç · toplam oran <b class="num">${oddf(c.o)}</b>${c.p != null ? ` · model ${pc(c.p)}` : ""}${c.st ? ` · ${tl(c.st)} → <b class="num">${tl(c.st * c.o)}</b>` : ""}</small>${catSel("k", x.id, c)}${catEdit("k", x.id, c)}</div><span class="pr">${R ? R[0] : "bekliyor"}</span></div>
 <ul class="plst">${c.legs
         .map((l) => {
           const r = l.r || (M.some((m) => m.id == l.id) ? legState(l) : null),
@@ -3956,7 +4012,7 @@ ${PEND ? '<p class="pnote">Profil oluşunca seçtiğin favori hemen eklenecek.</
             ex = M.some((m) => m.id == l.id);
           return `<li class="${LR ? "b" + LR[1] : ""}"><button class="pli" type="button" ${ex ? `data-open="${esc(l.id)}"` : "disabled"}><small>${l.t ? esc(l.t) + " · " : ""}${esc(l.c || "")}${l.s ? " · " + esc(l.s) : ""}</small><b>${esc(l.h)} – ${esc(l.a)}</b></button><span class="po">${esc(mkName(l.k))}<small>${l.o ? `${esc(l.src || "oran")} ${oddf(l.o)}` : "oran yok"}</small></span><span class="pr">${LR ? LR[0] : ex ? "bekliyor" : "—"}</span><span></span></li>`;
         })
-        .join("")}</ul></li>`;
+        .join("")}</ul><div class="pka">${c.u ? `<button type="button" data-edk="${esc(x.id)}">Düzenle</button>` : ""}<button type="button" class="pka-del" data-delk="${esc(x.id)}">Sil</button></div></li>`;
     }).join("");
     const bts = BL.map((x) => {
       const o = x.o,
@@ -4123,9 +4179,28 @@ ${KL.length ? `<section class="pcard"><h2>Kuponlarım <span>${KL.length}</span><
       profilePage();
     };
     app.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => go("mac-" + b.dataset.open)));
+    app.querySelectorAll("[data-edk]").forEach((b) => (b.onclick = () => kupEdit(b.dataset.edk)));
     app.querySelectorAll("[data-delk]").forEach(
       (b) =>
         (b.onclick = () => {
+          /* iki adımlı silme: ilk dokunuş onay ister */
+          if (!b.dataset.sure) {
+            b.dataset.sure = "1";
+            b.textContent = "Silmeyi onayla";
+            b.classList.add("on");
+            clearTimeout(b._t);
+            b._t = setTimeout(() => {
+              delete b.dataset.sure;
+              b.textContent = "Sil";
+              b.classList.remove("on");
+            }, 3500);
+            return;
+          }
+          if (KUP.eid == b.dataset.delk) {
+            KUP = { legs: [], st: KUP.st, n: "", eid: "" };
+            kupSave();
+            kupPaint();
+          }
           delete PS.coupons[b.dataset.delk];
           saveLocal();
           pbtnPaint();
