@@ -958,7 +958,7 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
   /* sinyal karnesi: sitede yüklü geçmiş günlerde ana sayfa listesindeki seçenekler */
   function karne() {
     const yd = yday();
-    let n = 0, w = 0, yn = 0, yw = 0, d0 = null;
+    let n = 0, w = 0, yn = 0, yw = 0;
     M.forEach((m) => {
       const g = m.g || DAY.today;
       if (g >= DAY.today) return;
@@ -968,12 +968,11 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
       if (r != "W" && r != "L") return;
       n++;
       if (r == "W") w++;
-      if (!d0 || g < d0) d0 = g;
       if (g == yd) (yn++, r == "W" && yw++);
     });
     if (!n) return "";
     const it = (v, l, c) => `<div><b class="num${c ? " " + c : ""}">${v}</b><span>${l}</span></div>`;
-    return `<div class="karne">${it("%" + Math.round((w / n) * 100), `isabet · ${n} maç`, w * 100 >= n * 65 ? "vgood" : w * 100 < n * 55 ? "vbad" : "")}${it(yn ? `${yw}/${yn}` : "—", "dün tutan")}</div><p class="karnet">${d0 ? esc(dayShort(d0)) + "'dan bu yana" : ""}, ana sayfa listesindeki seçenekler.</p>`;
+    return `<div class="karne">${it("%" + Math.round((w / n) * 100), `<em>Gol</em>${n} maç`, w * 100 >= n * 65 ? "vgood" : w * 100 < n * 55 ? "vbad" : "")}${it(yn ? `${yw}/${yn}` : "—", "<em>Dün</em>tutan")}</div>`;
   }
   function liveBar(DM) {
     const L = DM.filter((m) => {
@@ -1206,8 +1205,8 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
     const head = `<div class="bnh"><h2>${day == DAY.today ? "Günün sinyalleri" : esc(dayShort(day)) + " · sinyaller"}</h2><span>${all.length ? `${all.length}/${DM.length} maçta sinyal · ${nG} gol, ${nS} taraf` : "Bu gün sinyal yok."}</span></div>`;
     const S = sideC(),
       A = S.all || [0, 0],
-      kc = A[0] ? `<div><b class="num${A[1] * 100 >= A[0] * 65 ? " vgood" : A[1] * 100 < A[0] * 55 ? " vbad" : ""}">%${Math.round((A[1] / A[0]) * 100)}</b><span>taraf · test ${A[0]} maç</span></div>` : "",
-      kar = kc ? karne().replace("</div></div>", "</div>" + kc + "</div>").replace('class="karne"', 'class="karne k3"').replace("<span>isabet", "<span>gol · isabet") : karne();
+      kc = A[0] ? `<div><b class="num${A[1] * 100 >= A[0] * 65 ? " vgood" : A[1] * 100 < A[0] * 55 ? " vbad" : ""}">%${Math.round((A[1] / A[0]) * 100)}</b><span><em>Taraf</em>${A[0]} test</span></div>` : "",
+      kar = kc ? karne().replace("</div></div>", "</div>" + kc + "</div>").replace('class="karne"', 'class="karne k3"') : karne();
     if (!all.length) return `<section class="bnk">${head}${kar}</section>`;
     const keys = [...new Set(all.flatMap((x) => x.it.map((i) => i.k)))];
     const bar = lbar(
