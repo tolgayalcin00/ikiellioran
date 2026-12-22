@@ -1208,80 +1208,62 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
   };
   const LBS = {
     sig: [["p", "Olasılık", -1], ["lq", "Lig başarısı", -1], ["t", "Saat", 1], ["o", "Oran", -1]],
-    sid: [["p", "Olasılık", -1], ["lq", "Lig başarısı", -1], ["t", "Saat", 1], ["o", "Oran", -1]],
     bul: [["gol", "Beklenen gol", -1], ["t", "Saat", 1], ["u25", "2,5 Üst %", -1], ["kg", "KG Var %", -1], ["lig", "Lige göre gruplu", 1]],
     rest: [["t", "Saat", 1], ["l", "Lig", 1], ["u25", "2,5 Üst oranı", 1], ["kg", "KG Var oranı", 1]],
     xg: [["gol", "Beklenen gol", -1], ["h", "Ev sahibi golü", -1], ["a", "Deplasman golü", -1], ["u25", "2,5 Üst %", -1], ["t", "Saat", 1]],
   };
   const ligOpts = (L, f) => [["", "Tüm ligler"], ...[...new Set(L.map(f))].sort((a, b) => a.localeCompare(b, "tr")).map((x) => [x, x])];
+  /* Ana sayfa: günün sinyalleri — gol ve taraf sinyalleri tek listede (22 Aralık) */
   function banko(DM) {
-    const L = [];
-    DM.forEach((m) => goalSigs(m).forEach((s) => s.p >= HOMEMIN - 1e-9 && L.push({ m, s, G: goalPred(m) })));
-    const head = `<div class="bnh"><h2>${day == DAY.today ? "Günün gol sinyalleri" : esc(dayShort(day)) + " · gol sinyalleri"}</h2><span>${L.length ? `${new Set(L.map((x) => x.m.id)).size}/${DM.length} maçta %${Math.round(HOMEMIN * 100)} ve üstü sinyal` : `Bu gün %${Math.round(HOMEMIN * 100)} ve üstü sinyal yok.`}</span></div>`;
-    const hint = `<p class="hint">Sinyaller geriye dönük testten (1 Kasım–14 Aralık, ${BTT.n4} lig maçı; her maç yalnızca kendinden önceki sonuçlarla yeniden tahmin edildi). Sinyal eşikleri: 2,5 Üst ≥ %65 (testte %70, tüm maçlarda %58) ve KG Var ≥ %60 (testte %62, tüm maçlarda %56; KG Var'da model ortalamadan yalnızca biraz iyi). Ana sayfada yalnızca olasılığı %${Math.round(HOMEMIN * 100)} ve üstü olan sinyaller gösterilir; aynı maçta birden çok sinyal varsa yalnızca olasılığı en yüksek olan gösterilir. Liste olasılığa göre sıralıdır. iddaa oranları ${esc(IDDSRC)} itibarıyla okundu, yalnızca bilgi içindir ve değişebilir; iddaa hafta sonu maçlarını bültene genelde birkaç gün önce ekler, henüz eklenmemiş maçlarda "oran henüz yok" yazar. 1,5 Üst zaten maçların %81'inde geldiği için (model fark yaratmıyor) sinyal verilmez. Örneklem küçük; oranlar garanti değildir.</p>`;
     if (!DM.length) return "";
-    if (!L.length) return `<section class="bnk">${head}${karne()}${btTable()}${hint}</section>`;
-    const BM = new Map();
-    L.forEach((x) => (BM.has(x.m.id) ? BM.get(x.m.id) : BM.set(x.m.id, { m: x.m, it: [] }).get(x.m.id)).it.push(x.s));
-    /* maç başına tek seçenek: en olası */
-    let R = [...BM.values()].map(({ m, it }) => {
-      const s = it.sort((a, b) => b.p - a.p)[0];
-      return { m, k: s.k, p: s.p, o: iddO(m, s.k), r: evalBet(s.k, stOf(m)) };
+    const BM = new Map(),
+      add = (m, it) => (BM.has(m.id) ? BM.get(m.id) : BM.set(m.id, { m, it: [] }).get(m.id)).it.push(it);
+    DM.forEach((m) => {
+      /* gol: maç başına en olası seçenek (%HOMEMIN ve üstü) */
+      const g = goalSigs(m).filter((s) => s.p >= HOMEMIN - 1e-9).sort((a, b) => b.p - a.p)[0];
+      if (g) add(m, { t: "g", k: g.k, p: g.p, o: iddO(m, g.k), r: evalBet(g.k, stOf(m)) });
+      const s = sidePick(m);
+      if (s) add(m, { t: "s", k: s.k, p: s.p, o: iddO(m, s.k), r: evalBet(s.k, stOf(m)) });
     });
+    const all = [...BM.values()],
+      nG = all.filter((x) => x.it.some((i) => i.t == "g")).length,
+      nS = all.filter((x) => x.it.some((i) => i.t == "s")).length;
+    const head = `<div class="bnh"><h2>${day == DAY.today ? "Günün sinyalleri" : esc(dayShort(day)) + " · sinyaller"}</h2><span>${all.length ? `${all.length}/${DM.length} maçta sinyal · ${nG} gol, ${nS} taraf` : "Bu gün sinyal yok."}</span></div>`;
+    const S = sideC(),
+      A = S.all || [0, 0],
+      kc = A[0] ? `<div><b class="num${A[1] * 100 >= A[0] * 65 ? " vgood" : A[1] * 100 < A[0] * 55 ? " vbad" : ""}">%${Math.round((A[1] / A[0]) * 100)}</b><span>taraf · test ${A[0]} maç</span></div>` : "",
+      kar = kc ? karne().replace("</div></div>", "</div>" + kc + "</div>").replace('class="karne"', 'class="karne k3"').replace("<span>isabet", "<span>gol · isabet") : karne();
+    const hint = `<p class="hint"><b>Gol sinyali:</b> Sinyaller geriye dönük testten (1 Kasım–14 Aralık, ${BTT.n4} lig maçı; her maç yalnızca kendinden önceki sonuçlarla yeniden tahmin edildi). Sinyal eşikleri: 2,5 Üst ≥ %65 (testte %70, tüm maçlarda %58) ve KG Var ≥ %60 (testte %62, tüm maçlarda %56; KG Var'da model ortalamadan yalnızca biraz iyi). Ana sayfada yalnızca olasılığı %${Math.round(HOMEMIN * 100)} ve üstü olan sinyaller gösterilir; aynı maçta birden çok sinyal varsa yalnızca olasılığı en yüksek olan gösterilir. Liste olasılığa göre sıralıdır. iddaa oranları ${esc(IDDSRC)} itibarıyla okundu, yalnızca bilgi içindir ve değişebilir; iddaa hafta sonu maçlarını bültene genelde birkaç gün önce ekler, henüz eklenmemiş maçlarda "oran henüz yok" yazar. 1,5 Üst zaten maçların %81'inde geldiği için (model fark yaratmıyor) sinyal verilmez. Örneklem küçük; oranlar garanti değildir.<br><br><b>Taraf sinyali:</b> model maç sonucuna (1 ya da 2) en az %${Math.round(SIDEMS() * 100)} veriyorsa o; vermiyorsa çifte şansa (1-X ya da X-2) en az %${Math.round(SIDECS() * 100)} veriyorsa o gösterilir. Olasılıklar gol modelinin iki takım için beklenen golünden hesaplanır, oran kullanılmaz. Beraberlik tek başına sinyal olarak verilmez. Aynı maçta hem gol hem taraf sinyali varsa ikisi aynı satırda görünür.</p>`;
+    const tests = `${btTable()}${sideBt()}`;
+    if (!all.length) return `<section class="bnk">${head}${kar}${tests}${hint}</section>`;
+    const keys = [...new Set(all.flatMap((x) => x.it.map((i) => i.k)))];
     const bar = lbar(
         "sig",
         [
-          { k: "k", l: "Seçenek", o: [["", "Tümü"], ...[...new Set(R.map((x) => x.k))].map((k) => [k, mkName(k)])] },
-          { k: "lg", l: "Lig", o: ligOpts(R, (x) => comp(x.m)) },
+          { k: "tp", l: "Tür", o: [["", "Tümü"], ["g", "Gol"], ["s", "Taraf"]] },
+          { k: "k", l: "Seçenek", o: [["", "Tümü"], ...keys.map((k) => [k, mkName(k)])] },
+          { k: "lg", l: "Lig", o: ligOpts(all, (x) => comp(x.m)) },
           { k: "q", l: "Lig başarısı", o: [["", "Tümü"], ["ok", "Yalnız başarılı"], ["nobad", "Başarısız hariç"]] },
         ],
         LBS.sig,
       ),
       st = lbs("sig");
-    if (st.f.k) R = R.filter((x) => x.k == st.f.k);
-    if (st.f.q == "ok") R = R.filter((x) => lgRec(x.m).cls == "ok");
-    if (st.f.q == "nobad") R = R.filter((x) => lgRec(x.m).cls != "bad");
-    if (st.f.lg) R = R.filter((x) => comp(x.m) == st.f.lg);
-    R = lbSort(R, (x) => (st.s == "t" ? x.m.t || "" : st.s == "o" ? x.o || null : st.s == "lq" ? (lgRec(x.m).n >= LGMIN ? lgRec(x.m).r : null) : x.p), st.d);
-    const grp = `${lbN(bar, R.length, "sinyal")}${R.length ? `${SGH}<ol class="sgo2">${R.map((x) => sigRowG(x.m, [x])).join("")}</ol>` : '<p class="emptyp">Bu filtreye uyan sinyal yok.</p>'}`;
-    return `<section class="bnk">${head}${grp}${karne()}${btTable()}${hint}</section>`;
-  }
-  /* Ana sayfa: günün taraf sinyalleri (22 Aralık) */
-  function sideBanko(DM) {
-    if (!DM.length) return "";
-    let R = DM.map((m) => {
-      const s = sidePick(m);
-      return s ? { m, k: s.k, p: s.p, o: iddO(m, s.k), r: evalBet(s.k, stOf(m)) } : null;
-    }).filter(Boolean);
-    const S = sideC(),
-      A = S.all || [0, 0],
-      head = `<div class="bnh"><h2>${day == DAY.today ? "Günün taraf sinyalleri" : esc(dayShort(day)) + " · taraf sinyalleri"}</h2><span>${R.length ? `${R.length}/${DM.length} maçta taraf sinyali` : "Bu gün taraf sinyali yok."}</span></div>`;
-    let fin = 0,
-      won = 0;
-    R.forEach((x) => (x.r == "W" || x.r == "L") && (fin++, x.r == "W" && won++));
-    const kar = A[0]
-      ? `<div class="karne"><div><b class="num${A[1] * 100 >= A[0] * 65 ? " vgood" : A[1] * 100 < A[0] * 55 ? " vbad" : ""}">%${Math.round((A[1] / A[0]) * 100)}</b><span>testte isabet · ${A[0]} maç</span></div><div><b class="num">${fin ? `${won}/${fin}` : "—"}</b><span>bu gün tutan</span></div></div>`
-      : "";
-    const hint = `<p class="hint">Taraf sinyali: model maç sonucuna (1 ya da 2) en az %${Math.round(SIDEMS() * 100)} veriyorsa o; vermiyorsa çifte şansa (1-X ya da X-2) en az %${Math.round(SIDECS() * 100)} veriyorsa o gösterilir. Olasılıklar gol modelinin iki takım için beklenen golünden hesaplanır, oran kullanılmaz. Beraberlik en zor tahmin edilen sonuçtur, bu yüzden tek başına beraberlik sinyali verilmez. Yeni bir bölüm; isabet maçlar biriktikçe netleşir.</p>`;
-    if (!R.length) return `<section class="bnk sdb">${head}${kar}${sideBt()}${hint}</section>`;
-    const bar = lbar(
-        "sid",
-        [
-          { k: "k", l: "Seçenek", o: [["", "Tümü"], ["ms", "Maç sonucu"], ["cs", "Çifte şans"]] },
-          { k: "lg", l: "Lig", o: ligOpts(R, (x) => comp(x.m)) },
-          { k: "q", l: "Lig başarısı", o: [["", "Tümü"], ["ok", "Yalnız başarılı"], ["nobad", "Başarısız hariç"]] },
-        ],
-        LBS.sid,
-      ),
-      st = lbs("sid");
-    if (st.f.k == "ms") R = R.filter((x) => x.k == "1" || x.k == "2");
-    if (st.f.k == "cs") R = R.filter((x) => x.k.length == 2);
-    if (st.f.q == "ok") R = R.filter((x) => sideLg(x.m).cls == "ok");
-    if (st.f.q == "nobad") R = R.filter((x) => sideLg(x.m).cls != "bad");
-    if (st.f.lg) R = R.filter((x) => comp(x.m) == st.f.lg);
-    R = lbSort(R, (x) => (st.s == "t" ? x.m.t || "" : st.s == "o" ? x.o || null : st.s == "lq" ? (sideLg(x.m).n >= LGMIN ? sideLg(x.m).r : null) : x.p), st.d);
-    const grp = `${lbN(bar, R.length, "sinyal")}${R.length ? `${SGH}<ol class="sgo2">${R.map((x) => sigRow(x.m, x.k, x.p, x.o, x.r, null, sideBadge(x.m))).join("")}</ol>` : '<p class="emptyp">Bu filtreye uyan sinyal yok.</p>'}`;
-    return `<section class="bnk sdb">${head}${grp}${kar}${sideBt()}${hint}</section>`;
+    const cls = (m, i) => (i.t == "s" ? sideLg(m) : lgRec(m)).cls;
+    let R = all
+      .map(({ m, it }) => ({
+        m,
+        it: it.filter((i) => (!st.f.tp || i.t == st.f.tp) && (!st.f.k || i.k == st.f.k) && (st.f.q != "ok" || cls(m, i) == "ok") && (st.f.q != "nobad" || cls(m, i) != "bad")),
+      }))
+      .filter((x) => x.it.length && (!st.f.lg || comp(x.m) == st.f.lg));
+    R.forEach((x) => (x.p = Math.max(...x.it.map((i) => i.p))));
+    const lq = (x) => {
+      const r = x.it.map((i) => (i.t == "s" ? sideLg(x.m) : lgRec(x.m))).filter((z) => z.n >= LGMIN);
+      return r.length ? Math.max(...r.map((z) => z.r)) : null;
+    };
+    R = lbSort(R, (x) => (st.s == "t" ? x.m.t || "" : st.s == "o" ? Math.max(0, ...x.it.map((i) => i.o || 0)) || null : st.s == "lq" ? lq(x) : x.p), st.d);
+    const row = (x) => (x.it.length == 1 ? sigRow(x.m, x.it[0].k, x.it[0].p, x.it[0].o, x.it[0].r, null, x.it[0].t == "s" ? sideBadge(x.m) : null) : sigRowG(x.m, x.it));
+    const grp = `${lbN(bar, R.reduce((s, x) => s + x.it.length, 0), "sinyal")}${R.length ? `${SGH}<ol class="sgo2">${R.map(row).join("")}</ol>` : '<p class="emptyp">Bu filtreye uyan sinyal yok.</p>'}`;
+    return `<section class="bnk">${head}${grp}${kar}${tests}${hint}</section>`;
   }
   function histSec(m) {
     const S = (typeof GS != "undefined" && GS[m.id]) || null;
@@ -1790,7 +1772,7 @@ ${(() => {
       });
     app.innerHTML = `<div class="w">${hltNav()}${dayStrip()}<div class="sbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="q" type="search" placeholder="Takım ya da lig ara" autocomplete="off" aria-label="Maç ara" value="${esc(Q)}"><button type="button" id="qx" aria-label="Aramayı temizle" ${Q ? "" : "hidden"}>×</button></div><div id="sr">${searchHTML(Q)}</div><div id="bl" ${Q.trim() ? "hidden" : ""}><div id="favw">${favHTML()}</div><section class="hero"><div><h1>${day == DAY.today ? "Günün bülteni" : esc(dayShort(day))}</h1><span class="hsub">${DM.length ? DM.length + " maç" : "Maç yok"}</span></div></section>
 ${liveBar(DM)}
-${banko(DM)}${sideBanko(DM)}
+${banko(DM)}
 
 ${DM.length ? "" : `<section class="empty"><b>${esc(dayLong(day))}</b><p>Kapsadığımız liglerde bu tarihte maç yok. Bazı ligler kış arasında; bültenin geri kalanı aşağıda.</p><button class="btn" id="nxd">Maç olan ilk güne git →</button></section>`}
 ${DM.length ? lbN(bbar, BL.length, "maç" + bulRes(BL)) : ""}${DM.length && !BL.length ? '<p class="emptyp">Bu filtreye uyan maç yok.</p>' : ""}${groups.map((g) => `<section class="grp"><div class="gh" style="--gc:${CC[g.n] || "#0c0c0e"}"><h2>${esc(g.n)}</h2><span>${g.m.length} maç</span></div>${g.m.map((m) => rowHTML(m)).join("")}</section>`).join("")}${restSec(day)}
