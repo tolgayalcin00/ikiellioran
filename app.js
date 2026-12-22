@@ -462,9 +462,9 @@ ${L.length ? `<ol class="tpl">${L.map((x) => {
     T = lbSort(T, (x) => (ts.s == "t" ? (x.m.g || "") + (x.m.t || "") : x.k), ts.d);
     const when = (m) => `${esc(dayShort(m.g || DAY.today))} ${esc(m.t || "")} · ${esc(comp(m))}`;
     app.innerHTML = `<div class="w"><button class="back" id="bk">← Bülten</button><h1 class="pgt">Seriler</h1>
-<section class="bnk srs"><div class="bnh"><h2>Bahse yarayan seriler</h2><span>iki takım da aynı yönde</span></div>${lbN(barB, B.length, "maç")}
+<section class="bnk srbx"><div class="bnh"><h2>Bahse yarayan seriler</h2><span>iki takım da aynı yönde</span></div>${lbN(barB, B.length, "maç")}
 ${B.length ? `<ol class="srl">${B.slice(0, 60).map((x) => `<li><button type="button" class="srr" data-id="${x.m.id}"><span class="srm"><small>${when(x.m)}</small><b>${esc(x.m.h)} – ${esc(x.m.a)}</b><span class="srk"><em>${esc(x.n)}</em> ${esc(x.m.h)} <b class="num">${x.h}</b> · ${esc(x.m.a)} <b class="num">${x.a}</b> maçtır</span></span><span class="srv"><b class="num">${x.sum}</b><small>toplam</small><small class="num ${x.p >= 0.6 ? "vgood" : x.p < 0.45 ? "vbad" : ""}">model ${pc(x.p)}</small>${x.o ? `<small class="num">oran ${oddf(x.o)}</small>` : ""}</span></button></li>`).join("")}</ol>` : '<p class="emptyp">Bu filtreye uyan maç yok.</p>'}</section>
-<section class="bnk srs"><div class="bnh"><h2>En uzun seriler</h2><span>en az 3 maçtır süren</span></div>${lbN(barT, T.length, "seri")}
+<section class="bnk srbx"><div class="bnh"><h2>En uzun seriler</h2><span>en az 3 maçtır süren</span></div>${lbN(barT, T.length, "seri")}
 ${T.length ? `<ol class="srl">${T.slice(0, 80).map((x) => `<li><button type="button" class="srr sr-${x.c}" data-id="${x.m.id}"><span class="srn num">${x.k}</span><span class="srm"><small>${when(x.m)}</small><b>${esc(x.t)} <em>${esc(x.n)}</em></b><span class="srk">${x.all ? "son " + x.k + " maçın hepsi" : x.k + " maçtır"} · sıradaki: ${esc(x.op)} (${x.ven})</span></span></button></li>`).join("")}</ol>` : '<p class="emptyp">Bu filtreye uyan seri yok.</p>'}</section>${footHTML()}</div>`;
     document.getElementById("bk").onclick = () => goBack();
     app.querySelectorAll(".srr[data-id]").forEach((b) => (b.onclick = () => go("mac-" + b.dataset.id)));

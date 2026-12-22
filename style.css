@@ -5013,5 +5013,5 @@ html .hlt .hic { display: grid; place-items: center; width: 26px; height: 26px; 
 html .hlt .hic svg { width: 15px; height: 15px; fill: none; stroke: var(--acx); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 html .hlt button:first-child .hic svg { fill: var(--acx); stroke-width: 1.6; }
 @media (max-width: 340px) { html .hlt .hic { display: none; } }
-html .bnk.srs { margin-top: 14px; }
-html .bnk.srs .srl { margin-top: 8px; }
+html .bnk.srbx { margin-top: 14px; }
+html .bnk.srbx .srl { margin-top: 8px; }
