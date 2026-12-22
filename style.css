@@ -4996,3 +4996,10 @@ html .bul .row:hover { background: var(--hover); }
 html.dark .bul .row { background: rgba(255, 255, 255, .03); }
 html .bul .grp:first-of-type { margin-top: 6px; }
 html .bul .rw:last-child { margin-bottom: 0; }
+/* beklenen skor takım adının yanında, editör seçimi saat satırında (22 Aralık) */
+html .tm .n { display: flex; align-items: center; gap: 6px; min-width: 0; }
+html .tm .n .nm { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html .tm .n .dot { flex: none; }
+html .tm .n .xg { flex: none; margin-left: auto; min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box; display: inline-grid; place-items: center; border-radius: 7px; border: 1.5px dashed var(--line2); font-style: normal; font-size: 13px; font-weight: 800; color: var(--mut); }
+html .tm .t .atip { display: inline-flex; margin: 0 0 0 6px; padding: 1px 7px 1px 2px; font-size: 11px; vertical-align: middle; }
+html .tm .t .atip i { font-size: 9.5px; padding: 1px 5px; }

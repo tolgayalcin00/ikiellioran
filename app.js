@@ -1536,10 +1536,11 @@ ${(() => {
       A = tcol(m.a, 1),
       rc = barCol(m);
 
-    return `<div class="rw"><button class="row" style="--c1:${rc || H[0]};--c2:${rc || A[0]}" data-id="${m.id}" aria-label="${esc(m.h)} – ${esc(m.a)} analizini aç"><div class="tm">${scoreTag(m)}<span class="t">${sd ? esc(dayShort(m.g || DAY.today)) + " · " : ""}${esc(m.t)} · ${esc(FLAT ? comp(m) : m.c.split(" · ")[1] || "")}</span><span class="n"><i class="dot" style="background:${H[0]}"></i>${esc(m.h)}</span><span class="n"><i class="dot" style="background:${A[0]}"></i>${esc(m.a)}</span>${tipChip(m)}${typeof OZ != "undefined" && OZ[m.id] && (OZ[m.id].tag || OZ[m.id].d) ? `<span class="ozc${OZ[m.id].d ? " d" : ""}">${OZ[m.id].d ? "Derbi" : ""}${OZ[m.id].d && OZ[m.id].tag ? " · " : ""}${esc(OZ[m.id].tag || "")}</span>` : ""}${(() => {
+    return `<div class="rw"><button class="row" style="--c1:${rc || H[0]};--c2:${rc || A[0]}" data-id="${m.id}" aria-label="${esc(m.h)} – ${esc(m.a)} analizini aç"><div class="tm">${scoreTag(m)}<span class="t">${sd ? esc(dayShort(m.g || DAY.today)) + " · " : ""}${esc(m.t)} · ${esc(FLAT ? comp(m) : m.c.split(" · ")[1] || "")}${tipChip(m)}</span>${(() => {
+      /* 22 Aralık: beklenen skor takım adlarının yanında */
       const sp = scorePred(m)[0];
-      return `<span class="xsc">Beklenen skor: <b class="num">${sp[1]}-${sp[2]}</b></span>`;
-    })()}</div><div class="od">${(() => {
+      return `<span class="n"><i class="dot" style="background:${H[0]}"></i><span class="nm">${esc(m.h)}</span><em class="xg num" title="Beklenen skor ${sp[1]}-${sp[2]}" aria-label="beklenen gol ${sp[1]}">${sp[1]}</em></span><span class="n"><i class="dot" style="background:${A[0]}"></i><span class="nm">${esc(m.a)}</span><em class="xg num" title="Beklenen skor ${sp[1]}-${sp[2]}" aria-label="beklenen gol ${sp[2]}">${sp[2]}</em></span>`;
+    })()}${typeof OZ != "undefined" && OZ[m.id] && (OZ[m.id].tag || OZ[m.id].d) ? `<span class="ozc${OZ[m.id].d ? " d" : ""}">${OZ[m.id].d ? "Derbi" : ""}${OZ[m.id].d && OZ[m.id].tag ? " · " : ""}${esc(OZ[m.id].tag || "")}</span>` : ""}</div><div class="od">${(() => {
       /* 20 Aralık: en yüksek yüzdeli kutu seçili; maç bitince tuttuysa yeşil, tutmadıysa kırmızı */
       const G = goalPred(m),
         pk = rowPick(m),
