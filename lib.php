@@ -73,6 +73,32 @@ const CUP = [
   'dfb' => ['ger.dfb_pokal', 'Almanya Kupası', 'ger'],
   'cdf' => ['fra.coupe_de_france', 'Fransa Kupası', 'fra'],
   'tpt' => ['por.taca.portugal', 'Portekiz Kupası', 'por'],
+  /* 22 Aralık: diğer ülkelerin kupaları (ESPN kodu sonuç vermezse cron günlüğünde "alınamayan" olarak görünür) */
+  'tdl' => ['por.league_cup', 'Portekiz Lig Kupası', 'por'],
+  'knv' => ['ned.cup', 'Hollanda Kupası', 'ned'],
+  'bek' => ['bel.cup', 'Belçika Kupası', 'bel'],
+  'scc' => ['sco.tennents', 'İskoçya Kupası', 'sco'],
+  'slc' => ['sco.cis', 'İskoçya Lig Kupası', 'sco'],
+  'oek' => ['aut.cup', 'Avusturya Kupası', 'aut'],
+  'grk' => ['gre.cup', 'Yunanistan Kupası', 'gre'],
+  'dbu' => ['den.cup', 'Danimarka Kupası', 'den'],
+  'nmc' => ['nor.cup', 'Norveç Kupası', 'nor'],
+  'svc' => ['swe.cup', 'İsveç Kupası', 'swe'],
+  'rsk' => ['rus.cup', 'Rusya Kupası', 'rus'],
+  'uoc' => ['usa.open', 'ABD Açık Kupası', 'usa'],
+  'cdb' => ['bra.copa_do_brazil', 'Brezilya Kupası', 'bra'],
+  'car' => ['arg.copa', 'Arjantin Kupası', 'arg'],
+  'kkc' => ['ksa.kings_cup', 'Suudi Arabistan Kral Kupası', 'ksa'],
+  'emp' => ['jpn.emperors_cup', 'Japonya İmparator Kupası', 'jpn'],
+  'cfa' => ['chn.fa_cup', 'Çin FA Kupası', 'chn'],
+  'auc' => ['aus.cup', 'Avustralya Kupası', 'aus'],
+  'ets' => ['eng.trophy', 'İngiltere EFL Trophy', 'eng3'],
+  /* süper kupalar (tek maç) */
+  'csh' => ['eng.charity', 'İngiltere Community Shield', 'eng'],
+  'esc' => ['esp.super_cup', 'İspanya Süper Kupası', 'esp'],
+  'isc' => ['ita.super_cup', 'İtalya Süper Kupası', 'ita'],
+  'gsc' => ['ger.super_cup', 'Almanya Süper Kupası', 'ger'],
+  'fsc' => ['fra.super_cup', 'Fransa Süper Kupası', 'fra'],
 ];
 // Avrupa kupası modeli için ülke katsayısı (bilinmeyen ülke 0,90)
 const SC = ['eng' => 1.25, 'ita' => 1.2, 'esp' => 1.2, 'ger' => 1.2, 'fra' => 1.15, 'por' => 1.05, 'tur' => 1.0, 'den' => 0.95, 'nor' => 0.92, 'usa' => 0.9, 'ned' => 1.05, 'bel' => 1.0, 'sco' => 0.95, 'aut' => 0.95, 'gre' => 0.95, 'rus' => 0.95, 'eng3' => 0.95, 'ksa' => 0.9, 'aus' => 0.85, 'mex' => 0.95, 'arg' => 0.95, 'bra' => 1.0, 'swe' => 0.9, 'jpn' => 0.9, 'chn' => 0.85];
