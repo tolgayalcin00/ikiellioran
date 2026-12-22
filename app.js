@@ -927,15 +927,6 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
     const x = sideLg(m);
     return x.n ? `<i class="lgq lg-${x.cls}" title="Bu ligde taraf sinyalleri testte ${x.w}/${x.n} tuttu (${LGCN[x.cls]})">lig %${Math.round(x.r * 100)}</i>` : "";
   };
-  /* geriye dönük test tablosu: eşik · maç · isabet */
-  function sideBt() {
-    const S = sideC();
-    if (!S.th) return "";
-    const pct = (w, n) => (n ? "%" + Math.round((w / n) * 100) : "—");
-    const rows = (g, l) => (S.th[g] || []).map((x) => `<tr><td>${l} ≥ %${Math.round(x[0] * 100)}</td><td class="num">${x[1]}</td><td class="num">${pct(x[2], x[1])}</td></tr>`).join("");
-    const R = S.res || [];
-    return `<details class="btd"><summary>Taraf için geriye dönük test</summary><table class="stt"><thead><tr><th>Model olasılığı</th><th>Maç</th><th>Tuttu</th></tr></thead><tbody>${rows("ms", "MS (1 ya da 2)")}${rows("cs", "Çifte şans (1-X ya da X-2)")}</tbody></table><p class="hint">${S.n || 0} biten maç${R.length ? `; bu maçların %${Math.round(R[0] * 100)}'i ev sahibi, %${Math.round(R[1] * 100)}'i beraberlik, %${Math.round(R[2] * 100)}'i deplasman galibiyetiyle bitti` : ""}. Modelin en olası gördüğü sonuç ${S.top ? `${S.top[0]} maçın ${S.top[1]}'inde (%${S.top[0] ? Math.round((S.top[1] / S.top[0]) * 100) : 0})` : "—"} çıktı. Beraberlik düzeltmesi ρ = ${String(S.rho != null ? S.rho : "—").replace(".", ",")}.</p></details>`;
-  }
   const lgRec = (m) => lgRecs()[comp(m)] || { n: 0, w: 0, r: 0, cls: "few" };
   const lgBadge = (m) => {
     const x = lgRec(m);
@@ -1081,22 +1072,6 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
       ln = (f) => IT.map((x) => `<span>${f(x)}</span>`).join("");
     return `<li class="sgr sgm${r ? " b" + r : ""}${SIDEK.has(IT[0].k) ? " tf" : ""}" style="--p:${Math.round(Math.min(1, Math.max(...IT.map((x) => x.p))) * 100)}%"><button class="srw" data-id="${m.id}" style="--c1:${barCol(m, r == "W" || r == "L" ? r : null)}" aria-label="${IT.map((x) => esc(mkName(x.k))).join(" ve ")}, ${esc(m.h)} – ${esc(m.a)} analizini aç"><span class="stm">${m.t ? esc(m.t) : ""}</span><span class="sk">${ln((x) => esc(mkName(x.k)) + (x.r == "W" ? " ✓" : x.r == "L" ? " ✗" : ""))}<small><span class="skt">${m.t ? esc(m.t) : ""}</span></small></span><span class="sm" title="${esc(comp(m))}"><b><span>${esc(m.h)}</span>${sc ? `<em>${st.s[0]}</em>` : ""}</b><b><span>${esc(m.a)}</span>${sc ? `<em>${st.s[1]}</em>` : ""}</b></span><span class="sp num">${ln((x) => pc(x.p))}</span><span class="so num">${ln((x) => sgKup(m, x.k, x.o))}</span><span class="sr${r ? " r" + r : ""}">${r ? BST[r][1] : ""}</span></button>${bfavBtn(m.id, IT[0].k)}<span class="pbar" aria-hidden="true"><i style="width:${Math.round(Math.min(1, Math.max(...IT.map((x) => x.p))) * 100)}%"></i></span></li>`;
   }
-  function btTable() {
-    const pct = (x) => (x == null ? "—" : "%" + Math.round(x * 100));
-    const rows = [];
-    ["Üst 1.5", "Üst 2.5", "Üst 3.5", "Üst 4.5"].forEach((k) => {
-      const l = k.split(" ")[1],
-        b = BTT.b4[l];
-      const cells = [0.5, 0.6, 0.7, 0.8].map((t) => {
-        const x = BTT.r[k + "|" + t];
-        return x && x[0] ? `${pct(x[1])} <small>${x[0]}</small>` : "—";
-      });
-      rows.push(
-        `<tr><td>${esc(mkName(k))}</td><td class="num">${pct(b)}</td>${cells.map((c) => `<td class="num">${c}</td>`).join("")}</tr>`,
-      );
-    });
-    return `<details class="btd"><summary>Geriye dönük test tablosu</summary><table class="stt"><thead><tr><th>Seçenek</th><th>Tüm maçlar</th><th>≥%50</th><th>≥%60</th><th>≥%70</th><th>≥%80</th></tr></thead><tbody>${rows.join("")}</tbody></table><p class="lvnote">1 Kasım–14 Aralık, ${BTT.n4} lig maçı (yeni algoritma). Sütunlar: model o seçeneğe en az şu olasılığı verdiğinde tutma oranı (küçük sayı: maç sayısı). "Tüm maçlar": hiçbir seçim yapmadan tutma oranı.</p></details>`;
-  }
   const HOMEMIN = 0.67; /* 20 Aralık: ana sayfada yalnızca %67 ve üstü sinyaller */
   /* ===== Filtrele ve sırala (20 Aralık): her listenin üstünde ortak araç çubuğu ===== */
   /* Filtre/sırala çubuğu (21 Aralık): kısa seçenekler tek dokunuşla düğme, uzun listeler açılır menü;
@@ -1233,9 +1208,7 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
       A = S.all || [0, 0],
       kc = A[0] ? `<div><b class="num${A[1] * 100 >= A[0] * 65 ? " vgood" : A[1] * 100 < A[0] * 55 ? " vbad" : ""}">%${Math.round((A[1] / A[0]) * 100)}</b><span>taraf · test ${A[0]} maç</span></div>` : "",
       kar = kc ? karne().replace("</div></div>", "</div>" + kc + "</div>").replace('class="karne"', 'class="karne k3"').replace("<span>isabet", "<span>gol · isabet") : karne();
-    const hint = `<p class="hint"><b>Gol sinyali:</b> Sinyaller geriye dönük testten (1 Kasım–14 Aralık, ${BTT.n4} lig maçı; her maç yalnızca kendinden önceki sonuçlarla yeniden tahmin edildi). Sinyal eşikleri: 2,5 Üst ≥ %65 (testte %70, tüm maçlarda %58) ve KG Var ≥ %60 (testte %62, tüm maçlarda %56; KG Var'da model ortalamadan yalnızca biraz iyi). Ana sayfada yalnızca olasılığı %${Math.round(HOMEMIN * 100)} ve üstü olan sinyaller gösterilir; aynı maçta birden çok sinyal varsa yalnızca olasılığı en yüksek olan gösterilir. Liste olasılığa göre sıralıdır. iddaa oranları ${esc(IDDSRC)} itibarıyla okundu, yalnızca bilgi içindir ve değişebilir; iddaa hafta sonu maçlarını bültene genelde birkaç gün önce ekler, henüz eklenmemiş maçlarda "oran henüz yok" yazar. 1,5 Üst zaten maçların %81'inde geldiği için (model fark yaratmıyor) sinyal verilmez. Örneklem küçük; oranlar garanti değildir.<br><br><b>Taraf sinyali:</b> model maç sonucuna (1 ya da 2) en az %${Math.round(SIDEMS() * 100)} veriyorsa o; vermiyorsa çifte şansa (1-X ya da X-2) en az %${Math.round(SIDECS() * 100)} veriyorsa o gösterilir. Olasılıklar gol modelinin iki takım için beklenen golünden hesaplanır, oran kullanılmaz. Beraberlik tek başına sinyal olarak verilmez. Aynı maçta hem gol hem taraf sinyali varsa ikisi aynı satırda görünür.</p>`;
-    const tests = `${btTable()}${sideBt()}`;
-    if (!all.length) return `<section class="bnk">${head}${kar}${tests}${hint}</section>`;
+    if (!all.length) return `<section class="bnk">${head}${kar}</section>`;
     const keys = [...new Set(all.flatMap((x) => x.it.map((i) => i.k)))];
     const bar = lbar(
         "sig",
@@ -1263,7 +1236,7 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
     R = lbSort(R, (x) => (st.s == "t" ? x.m.t || "" : st.s == "o" ? Math.max(0, ...x.it.map((i) => i.o || 0)) || null : st.s == "lq" ? lq(x) : x.p), st.d);
     const row = (x) => (x.it.length == 1 ? sigRow(x.m, x.it[0].k, x.it[0].p, x.it[0].o, x.it[0].r, null, x.it[0].t == "s" ? sideBadge(x.m) : null) : sigRowG(x.m, x.it));
     const grp = `${lbN(bar, R.reduce((s, x) => s + x.it.length, 0), "sinyal")}${R.length ? `${SGH}<ol class="sgo2">${R.map(row).join("")}</ol>` : '<p class="emptyp">Bu filtreye uyan sinyal yok.</p>'}`;
-    return `<section class="bnk">${head}${grp}${kar}${tests}${hint}</section>`;
+    return `<section class="bnk">${head}${grp}${kar}</section>`;
   }
   function histSec(m) {
     const S = (typeof GS != "undefined" && GS[m.id]) || null;
