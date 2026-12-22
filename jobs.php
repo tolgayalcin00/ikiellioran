@@ -94,14 +94,21 @@ function job_mack() {
 }
 function migrate() {
   $sv = (int)meta('schema');
-  if ($sv >= 5) return;
-  if ($sv >= 4) { migrate5(); return; }
+  if ($sv >= 6) return;
+  if ($sv >= 5) { migrate6(); return; }
+  if ($sv >= 4) { migrate5(); migrate6(); return; }
   foreach (['ALTER TABLE odds ADD COLUMN u25 DECIMAL(5,2) NULL', 'ALTER TABLE odds ADD COLUMN u35 DECIMAL(5,2) NULL',
     'ALTER TABLE odds ADD COLUMN kgv DECIMAL(5,2) NULL', 'ALTER TABLE odds ADD COLUMN kgy DECIMAL(5,2) NULL',
     "CREATE TABLE IF NOT EXISTS lineups (id VARCHAR(24) PRIMARY KEY, j TEXT, upd INT) CHARSET=utf8mb4",
     "CREATE TABLE IF NOT EXISTS absences (id VARCHAR(24) PRIMARY KEY, j TEXT, upd INT) CHARSET=utf8mb4"] as $q) { try { db()->exec($q); } catch (Throwable $e) { } }
   meta('schema', 4);
   migrate5();
+  migrate6();
+}
+/* şema 6 (22 Aralık): taraf bahsi oranları — maç sonucu (1, X, 2) ve çifte şans (1X, 12, X2) */
+function migrate6() {
+  foreach (['ms1', 'msx', 'ms2', 'c1x', 'c12', 'cx2'] as $c) { try { db()->exec("ALTER TABLE odds ADD COLUMN $c DECIMAL(5,2) NULL"); } catch (Throwable $e) { } }
+  meta('schema', 6);
 }
 /* şema 5 (18 Aralık): üye rolü ve ziyaret takibi, admin önerileri */
 function migrate5() {
@@ -298,6 +305,20 @@ function job_odds() {
         foreach ($oo as $oc) { $nm = trim($oc['n'] ?? ''); $od = (float)($oc['odd'] ?? 0); if ($nm === 'Var') $kv = $od; elseif ($nm === 'Yok') $ky = $od; }
         if ($kv > 1.0 && $ky > 1.0 && !isset($o['KG Var'])) { $o['KG Var'] = $kv; $o['KG Yok'] = $ky; continue; }
       }
+      /* taraf (22 Aralık): st 1 maç sonucu ("1", "0", "2"); st 92 çifte şans ("1 ve 0", "1 ve 2", "0 ve 2"); st 100 handikaplı, alınmaz */
+      $sst = (int)($m['st'] ?? 0);
+      if ($sst === 1 && empty($m['sov']) && count($oo) === 3 && !isset($o['1'])) {
+        $map = ['1' => '1', '0' => 'X', 'X' => 'X', '2' => '2']; $t = [];
+        foreach ($oo as $oc) { $nm = trim($oc['n'] ?? ''); $od = (float)($oc['odd'] ?? 0); if (isset($map[$nm]) && $od > 1.0) $t[$map[$nm]] = $od; }
+        if (count($t) === 3) $o += $t;
+        continue;
+      }
+      if ($sst === 92 && count($oo) === 3 && !isset($o['1X'])) {
+        $map = ['1 ve 0' => '1X', '1 ve 2' => '12', '0 ve 2' => 'X2', '1-X' => '1X', '1-2' => '12', 'X-2' => 'X2']; $t = [];
+        foreach ($oo as $oc) { $nm = trim($oc['n'] ?? ''); $od = (float)($oc['odd'] ?? 0); if (isset($map[$nm]) && $od > 1.0) $t[$map[$nm]] = $od; }
+        if (count($t) === 3) $o += $t;
+        continue;
+      }
       if ((int)($m['t'] ?? 0) !== 2 || (int)($m['st'] ?? 0) !== 101) continue;
       $line = (string)(float)($m['sov'] ?? 0);
       if ($line !== '2.5' && $line !== '3.5') continue;
@@ -313,7 +334,7 @@ function job_odds() {
   unset($ev);
   odds_cache($E, $now);
   migrate();
-  $q = db()->prepare('INSERT INTO odds(id,o25,o35,u25,u35,kgv,kgy,rd) VALUES(?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE o25=VALUES(o25),o35=VALUES(o35),u25=VALUES(u25),u35=VALUES(u35),kgv=VALUES(kgv),kgy=VALUES(kgy),rd=VALUES(rd)');
+  $q = db()->prepare('INSERT INTO odds(id,o25,o35,u25,u35,kgv,kgy,ms1,msx,ms2,c1x,c12,cx2,rd) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE o25=VALUES(o25),o35=VALUES(o35),u25=VALUES(u25),u35=VALUES(u35),kgv=VALUES(kgv),kgy=VALUES(kgy),ms1=VALUES(ms1),msx=VALUES(msx),ms2=VALUES(ms2),c1x=VALUES(c1x),c12=VALUES(c12),cx2=VALUES(cx2),rd=VALUES(rd)');
   $hit = 0; $used = [];
   foreach ($G as $g) {
     $best = null; $bs = 0;
@@ -324,7 +345,7 @@ function job_odds() {
       if ($a + $b > $bs) { $bs = $a + $b; $best = $e; }
     }
     if ($best) $used[$best['i']] = 1;
-    if ($best && $best['o']) { $q->execute([$g['id'], $best['o']['Üst 2.5'] ?? null, $best['o']['Üst 3.5'] ?? null, $best['o']['Alt 2.5'] ?? null, $best['o']['Alt 3.5'] ?? null, $best['o']['KG Var'] ?? null, $best['o']['KG Yok'] ?? null, $now]); $hit++; }
+    if ($best && $best['o']) { $q->execute([$g['id'], $best['o']['Üst 2.5'] ?? null, $best['o']['Üst 3.5'] ?? null, $best['o']['Alt 2.5'] ?? null, $best['o']['Alt 3.5'] ?? null, $best['o']['KG Var'] ?? null, $best['o']['KG Yok'] ?? null, $best['o']['1'] ?? null, $best['o']['X'] ?? null, $best['o']['2'] ?? null, $best['o']['1X'] ?? null, $best['o']['12'] ?? null, $best['o']['X2'] ?? null, $now]); $hit++; }
   }
   meta('iddaa_read', $now);
   $nx = idd_rest($E, $used, $now);
@@ -802,7 +823,8 @@ function trends($G) {
 function pois_cdf($l, $k) { $s = 0; $p = exp(-$l); for ($i = 0; $i <= $k; $i++) { if ($i) $p *= $l / $i; $s += $p; } return $s; }
 function calibration($GP, $P) {
   $byId = []; foreach ($GP as $g) $byId[$g['id']] = $g;
-  $O = []; try { foreach (db()->query('SELECT id,o25,o35,kgv FROM odds') as $r) $O[$r['id']] = $r; } catch (Throwable $e) { foreach (db()->query('SELECT id,o25,o35 FROM odds') as $r) $O[$r['id']] = $r; }
+  $O = []; try { foreach (db()->query('SELECT id,o25,o35,kgv,ms1,msx,ms2,c1x,c12,cx2 FROM odds') as $r) $O[$r['id']] = $r; } catch (Throwable $e) { try { foreach (db()->query('SELECT id,o25,o35,kgv FROM odds') as $r) $O[$r['id']] = $r; } catch (Throwable $e2) { foreach (db()->query('SELECT id,o25,o35 FROM odds') as $r) $O[$r['id']] = $r; } }
+  $SD = []; /* taraf testi için: [lh, la, sonuç, lig, oranlar] */
   $mk = ['Üst 1.5' => [], 'Üst 2.5' => [], 'Üst 3.5' => [], 'KG Var' => []];
   $sig = ['Üst 2.5' => ['t' => 0.65, 'n' => 0, 'w' => 0, 'on' => 0, 'pr' => 0.0], 'KG Var' => ['t' => 0.60, 'n' => 0, 'w' => 0, 'on' => 0, 'pr' => 0.0]];
   $lgs = []; $now = time(); $days = []; $HP = [];
@@ -832,6 +854,7 @@ function calibration($GP, $P) {
     }
     if (!isset($lgs[$c])) $lgs[$c] = [0, 0.0, 0];
     $lgs[$c][0]++; $lgs[$c][1] += $pr['Üst 2.5']; $lgs[$c][2] += $hit['Üst 2.5'];
+    $SD[] = [(float)$p['lh'], (float)$p['la'], $g['hs'] > $g['as_'] ? '1' : ($g['hs'] == $g['as_'] ? 'X' : '2'), $c, $O[$id] ?? null];
     $days[date('Y-m-d', $g['ts'])] = 1;
   }
   $res = ['n' => count($mk['Üst 2.5']), 'from' => $days ? min(array_keys($days)) : null, 'to' => $days ? max(array_keys($days)) : null, 'mk' => [], 'sig' => [], 'lg' => []];
@@ -853,7 +876,80 @@ function calibration($GP, $P) {
   usort($res['lg'], function ($a, $b) { return $b[1] <=> $a[1]; });
   $res['hp'] = [];
   foreach ($HP as $c => [$n, $w, $on, $pr]) $res['hp'][$c] = [$n, $w, $on, round($pr, 2)];
+  $res['side'] = side_test($SD);
   return $res;
+}
+
+/* ================= Taraf bahsi (22 Aralık) =================
+   Maç sonucu olasılıkları M3'ün iki beklenen golünden (lh, la) skor matrisiyle; Dixon-Coles düzeltmesi
+   (0-0, 1-0, 0-1, 1-1) beraberliği düzeltir. Düzeltmenin toplam etkisi kapalı biçimde:
+   X += -2ρ·λμ·e^(-λ-μ), 1 ve 2 += ρ·λμ·e^(-λ-μ). ρ geçmiş maçlardan en çok olabilirlikle seçilir. */
+function side_p($lh, $la, $rho = 0.0) {
+  $ph = []; $pa = []; $eh = exp(-$lh); $ea = exp(-$la);
+  for ($i = 0, $x = $eh, $y = $ea; $i <= 12; $i++) { $ph[$i] = $x; $pa[$i] = $y; $x *= $lh / ($i + 1); $y *= $la / ($i + 1); }
+  $p1 = 0; $px = 0; $p2 = 0;
+  for ($i = 0; $i <= 12; $i++) for ($j = 0; $j <= 12; $j++) { $v = $ph[$i] * $pa[$j]; if ($i > $j) $p1 += $v; elseif ($i == $j) $px += $v; else $p2 += $v; }
+  $d = $rho * $lh * $la * $eh * $ea;
+  $p1 += $d; $p2 += $d; $px -= 2 * $d;
+  $s = $p1 + $px + $p2;
+  return ['1' => $p1 / $s, 'X' => $px / $s, '2' => $p2 / $s, '1X' => ($p1 + $px) / $s, '12' => ($p1 + $p2) / $s, 'X2' => ($px + $p2) / $s];
+}
+const SIDE_MS = 0.60, SIDE_CS = 0.80;
+/* maç başına tek taraf seçimi: maç sonucu ≥ %60 ise o; değilse çifte şans (1X / X2) ≥ %80 ise o */
+function side_pick($P) {
+  $f = $P['1'] >= $P['2'] ? '1' : '2';
+  if ($P[$f] >= SIDE_MS) return $f;
+  $c = $P['1X'] >= $P['X2'] ? '1X' : 'X2';
+  if ($P[$c] >= SIDE_CS) return $c;
+  return null;
+}
+function side_test($SD) {
+  $out = ['n' => count($SD), 'rho' => 0.0, 'ms' => SIDE_MS, 'cs' => SIDE_CS];
+  if (!$SD) return $out;
+  $win = function ($k, $r) { return $k === $r || ($k === '1X' && $r !== '2') || ($k === 'X2' && $r !== '1') || ($k === '12' && $r !== 'X'); };
+  /* ρ: -0,30 … +0,10 aralığında maç sonucu log-olabilirliği en yüksek olan */
+  $best = -INF; $rho = 0.0; $base = [];
+  foreach ($SD as $i => $d) $base[$i] = side_p($d[0], $d[1], 0.0);
+  for ($r = -0.30; $r <= 0.1001; $r += 0.025) {
+    $ll = 0;
+    foreach ($SD as $i => $d) {
+      $q = $d[0] * $d[1] * exp(-$d[0] - $d[1]) * $r; $B = $base[$i];
+      $p = $d[2] === 'X' ? $B['X'] - 2 * $q : $B[$d[2]] + $q;
+      $ll += log(max(1e-6, $p));
+    }
+    if ($ll > $best) { $best = $ll; $rho = $r; }
+  }
+  $out['rho'] = round($rho, 3);
+  $odc = ['1' => 'ms1', 'X' => 'msx', '2' => 'ms2', '1X' => 'c1x', '12' => 'c12', 'X2' => 'cx2'];
+  $TH = ['ms' => [0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75], 'cs' => [0.7, 0.75, 0.8, 0.85, 0.9]];
+  $T = []; foreach ($TH as $g => $L) foreach ($L as $t) $T[$g][(string)$t] = [0, 0, 0, 0.0];
+  $LG = []; $all = [0, 0, 0, 0.0]; $res3 = ['1' => 0, 'X' => 0, '2' => 0]; $top = [0, 0]; $bs = 0;
+  $odd = function ($O, $k) use ($odc) { $v = $O[$odc[$k]] ?? null; return $v && $v > 1.001 ? (float)$v : null; };
+  foreach ($SD as $d) {
+    [$lh, $la, $r, $c, $O] = $d;
+    $P = side_p($lh, $la, $rho);
+    $res3[$r]++;
+    $f = $P['1'] >= $P['X'] && $P['1'] >= $P['2'] ? '1' : ($P['2'] >= $P['X'] ? '2' : 'X');
+    $top[0]++; if ($f === $r) $top[1]++;
+    foreach (['1', 'X', '2'] as $k) $bs += ($P[$k] - ($k === $r ? 1 : 0)) ** 2;
+    $fv = $P['1'] >= $P['2'] ? '1' : '2'; $cv = $P['1X'] >= $P['X2'] ? '1X' : 'X2';
+    foreach ($TH['ms'] as $t) if ($P[$fv] >= $t) { $x = &$T['ms'][(string)$t]; $x[0]++; $w = $win($fv, $r); $x[1] += $w ? 1 : 0; $o = $O ? $odd($O, $fv) : null; if ($o) { $x[2]++; $x[3] += $w ? $o - 1 : -1; } unset($x); }
+    foreach ($TH['cs'] as $t) if ($P[$cv] >= $t) { $x = &$T['cs'][(string)$t]; $x[0]++; $w = $win($cv, $r); $x[1] += $w ? 1 : 0; $o = $O ? $odd($O, $cv) : null; if ($o) { $x[2]++; $x[3] += $w ? $o - 1 : -1; } unset($x); }
+    $k = side_pick($P);
+    if ($k) {
+      $w = $win($k, $r) ? 1 : 0; $o = $O ? $odd($O, $k) : null;
+      if (!isset($LG[$c])) $LG[$c] = [0, 0, 0, 0.0];
+      foreach ([&$LG[$c], &$all] as &$x) { $x[0]++; $x[1] += $w; if ($o) { $x[2]++; $x[3] += $w ? $o - 1 : -1; } } unset($x);
+    }
+  }
+  $n = count($SD);
+  $out['res'] = [round($res3['1'] / $n, 3), round($res3['X'] / $n, 3), round($res3['2'] / $n, 3)];
+  $out['top'] = [$top[0], $top[1]];
+  $out['brier'] = round($bs / $n, 4);
+  foreach ($T as $g => $L) foreach ($L as $t => $x) $out['th'][$g][] = [(float)$t, $x[0], $x[1], $x[2], round($x[3], 2)];
+  $out['all'] = [$all[0], $all[1], $all[2], round($all[3], 2)];
+  foreach ($LG as $c => $x) $out['lg'][$c] = [$x[0], $x[1], $x[2], round($x[3], 2)];
+  return $out;
 }
 
 /* ================= İlk 11'ler (ESPN maç detayı) ================= */

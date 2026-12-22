@@ -4968,3 +4968,17 @@ html.dark .srw .ska.kin, html.dark .kadd.on { background: #55555E; border-color:
 .pka button { min-height: 36px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--line2); background: var(--card); color: var(--ink); font: inherit; font-weight: 800; font-size: 13.5px; cursor: pointer; }
 .pka .pka-del { color: var(--tr); }
 .pka .pka-del.on { background: #e5484d; border-color: #e5484d; color: #FFFFFF; }
+/* taraf tahmini (22 Aralık) */
+.sdbar { display: flex; height: 12px; border-radius: 999px; overflow: hidden; margin-top: 12px; gap: 2px; background: var(--line); }
+.sdbar i { display: block; height: 100%; flex: 1 1 0; min-width: 3px; }
+.sdbar .sd1 { background: #2F9E5B; }
+.sdbar .sdx { background: #B9B8C2; }
+.sdbar .sd2 { background: #6E56CF; }
+.sdlg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; font-size: 12px; color: var(--mut); }
+.sdlg span { display: grid; gap: 1px; min-width: 0; overflow-wrap: anywhere; }
+.sdlg span:nth-child(2) { text-align: center; }
+.sdlg span:nth-child(3) { text-align: right; }
+.sdlg b { font-size: 18px; color: var(--ink); font-weight: 800; }
+.sdl { display: block; font-size: 11px; color: var(--mut); font-weight: 500; overflow-wrap: anywhere; }
+.sdc .opt > span { display: grid; min-width: 0; }
+.sdb { margin-top: 14px; }
