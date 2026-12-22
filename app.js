@@ -988,7 +988,7 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
     const t = o && o > 1.001 ? oddf(o) : "—";
     if (stK(m) != "pre" || (o != null && o <= 1.001)) return t;
     const on = kupHas(m.id, k);
-    return `<span class="ska${on ? " kin" : ""}" data-kup="${esc(m.id + "~" + k)}" role="button" aria-label="${esc(mkName(k))} kupona ekle">${o && o > 1.001 ? oddf(o) : "Ekle"}<i aria-hidden="true">${on ? "✓" : "+"}</i></span>`;
+    return `<span class="ska${on ? " kin" : ""}" data-kup="${esc(m.id + "~" + k)}" role="button" aria-label="${esc(mkName(k))} kupona ekle">${o && o > 1.001 ? oddf(o) : "—"}<i aria-hidden="true">${on ? "✓" : "+"}</i></span>`;
   };
   function sigRow(m, k, p, o, r, H) {
     const st = stOf(m),
@@ -1346,7 +1346,7 @@ ${(() => {
     const txt = o == null ? "—" : o <= 1.001 ? "kapalı" : oddf(o);
     if (stK(m) != "pre" || (o != null && o <= 1.001)) return txt + (extra || "");
     const on = kupHas(m.id, k);
-    return `<button type="button" class="kadd${on ? " on" : ""}" data-kup="${esc(m.id + "~" + k)}" aria-pressed="${on}" aria-label="${esc(mkName(k))} kupona ${on ? "eklendi, çıkarmak için dokun" : "ekle"}">${o != null ? oddf(o) : "Ekle"}<i aria-hidden="true">${on ? "✓" : "+"}</i></button>${extra || ""}`;
+    return `<button type="button" class="kadd${on ? " on" : ""}" data-kup="${esc(m.id + "~" + k)}" aria-pressed="${on}" aria-label="${esc(mkName(k))} kupona ${on ? "eklendi, çıkarmak için dokun" : "ekle"}">${o != null ? oddf(o) : "—"}<i aria-hidden="true">${on ? "✓" : "+"}</i></button>${extra || ""}`;
   };
   const favBtn = (id) =>
     `<button class="fav${isFav(id) ? " on" : ""}" type="button" data-fav="${id}" aria-pressed="${isFav(id)}" aria-label="${isFav(id) ? "Favorilerden çıkar" : "Favorilere ekle"}">${STAR}</button>`;

@@ -4954,5 +4954,4 @@ html.dark #kbar { border: 1px solid rgba(255, 255, 255, .14); }
 .srw .ska.kin { background: var(--acf); border-color: var(--acf); color: var(--acx); }
 .srw .ska.kin i { background: transparent; }
 html .srw .so:has(.ska) { align-self: center; }
-html .srw .so:has(.ska)::before { content: none; }
 .sgm .srw .so:has(.ska) { gap: 4px; justify-items: end; }
