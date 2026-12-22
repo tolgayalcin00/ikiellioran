@@ -1220,7 +1220,7 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
       bt = btFor(k, pu),
       rs = evalBet(k, st),
       o = iddO(m, k);
-    return `<tr class="${rs ? "b" + rs : ""}${pu >= 0.6 ? " sgrow" : ""}"><td><span class="opt">${bfavBtn(m.id, k)}${pu >= 0.6 ? "<b>KG Var</b>" : "KG Var"}</span></td><td class="num">${pc(pu)}</td><td class="num">${o ? oddf(o) : "—"}</td><td>${pu >= 0.6 || admStar(m, k) ? (pu >= 0.6 ? '<span class="sgt">Sinyal</span>' : "") + admStar(m, k) : "—"}${rs ? ` <span class="rs r${rs}">${BST[rs][0]}</span>` : ""}<small style="display:block;color:var(--mut)">${bt ? `testte %${Math.round(bt[2] * 100)} tuttu (${bt[1]} maç)` : "test verisi az"}</small></td></tr>`;
+    return `<tr class="${rs ? "b" + rs : ""}${pu >= 0.6 ? " sgrow" : ""}"><td><span class="opt">${bfavBtn(m.id, k)}${pu >= 0.6 ? "<b>KG Var</b>" : "KG Var"}</span></td><td class="num">${pc(pu)}</td><td class="num">${kupBtn(m, k, o)}</td><td>${pu >= 0.6 || admStar(m, k) ? (pu >= 0.6 ? '<span class="sgt">Sinyal</span>' : "") + admStar(m, k) : "—"}${rs ? ` <span class="rs r${rs}">${BST[rs][0]}</span>` : ""}<small style="display:block;color:var(--mut)">${bt ? `testte %${Math.round(bt[2] * 100)} tuttu (${bt[1]} maç)` : "test verisi az"}</small></td></tr>`;
   }
   /* admin önerisi: seçilen seçeneğin yanında sarı yıldız (18 Aralık) */
   const admStar = (m, k) => {
@@ -1242,10 +1242,8 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
         rs = evalBet(k, st);
       return `<tr class="${rs ? "b" + rs : ""}${sg ? " sgrow" : ""}"><td><span class="opt">${bfavBtn(m.id, k)}${sg ? `<b>${esc(mkName(k))}</b>` : esc(mkName(k))}</span></td><td class="num">${sg ? "<b>" + pc(pu) + "</b>" : pc(pu)}</td><td class="num">${(() => {
         const o = ((typeof IDD != "undefined" && IDD[m.id]) || {})[k];
-        if (o == null) return "—";
-        if (o <= 1.001) return "kapalı";
-        const fr = fairOf(m, l);
-        return `${oddf(o)}${fr ? `<small class="vl">adil %${Math.round(fr.p * 100)}</small>` : ""}`;
+        const fr = o != null && o > 1.001 ? fairOf(m, l) : null;
+        return kupBtn(m, k, o, fr ? `<small class="vl">adil %${Math.round(fr.p * 100)}</small>` : "");
       })()}</td><td>${sg ? '<span class="sgt">Sinyal</span>' + admStar(m, k) : admStar(m, k) || "—"}${rs ? ` <span class="rs r${rs}">${BST[rs][0]}</span>` : ""}<small style="display:block;color:var(--mut)">${bt ? `testte %${Math.round(bt[2] * 100)} tuttu (${bt[1]} maç)` : "test verisi az"}</small></td></tr>`;
     };
     return `<section class="pick"><div class="lb"><span>Gol tahmini</span>${(() => {
@@ -1325,6 +1323,24 @@ ${(() => {
       on = typeof PS != "undefined" && PS.bets && !!PS.bets[key];
     return `<button class="fav bfav${on ? " on" : ""}" type="button" data-bfav="${esc(key)}" aria-pressed="${on}" aria-label="${on ? "Bahsi favorilerden çıkar" : "Bahsi favorilere ekle"}">${STAR}</button>`;
   };
+  /* ===== Kupon (22 Aralık): kullanıcı seçeneklere dokunarak kendi kuponunu kurar ===== */
+  const KPK = "iko-kupon";
+  let KUP = (() => {
+    try {
+      const j = JSON.parse(localStorage.getItem(KPK) || "{}");
+      return { legs: Array.isArray(j.legs) ? j.legs.filter((x) => x && x.id && x.k) : [], st: +j.st > 0 ? +j.st : 100 };
+    } catch (e) {
+      return { legs: [], st: 100 };
+    }
+  })();
+  const kupHas = (id, k) => KUP.legs.some((x) => x.id == id && x.k == k);
+  /* gol tahmini tablosundaki oran hücresi: dokununca kupona ekler (maç başlamadıysa) */
+  const kupBtn = (m, k, o, extra) => {
+    const txt = o == null ? "—" : o <= 1.001 ? "kapalı" : oddf(o);
+    if (stK(m) != "pre" || (o != null && o <= 1.001)) return txt + (extra || "");
+    const on = kupHas(m.id, k);
+    return `<button type="button" class="kadd${on ? " on" : ""}" data-kup="${esc(m.id + "~" + k)}" aria-pressed="${on}" aria-label="${esc(mkName(k))} kupona ${on ? "eklendi, çıkarmak için dokun" : "ekle"}">${o != null ? oddf(o) : "Ekle"}<i aria-hidden="true">${on ? "✓" : "+"}</i></button>${extra || ""}`;
+  };
   const favBtn = (id) =>
     `<button class="fav${isFav(id) ? " on" : ""}" type="button" data-fav="${id}" aria-pressed="${isFav(id)}" aria-label="${isFav(id) ? "Favorilerden çıkar" : "Favorilere ekle"}">${STAR}</button>`;
   const trn = (t) =>
@@ -1395,7 +1411,8 @@ ${(() => {
       const G = goalPred(m),
         pk = rowPick(m),
         r = evalBet(pk.k, stOf(m)),
-        bx = (k, lbl, p) => `<div class="${k == pk.k ? "top" + (r ? " r" + r : "") : ""}"><small>${lbl}</small><b class="num">${pc(p)}</b></div>`;
+        pre = stK(m) == "pre",
+        bx = (k, lbl, p) => `<div class="${k == pk.k ? "top" + (r ? " r" + r : "") : ""}${pre && kupHas(m.id, k) ? " kin" : ""}"${pre ? ` data-kup="${esc(m.id + "~" + k)}"` : ""}><small>${lbl}</small><b class="num">${pc(p)}</b></div>`;
       return `<div><small>Gol</small><b class="num">${f1(G.lam)}</b></div>${bx("Üst 2.5", "2,5 Üst", G.o25)}${bx("Üst 3.5", "3,5 Üst", G.o35)}${bx("KG Var", "KG Var", kgP(m))}`;
     })()}</div></button>${favBtn(m.id)}</div>`;
   }
@@ -3454,6 +3471,163 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
     },
     true,
   );
+  /* ===== Kupon kurma (22 Aralık) ===== */
+  const legP = (m, k) => (/^(Üst|Alt) \d/.test(k) ? pOf(goalPred(m), k) : k == "KG Var" ? kgP(m) : k == "KG Yok" ? 1 - kgP(m) : null);
+  const kupSave = () => lsS(KPK, JSON.stringify(KUP));
+  let kupOpen = false;
+  function kupToast(t) {
+    let e = document.getElementById("ktoast");
+    if (!e) {
+      e = document.createElement("div");
+      e.id = "ktoast";
+      e.setAttribute("role", "status");
+      document.body.appendChild(e);
+    }
+    e.textContent = t;
+    e.classList.add("on");
+    clearTimeout(e._t);
+    e._t = setTimeout(() => e.classList.remove("on"), 1800);
+  }
+  function kupToggle(key) {
+    const i0 = key.indexOf("~"),
+      id = key.slice(0, i0),
+      k = key.slice(i0 + 1),
+      m = M.find((x) => x.id == id);
+    if (!m) return;
+    if (stK(m) != "pre") return kupToast("Başlamış maç kupona eklenemez.");
+    const i = KUP.legs.findIndex((x) => x.id == id);
+    if (i >= 0 && KUP.legs[i].k == k) {
+      KUP.legs.splice(i, 1);
+      kupToast("Kupondan çıkarıldı");
+    } else {
+      const o = iddO(m, k),
+        leg = { id, k, o: o && o > 1.001 ? +o.toFixed(2) : null };
+      if (i >= 0) {
+        KUP.legs[i] = leg;
+        kupToast("Bu maçın seçimi değişti");
+      } else {
+        if (KUP.legs.length >= 20) return kupToast("Kupona en çok 20 maç eklenebilir.");
+        KUP.legs.push(leg);
+        kupToast("Kupona eklendi");
+      }
+    }
+    kupSave();
+    kupPaint();
+  }
+  function kupCalc() {
+    const L = KUP.legs.map((x) => ({ ...x, m: M.find((z) => z.id == x.id) })).filter((x) => x.m),
+      miss = L.filter((x) => !(x.o > 1)).length,
+      o = L.reduce((s, x) => s * (x.o > 1 ? x.o : 1), 1),
+      ps = L.map((x) => legP(x.m, x.k)),
+      p = ps.every((x) => x != null) ? ps.reduce((s, x) => s * x, 1) : null;
+    return { L, miss, o, p, win: KUP.st * o };
+  }
+  const tl = (x) => x.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " TL";
+  function kupPaint() {
+    document.querySelectorAll("[data-kup]").forEach((b) => {
+      const key = b.dataset.kup,
+        i = key.indexOf("~"),
+        on = kupHas(key.slice(0, i), key.slice(i + 1));
+      if (b.tagName == "BUTTON") {
+        b.classList.toggle("on", on);
+        b.setAttribute("aria-pressed", on);
+        const ic = b.querySelector("i");
+        if (ic) ic.textContent = on ? "✓" : "+";
+      } else b.classList.toggle("kin", on);
+    });
+    let bar = document.getElementById("kbar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "kbar";
+      document.body.appendChild(bar);
+    }
+    const C = kupCalc();
+    if (!C.L.length) {
+      bar.hidden = true;
+      kupOpen = false;
+      document.body.classList.remove("kupon");
+      return;
+    }
+    bar.hidden = false;
+    document.body.classList.add("kupon");
+    const rows = C.L.map(
+      (x) => `<li><div class="kl"><small>${esc(dayShort(x.m.g || DAY.today))} · ${esc(x.m.t || "")} · ${esc(comp(x.m))}</small><b>${esc(x.m.h)} – ${esc(x.m.a)}</b><span>${esc(mkName(x.k))}${legP(x.m, x.k) != null ? ` · model %${Math.round(legP(x.m, x.k) * 100)}` : ""}</span></div>
+<label class="ko"><span>Oran</span><input type="text" inputmode="decimal" value="${x.o > 1 ? oddf(x.o) : ""}" placeholder="—" data-ko="${esc(x.id)}" aria-label="${esc(x.m.h)} – ${esc(x.m.a)} oranı"></label><button type="button" class="kx" data-kx="${esc(x.id)}" aria-label="${esc(x.m.h)} – ${esc(x.m.a)} kupondan çıkar">×</button></li>`,
+    ).join("");
+    bar.innerHTML = `<button type="button" class="kbtn" aria-expanded="${kupOpen}" aria-controls="ksheet"><span class="kn num">${C.L.length}</span><span><b>Kuponum</b><small>${C.L.length} maç · oran ${oddf(C.o)}</small></span><span class="kw num">${tl(C.win)}</span><i aria-hidden="true"></i></button>
+<div id="ksheet" class="ksheet" ${kupOpen ? "" : "hidden"} role="region" aria-label="Kupon">
+<ol class="klist">${rows}</ol>
+${C.miss ? `<p class="kmiss">${C.miss} maçın oranı yok; oranı kendin yazabilirsin, yazmazsan hesaba 1,00 olarak girer.</p>` : ""}
+<div class="kcalc"><label><span>Yatırım</span><span class="kin2"><input type="text" inputmode="decimal" id="kst" value="${String(KUP.st).replace(".", ",")}" aria-label="Yatırım tutarı (TL)"><em>TL</em></span></label>
+<div><span>Toplam oran</span><b class="num">${oddf(C.o)}</b></div><div><span>Olası kazanç</span><b class="num kwin">${tl(C.win)}</b></div>${C.p != null ? `<div><span>Modelin olasılığı</span><b class="num">%${(C.p * 100).toFixed(C.p < 0.1 ? 1 : 0).replace(".", ",")}</b></div>` : ""}</div>
+<div class="kact"><button type="button" class="pgo" id="ksave">Kuponu kaydet</button><button type="button" class="lbd" id="kclr">Temizle</button></div></div>`;
+    bar.querySelector(".kbtn").onclick = () => {
+      kupOpen = !kupOpen;
+      kupPaint();
+    };
+    bar.querySelectorAll("[data-kx]").forEach((b) => (b.onclick = () => ((KUP.legs = KUP.legs.filter((x) => x.id != b.dataset.kx)), kupSave(), kupPaint())));
+    const num = (v) => parseFloat(String(v).replace(/\s/g, "").replace(",", "."));
+    bar.querySelectorAll("[data-ko]").forEach(
+      (inp) =>
+        (inp.onchange = () => {
+          const v = num(inp.value),
+            L = KUP.legs.find((x) => x.id == inp.dataset.ko);
+          if (L) L.o = v > 1 && v < 1000 ? +v.toFixed(2) : null;
+          kupSave();
+          kupPaint();
+        }),
+    );
+    const st = bar.querySelector("#kst");
+    st.oninput = () => {
+      const v = num(st.value);
+      if (v > 0 && v < 1e7) {
+        KUP.st = v;
+        kupSave();
+        bar.querySelectorAll(".kwin, .kw").forEach((e) => (e.textContent = tl(v * kupCalc().o)));
+      }
+    };
+    bar.querySelector("#kclr").onclick = () => {
+      KUP.legs = [];
+      kupSave();
+      kupPaint();
+    };
+    bar.querySelector("#ksave").onclick = () => {
+      if (needProfile({ t: "ku" })) return;
+      kupStore();
+    };
+  }
+  /* kaydet: profildeki kuponlara eklenir, taslak temizlenir */
+  function kupStore() {
+    const C = kupCalc();
+    if (!C.L.length) return;
+    const id = "u" + Date.now().toString(36);
+    PS.coupons[id] = {
+      u: 1,
+      g: C.L.map((x) => x.m.g || DAY.today).sort()[0],
+      o: +C.o.toFixed(2),
+      p: C.p != null ? +C.p.toFixed(4) : null,
+      st: +KUP.st.toFixed(2),
+      at: Date.now(),
+      legs: C.L.map((x) => ({ id: x.id, h: x.m.h, a: x.m.a, g: x.m.g || DAY.today, t: x.m.t || "", c: comp(x.m), k: x.k, p: legP(x.m, x.k) != null ? +legP(x.m, x.k).toFixed(3) : null, o: x.o > 1 ? x.o : null, src: x.o > 1 ? osrc(x.m) : "" })),
+    };
+    saveLocal();
+    pbtnPaint();
+    KUP.legs = [];
+    kupSave();
+    kupPaint();
+    kupToast("Kupon profiline kaydedildi");
+  }
+  document.addEventListener(
+    "click",
+    (e) => {
+      const b = e.target.closest("[data-kup]");
+      if (!b) return;
+      e.stopPropagation();
+      e.preventDefault();
+      kupToggle(b.dataset.kup);
+    },
+    true,
+  );
   /* profil düğmesi */
   const PICON =
     '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M4.8 19.5c1.3-3.4 4-5 7.2-5s5.9 1.6 7.2 5"/></svg>';
@@ -3701,7 +3875,8 @@ ${PEND ? '<p class="pnote">Profil oluşunca seçtiğin favori hemen eklenecek.</
         const a = PEND;
         PEND = null;
         if (a) {
-          if (a.t == "k") toggleCoupon(a.g);
+          if (a.t == "ku") kupStore();
+          else if (a.t == "k") toggleCoupon(a.g);
           else if (a.t == "b") toggleBet(a.key);
           else toggleMatch(a.id);
         }
@@ -3744,13 +3919,13 @@ ${PEND ? '<p class="pnote">Profil oluşunca seçtiğin favori hemen eklenecek.</
     const cards = KL.map((x) => {
       const c = x.c,
         R = KLBL[x.r];
-      return `<li class="pkc ${R ? "b" + R[1] : ""}"><div class="pkh"><div><b>${esc(fdate(c.g))} kuponu</b><small>${c.legs.length} maç · toplam oran <b class="num">${oddf(c.o)}</b> · model ${pc(c.p)}</small>${catSel("k", x.id, c)}${catEdit("k", x.id, c)}</div><span class="pr">${R ? R[0] : "bekliyor"}</span><button class="pdel" type="button" data-delk="${esc(x.id)}" aria-label="Kuponu favorilerden çıkar">×</button></div>
+      return `<li class="pkc ${R ? "b" + R[1] : ""}"><div class="pkh"><div><b>${c.u ? "Kuponum · " : ""}${esc(fdate(c.g))}${c.u ? "" : " kuponu"}</b><small>${c.legs.length} maç · toplam oran <b class="num">${oddf(c.o)}</b>${c.p != null ? ` · model ${pc(c.p)}` : ""}${c.st ? ` · ${tl(c.st)} → <b class="num">${tl(c.st * c.o)}</b>` : ""}</small>${catSel("k", x.id, c)}${catEdit("k", x.id, c)}</div><span class="pr">${R ? R[0] : "bekliyor"}</span><button class="pdel" type="button" data-delk="${esc(x.id)}" aria-label="Kuponu favorilerden çıkar">×</button></div>
 <ul class="plst">${c.legs
         .map((l) => {
           const r = l.r || (M.some((m) => m.id == l.id) ? legState(l) : null),
             LR = RLBL[r],
             ex = M.some((m) => m.id == l.id);
-          return `<li class="${LR ? "b" + LR[1] : ""}"><button class="pli" type="button" ${ex ? `data-open="${esc(l.id)}"` : "disabled"}><small>${l.t ? esc(l.t) + " · " : ""}${esc(l.c || "")}${l.s ? " · " + esc(l.s) : ""}</small><b>${esc(l.h)} – ${esc(l.a)}</b></button><span class="po">${esc(mkName(l.k))}<small>${esc(l.src || "oran")} ${oddf(l.o)}</small></span><span class="pr">${LR ? LR[0] : ex ? "bekliyor" : "—"}</span><span></span></li>`;
+          return `<li class="${LR ? "b" + LR[1] : ""}"><button class="pli" type="button" ${ex ? `data-open="${esc(l.id)}"` : "disabled"}><small>${l.t ? esc(l.t) + " · " : ""}${esc(l.c || "")}${l.s ? " · " + esc(l.s) : ""}</small><b>${esc(l.h)} – ${esc(l.a)}</b></button><span class="po">${esc(mkName(l.k))}<small>${l.o ? `${esc(l.src || "oran")} ${oddf(l.o)}` : "oran yok"}</small></span><span class="pr">${LR ? LR[0] : ex ? "bekliyor" : "—"}</span><span></span></li>`;
         })
         .join("")}</ul></li>`;
     }).join("");
@@ -3779,10 +3954,10 @@ ${PEND ? '<p class="pnote">Profil oluşunca seçtiğin favori hemen eklenecek.</
     app.innerHTML = `<div class="w"><button class="back" id="bk">← ${backTxt}</button>
 <section class="pcard"><div class="phd"><div class="pav"><i>${esc(PS.name.charAt(0).toLocaleUpperCase("tr"))}</i></div><div><h1 id="pnm">${esc(PS.name)}</h1><small>${since ? "Üye: " + esc(since) + " · " : ""}${TOK ? "hesabında saklanıyor" : "bu tarayıcıda saklanıyor"}</small></div><button class="pedit" id="pedit" type="button">Adı değiştir</button></div>
 ${chips}
-<div class="ptiles">${tile(KL.length, "favori kupon")}${tile(kd.length ? `${kw.length}/${kd.length}` : "–", "kupon tuttu", kd.length ? (kw.length * 2 >= kd.length ? "g" : "r") : "")}${tile(BL.length, "favori bahis")}${tile(bd.length ? `${bw.length}/${bd.length}` : "–", "bahis tuttu", bd.length ? (bw.length * 2 >= bd.length ? "g" : "r") : "")}${tile(ML.length, "favori maç")}${tile(md.length ? `${mw}/${md.length}` : "–", "maç sinyali tuttu", md.length ? (mw * 2 >= md.length ? "g" : "r") : "")}${tile(KL.filter((x) => !x.r || x.r == "w" || x.r == "l").length + BL.filter((x) => !x.r || x.r == "w" || x.r == "l").length, "bekleyen")}</div>
+<div class="ptiles">${tile(KL.length, "kupon")}${tile(kd.length ? `${kw.length}/${kd.length}` : "–", "kupon tuttu", kd.length ? (kw.length * 2 >= kd.length ? "g" : "r") : "")}${tile(BL.length, "favori bahis")}${tile(bd.length ? `${bw.length}/${bd.length}` : "–", "bahis tuttu", bd.length ? (bw.length * 2 >= bd.length ? "g" : "r") : "")}${tile(ML.length, "favori maç")}${tile(md.length ? `${mw}/${md.length}` : "–", "maç sinyali tuttu", md.length ? (mw * 2 >= md.length ? "g" : "r") : "")}${tile(KL.filter((x) => !x.r || x.r == "w" || x.r == "l").length + BL.filter((x) => !x.r || x.r == "w" || x.r == "l").length, "bekleyen")}</div>
 ${PCF != "all" ? `<p class="pnote">İstatistikler seçili kategoriye göre.</p>` : ""}</section>
 ${catEd}
-${KL.length ? `<section class="pcard"><h2>Favori kuponlarım <span>${KL.length}</span></h2>${cards ? `<ul class="pkl">${cards}</ul>` : `<p class="pnote">Bu kategoride kupon yok.</p>`}</section>` : ""}
+${KL.length ? `<section class="pcard"><h2>Kuponlarım <span>${KL.length}</span></h2>${cards ? `<ul class="pkl">${cards}</ul>` : `<p class="pnote">Bu kategoride kupon yok.</p>`}</section>` : ""}
 <section class="pcard"><h2>Favori bahislerim <span>${BL.length}</span></h2>${bd.length ? `<p class="pnote">Sonuçlanan ${bd.length} bahsin ${bw.length}'i tuttu.</p>` : ""}${bts ? `<ul class="plst">${bts}</ul>` : `<p class="pnote">${PCF == "all" ? "Maç sayfasındaki seçenek tablosunda ya da bültendeki gol sinyallerinde seçeneğin yanındaki ☆ ile bahis favorile." : "Bu kategoride bahis yok."}</p>`}</section>
 <section class="pcard"><h2>Favori maçlarım <span>${ML.length}</span></h2>${md.length ? `<p class="pnote">Favori maçlarında gol sinyali ${md.length} maçın ${mw}'inde tuttu.</p>` : ""}${mts ? `<ul class="plst">${mts}</ul>` : `<p class="pnote">${PCF == "all" ? "Bültende ya da maç sayfasında maçların yanındaki ☆ ile maç favorile." : "Bu kategoride maç yok."}</p>`}</section>
 <p class="pnote pfoot">${TOK ? "Profil ve favoriler hesabında saklanır; aynı ad ve şifreyle başka cihazdan da girebilirsin." : "Profil ve favoriler yalnızca bu tarayıcıda saklanır; tarayıcı verilerini silersen kaybolur."}<br>${ROLE ? '<button class="pedit padm" type="button" onclick="location.hash=\'admin\'">Yönetim paneli</button> ' : ""}<button class="pedit" id="preset" type="button">${TOK ? "Çıkış yap" : "Profili sil"}</button></p>${footHTML()}</div>`;
@@ -3944,6 +4119,7 @@ ${KL.length ? `<section class="pcard"><h2>Favori kuponlarım <span>${KL.length}<
   });
   pbtnPaint();
   route();
+  kupPaint();
   /* Sunucu tarafı güncelleme: cron kurulmamışsa ziyaretler güncellemeyi tetikler (api.php?a=tick yalnızca zamanı gelen işi çalıştırır). */
   const tick = () => fetch("api.php?a=tick", { cache: "no-store", keepalive: true }).catch(() => {});
   setTimeout(tick, 1500);
