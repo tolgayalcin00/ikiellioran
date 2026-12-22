@@ -1354,7 +1354,7 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
         sg = S && S.k == k,
         rs = evalBet(k, st),
         o = iddO(m, k) || ((typeof IDD != "undefined" && IDD[m.id]) || {})[k];
-      return `<tr class="${rs ? "b" + rs : ""}${sg ? " sgrow" : ""}"><td><span class="opt" title="${lab[k]}">${bfavBtn(m.id, k)}${sg ? `<b>${esc(mkName(k))}</b>` : esc(mkName(k))}</span></td><td class="num">${sg ? "<b>" + pc(p) + "</b>" : pc(p)}</td><td class="num">${kupBtn(m, k, o)}</td><td>${sg ? '<span class="sgt">Sinyal</span>' : "—"}${admStar(m, k)}${rs ? ` <span class="rs r${rs}">${BST[rs][0]}</span>` : ""}<small style="display:block;color:var(--mut)">${k == "X" || k == "12" ? "" : tst(k, p)}</small></td></tr>`;
+      return `<tr class="${rs ? "b" + rs : ""}${sg ? " sgrow" : ""}"><td><span class="opt" title="${lab[k]}">${bfavBtn(m.id, k)}<span class="ol">${sg ? `<b>${esc(mkName(k))}</b>` : esc(mkName(k))}</span></span></td><td class="num">${sg ? "<b>" + pc(p) + "</b>" : pc(p)}</td><td class="num">${kupBtn(m, k, o)}</td><td>${sg ? '<span class="sgt">Sinyal</span>' : "—"}${admStar(m, k)}${rs ? ` <span class="rs r${rs}">${BST[rs][0]}</span>` : ""}<small style="display:block;color:var(--mut)">${k == "X" || k == "12" ? "" : tst(k, p)}</small></td></tr>`;
     };
     const w = (x) => (x * 100).toFixed(1);
     return `<section class="pick sdc"><div class="lb"><span>Taraf tahmini</span><span class="conf ${S ? "c3" : "c1"}">${S ? esc(mkName(S.k)) : "net taraf yok"}</span></div>

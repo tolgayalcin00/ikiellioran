@@ -5016,4 +5016,5 @@ html .hlt button:first-child .hic svg { fill: var(--acx); stroke-width: 1.6; }
 html .bnk.srbx { margin-top: 14px; }
 html .bnk.srbx .srl { margin-top: 8px; }
 html .sdc .opt { white-space: nowrap; }
-html .sdc .stt td:first-child { min-width: 92px; }
+html .sdc .stt td:first-child { min-width: 112px; }
+html .sdc .opt .ol { flex: none; white-space: nowrap; min-width: max-content; }
