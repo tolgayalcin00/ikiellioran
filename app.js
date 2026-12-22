@@ -1531,6 +1531,11 @@ ${(() => {
     return BARC.pre;
   }
   let FLAT = false; /* düz (lige göre gruplanmamış) listede satırda lig adı yazılır */
+  /* 22 Aralık: bülten satırı sinyal satırıyla aynı görünümde — maçın en olası gol seçeneği */
+  function bulRow(m) {
+    const pk = rowPick(m);
+    return sigRow(m, pk.k, pk.p, iddO(m, pk.k), evalBet(pk.k, stOf(m)));
+  }
   function rowHTML(m, sd) {
     const H = tcol(m.h, 0),
       A = tcol(m.a, 1),
@@ -1670,7 +1675,7 @@ ${(() => {
       };
       box.appendChild(b);
     };
-    app.querySelectorAll(".bnk:not(.kpn)").forEach((sec) => {
+    app.querySelectorAll(".bnk:not(.kpn):not(.bul)").forEach((sec) => {
       const ol = sec.querySelector("ol");
       if (!ol) return;
       const key = day + (sec.classList.contains("vbk") ? ":val" : ":sig");
@@ -1683,7 +1688,7 @@ ${(() => {
     const grps = [...app.querySelectorAll(".grp")];
     grps.forEach((g, gi) => {
       g.id = "grp" + gi;
-      const rows = [...g.querySelectorAll(":scope > .rw")];
+      const rows = [...g.querySelectorAll(":scope > .rw, :scope > ol > li.sgr")];
       rows.forEach((r) => {
         const id = r.querySelector("[data-id]").dataset.id;
         r.classList.toggle("fh", SIGONLY && !sig.has(id));
@@ -1701,7 +1706,7 @@ ${(() => {
         `<button type="button" data-sigonly aria-pressed="${SIGONLY}">Yalnızca sinyalli <small>${sig.size}</small></button>` +
         grps
           .filter((g) => !g.hidden)
-          .map((g) => `<button type="button" data-jump="${g.id}">${esc(g.querySelector("h2").textContent)} <small>${g.querySelectorAll(":scope > .rw:not(.fh)").length}</small></button>`)
+          .map((g) => `<button type="button" data-jump="${g.id}">${esc(g.querySelector("h2").textContent)} <small>${g.querySelectorAll(":scope > .rw:not(.fh), :scope > ol > li.sgr:not(.fh)").length}</small></button>`)
           .join("");
       grps[0].before(bar);
       bar.querySelector("[data-sigonly]").onclick = () => {
@@ -1778,7 +1783,7 @@ ${liveBar(DM)}
 ${banko(DM)}
 
 ${DM.length ? "" : `<section class="empty"><b>${esc(dayLong(day))}</b><p>Kapsadığımız liglerde bu tarihte maç yok. Bazı ligler kış arasında; bültenin geri kalanı aşağıda.</p><button class="btn" id="nxd">Maç olan ilk güne git →</button></section>`}
-<section class="bnk bul">${DM.length ? `<div class="bnh"><h2>${day == DAY.today ? "Günün bülteni" : esc(dayShort(day)) + " · bülten"}</h2></div>` : ""}${DM.length ? lbN(bbar, BL.length, "maç" + bulRes(BL)) : ""}${DM.length && !BL.length ? '<p class="emptyp">Bu filtreye uyan maç yok.</p>' : ""}${groups.map((g) => `<section class="grp"><div class="gh" style="--gc:${CC[g.n] || "#0c0c0e"}"><h2>${esc(g.n)}</h2><span>${g.m.length} maç</span></div>${g.m.map((m) => rowHTML(m)).join("")}</section>`).join("")}${restSec(day)}</section>
+<section class="bnk bul">${DM.length ? `<div class="bnh"><h2>${day == DAY.today ? "Günün bülteni" : esc(dayShort(day)) + " · bülten"}</h2></div>` : ""}${DM.length ? lbN(bbar, BL.length, "maç" + bulRes(BL)) : ""}${DM.length && !BL.length ? '<p class="emptyp">Bu filtreye uyan maç yok.</p>' : ""}${groups.map((g) => `<section class="grp"><div class="gh" style="--gc:${CC[g.n] || "#0c0c0e"}"><h2>${esc(g.n)}</h2><span>${g.m.length} maç</span></div>${SGH}<ol class="sgo2">${g.m.map(bulRow).join("")}</ol></section>`).join("")}${restSec(day)}</section>
 <div class="ctas"><button class="cta" data-ft="seri"><div><b>Seriler</b><span>En uzun seriler ve bahse yarayan seriler</span></div><span class="arr">→</span></button><button class="cta" data-ft="gol"><div><b>Beklenen gol listesi</b><span>5 günün maçları beklenen gole göre, filtrele ve sırala</span></div><span class="arr">→</span></button><button class="cta" data-ft="trend"><div><b>Trendler</b><span>Takımların Üst, KG ve ilk yarı gol sıralamaları</span></div><span class="arr">→</span></button><button class="cta" data-ft="dogruluk"><div><b>Model doğruluğu</b><span>Model %60 dediğinde gerçekte ne kadar tuttu?</span></div><span class="arr">→</span></button></div>
 <button class="cta" data-id="ozel"><div><b>Kendi maçını analiz et</b><span>Gol ortalamalarını gir, olasılıkları gör</span></div><span class="arr">→</span></button>
 </div>${hintBtn()}${footHTML()}</div>`;
