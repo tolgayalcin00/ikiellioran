@@ -5028,3 +5028,84 @@ html .agrid .pt b { font-size: 16px; line-height: 1.15; }
 html .agrid .pt span { font-size: 10.5px; }
 html .agrid .pt { display: flex; align-items: baseline; justify-content: center; gap: 5px; padding: 6px 8px; }
 html .agrid .pt b { display: inline; font-size: 15px; }
+
+/* ===================== Tema L·J · Buz düzeni, Bento renkleri (22 Aralık) =====================
+   Açık gri-mavi zemin, beyaz çerçeveler, mavi vurgu, Manrope. Satırlar ince çizgiyle ayrılır,
+   yüzde düz mavi yazı, her satırın altında olasılık çubuğu. Önceki tema yedek-tema-h dalında. */
+:root {
+  --bg: #EEF1F6; --card: #FFFFFF; --zone: #FFFFFF; --chip: #EEF1F6; --hover: #F4F6FA;
+  --barbg: rgba(238, 241, 246, .92); --line: #E1E6EF; --line2: #D3DAE6;
+  --ink: #101828; --mut: #3A4558; --soft: #5B6578;
+  --ac: #2F5BFF; --gold: #2F5BFF; --acf: #2F5BFF; --acx: #FFFFFF;
+  --pb: transparent; --pt: #2F5BFF; --sum: #101828; --sum2: #1F2A44;
+  --mint: #7EA0FF; --lil: #DCE4FF; --sun: #FFE7A3; --pink: #FAD4D4;
+  --wbg: #DDF3E6; --lbg: #FCE4E4; --wtx: #1B7A47; --ltx: #B42323;
+  --bf: "Manrope", "Plus Jakarta Sans", system-ui, sans-serif; --hd: var(--bf);
+  --kbar: #101828; --kacc: #7EA0FF;
+}
+html.dark {
+  --bg: #0D1220; --card: #161D2E; --zone: #161D2E; --chip: #1F2840; --hover: #1C2438;
+  --barbg: rgba(13, 18, 32, .92); --line: #263049; --line2: #313C58;
+  --ink: #E9EEF7; --mut: #C3CBDA; --soft: #96A2B8;
+  --ac: #7EA0FF; --gold: #7EA0FF; --acf: #7EA0FF; --acx: #0D1220;
+  --pb: transparent; --pt: #7EA0FF; --sum: #0A0F1A; --sum2: #1A2236;
+  --wbg: #12301F; --lbg: #3A1F25; --wtx: #6BD394; --ltx: #FF9C9C;
+  --tg: #4FD08F; --tr: #FF7D72;
+  --kbar: #0A0F1A; --kacc: #7EA0FF;
+}
+html body { background: var(--bg); }
+/* kısayollar ve gün seçici: Bento kutuları */
+html .hlt button, html .hlt button:nth-child(2), html .hlt button:nth-child(3) { border-radius: 12px; box-shadow: none; font-weight: 700; }
+html .days button { border-radius: 14px; }
+html .sbox { border-radius: 12px; border: 0; background: var(--card); }
+html.dark .sbox, html.dark .hlt button, html.dark .days button { border: 1px solid var(--line); }
+/* bölüm çerçeveleri */
+html .bnk { border-radius: 20px; padding: 16px 14px 10px !important; }
+html .bnh h2 { color: var(--ink); font-size: 20px; }
+html .bnk .lbar { background: var(--chip); border-radius: 14px; }
+/* satırlar: üstte seçenek · saat · lig, altında takımlar, sağda yüzde ve oran */
+html .bnk ol.sgo2 { border-top: 1px solid var(--line); }
+html .bnk li.sgr { position: relative; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+html .srw { grid-template-columns: minmax(0, 1fr) auto auto auto; grid-template-areas: "sk sp so sr" "sm sp so sr"; column-gap: 12px; row-gap: 2px; padding: 12px 2px 6px 2px; background: transparent !important; border: 0 !important; }
+html .srw::before, html .srw::after { display: none !important; }
+html .srw:hover { background: transparent !important; }
+html .srw .sk { font-size: 12px; font-weight: 800; color: var(--ink); }
+html .srw .sk small { font-size: 11.5px; font-weight: 500; color: var(--soft); }
+html .srw .sm b { font-size: 15.5px; font-weight: 600; }
+html .srw .sm b em { color: var(--ac) !important; }
+html .srw .sp { font-size: 22px; font-weight: 800; color: var(--ac); background: none !important; padding: 0; min-width: 0; align-self: center; }
+html .srw .so { align-self: center !important; }
+html .srw .so::before { content: none !important; }
+html .bnk li.sgr.bW .srw .sp, html .bnk li.sgr.bw .srw .sp { color: var(--wtx); }
+html .bnk li.sgr.bL .srw .sp, html .bnk li.sgr.bl .srw .sp { color: var(--ltx); }
+.pbar { display: none; }
+html .bnk .pbar { display: block; height: 4px; margin: 0 2px; border-radius: 4px; background: var(--chip); overflow: hidden; }
+html .bnk .pbar i { display: block; height: 100%; border-radius: 4px; background: var(--ac); }
+html .bnk li.sgr.bW .pbar i, html .bnk li.sgr.bw .pbar i { background: var(--wtx); }
+html .bnk li.sgr.bL .pbar i, html .bnk li.sgr.bl .pbar i { background: var(--ltx); }
+html .bnk li.sgr { grid-template-columns: minmax(0, 1fr) 34px; }
+html .bnk .pbar { grid-column: 1 / -1; }
+html .srw .sr:empty { width: 0; height: 0; }
+html .srw .sm b span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* oran / kupon düğmesi */
+html .srw .ska { min-height: 36px; padding: 0 6px 0 10px; border-radius: 10px; border: 1px solid var(--line2); background: var(--card); color: var(--ink); font-size: 13px; }
+html .srw .ska i { background: var(--chip); }
+html .srw .ska.kin, html .kadd.on { background: #E4EAFF; border-color: #C9D5FF; color: #1D3FD1; }
+html.dark .srw .ska.kin, html.dark .kadd.on { background: #24305A; border-color: #34437A; color: #C9D6FF; }
+/* karne: üç sütun, ince çizgiler */
+html .karne { background: transparent; padding: 0; gap: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); border-radius: 0; }
+html .karne div { background: transparent; border-radius: 0; padding: 12px 4px 12px 12px; border-left: 1px solid var(--line); }
+html .karne div:first-child { border-left: 0; padding-left: 2px; }
+html .karne b { color: var(--ink); font-size: 22px; }
+html .karne span { color: var(--soft); }
+html .karne .vgood { color: var(--ac); } html .karne .vbad { color: var(--ltx); }
+/* kupon çubuğu */
+#kbar { background: var(--kbar); border-radius: 20px; }
+.kbtn .kn { background: var(--kacc); color: #0D1220; }
+.kbtn .kw, .kcalc .kwin { color: var(--kacc); }
+.kact .pgo { background: var(--kacc) !important; color: #0D1220 !important; }
+.klist li, .kcalc > * { background: #1A2338; }
+/* öneriler kutucukları, karne kartı dışındaki koyu özetler */
+html .agrid .pt { background: var(--card); border: 0; }
+html .pick, html .sec, html .pane .sec { border-color: transparent; }
+html.dark .pick { border-color: var(--line); }
