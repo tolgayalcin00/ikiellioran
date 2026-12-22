@@ -1060,12 +1060,17 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
   /* sonuç sayısını çubuğa yazar */
   /* 22 Aralık: bülten çubuğunda biten maçlardan kaçının seçili kutusu tuttu */
   const bulRes = (L) => {
-    let w = 0, f = 0;
+    let w = 0, f = 0, os = 0, on = 0;
     L.forEach((m) => {
       const r = rowRes(m);
-      if (r) (f++, r == "W" && w++);
+      if (!r) return;
+      f++;
+      if (r != "W") return;
+      w++;
+      const o = iddO(m, rowPick(m).k);
+      if (o && o > 1.001) (os += o, on++);
     });
-    return f ? ` · <b class="num ${w * 100 >= f * 65 ? "vgood" : w * 100 < f * 55 ? "vbad" : ""}">${w}</b>/${f} tuttu` : "";
+    return f ? ` · <b class="num ${w * 100 >= f * 65 ? "vgood" : w * 100 < f * 55 ? "vbad" : ""}">${w}</b>/${f} tuttu${on ? ` · ort. oran <b class="num">${oddf(os / on)}</b>` : ""}` : "";
   };
   const lbN = (bar, n, u) => bar.replace("\u0001", `<b class="num">${n}</b> ${u}`);
   const lbs = (id) => LB[id] || { f: {}, s: "", d: -1 };
