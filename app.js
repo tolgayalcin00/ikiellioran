@@ -1213,6 +1213,112 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
     xg: [["gol", "Beklenen gol", -1], ["h", "Ev sahibi golü", -1], ["a", "Deplasman golü", -1], ["u25", "2,5 Üst %", -1], ["t", "Saat", 1]],
   };
   const ligOpts = (L, f) => [["", "Tüm ligler"], ...[...new Set(L.map(f))].sort((a, b) => a.localeCompare(b, "tr")).map((x) => [x, x])];
+  /* ===== Deste (22 Aralık, P tasarımı): sinyaller tek tek kart; geç ya da kupona ekle ===== */
+  let DK = { d: "", i: 0 },
+    DKL = [];
+  function dkHTML() {
+    if (DK.d != day) DK = { d: day, i: 0 };
+    const L = DKL,
+      n = L.length;
+    if (!n) return "";
+    if (DK.i >= n) {
+      const inK = L.filter((x) => kupHas(x.m.id, x.k)).length;
+      return `<div class="dkst"><article class="dkc dkend"><b>Deste bitti</b><span>${n} kartın ${inK} tanesi kuponda.</span><button type="button" class="dkre" data-dk="re">Baştan başla</button></article></div>`;
+    }
+    const x = L[DK.i],
+      m = x.m,
+      st = stOf(m),
+      on = kupHas(m.id, x.k),
+      pre = stK(m) == "pre",
+      sc = st && st.s && st.st != "pre" ? st.s : null,
+      when = sc ? (st.st == "in" ? `${esc(st.min || "canlı")} · ${sc[0]}-${sc[1]}` : `MS · ${sc[0]}-${sc[1]}`) : esc(m.t || ""),
+      res = x.r ? `<span class="dkr r${x.r}">${BST[x.r][0]}</span>` : "",
+      bk = [1, 2].map((j) => (L[DK.i + j] ? `<span class="dkbk b${j} ${L[DK.i + j].t}" aria-hidden="true"></span>` : "")).join(""),
+      oTxt = x.o && x.o > 1.001 ? `oran ${oddf(x.o)}` : "oran henüz yok",
+      lbl = mkName(x.k);
+    const card = `<article class="dkc ${x.t}" data-dkid="${esc(m.id)}" aria-label="Kart ${DK.i + 1} / ${n}: ${esc(m.h)} – ${esc(m.a)}, ${esc(lbl)} ${pc(x.p)}">
+<span class="dkt"><span>${esc(comp(m))} · ${when}</span><span class="dkty">${x.t == "s" ? "taraf" : "gol"} sinyali</span></span>
+<span class="dkm"><b>${esc(m.h)}</b><b>${esc(m.a)}</b></span>
+<span class="dkf"><span class="dkp"><small>${x.t == "s" ? (x.k.length == 2 ? "çifte şans" : "maç sonucu") : "gol"}</small><b>${esc(lbl)}</b><small>${oTxt}${on ? " · kuponda ✓" : ""}</small>${res}</span><b class="dkn num">${Math.round(x.p * 100)}<span>%</span></b></span>
+</article>`;
+    const add = pre
+      ? `<button type="button" class="dkadd${on ? " on" : ""}" data-dk="add">${on ? "Kupondan çıkar" : "+ Kupona ekle"}</button>`
+      : `<button type="button" class="dkadd" disabled>Maç başladı</button>`;
+    const nx = L.slice(DK.i + 1, DK.i + 4)
+      .map((y, j) => `<button type="button" class="dkmini ${y.t}" data-dk="to" data-i="${DK.i + 1 + j}"><span>${esc(abbr(y.m.h))} – ${esc(abbr(y.m.a))}</span><b class="num">${pc(y.p)}</b><small>${esc(mkName(y.k))}</small></button>`)
+      .join("");
+    return `<div class="dkst">${bk}${card}</div>
+<div class="dkact"><button type="button" class="dkcir" data-dk="skip" aria-label="Geç, sonraki kart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>${add}<button type="button" class="dkcir" data-dk="go" aria-label="Maçın analizini aç"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+<p class="dkcnt"><b>${DK.i + 1}</b> / ${n} kart · kartı sağa kaydır: ekle, sola: geç</p>
+${nx ? `<h3 class="dkh3">Sıradaki kartlar</h3><div class="dknx">${nx}</div>` : ""}`;
+  }
+  const abbr = (s) => {
+    const w = String(s || "").replace(/[^\p{L}\p{N} ]/gu, " ").trim().split(/\s+/);
+    return (w.length > 1 && w[0].length <= 2 ? w[1] : w[0]).slice(0, 3).toLocaleUpperCase("tr-TR");
+  };
+  function dkPaint() {
+    const box = document.getElementById("dk");
+    if (!box) return;
+    box.innerHTML = dkHTML();
+    dkWire();
+  }
+  function dkMove(to) {
+    DK.i = Math.max(0, Math.min(DKL.length, to));
+    dkPaint();
+  }
+  function dkWire() {
+    const box = document.getElementById("dk");
+    if (!box) return;
+    box.querySelectorAll("[data-dk]").forEach(
+      (b) =>
+        (b.onclick = () => {
+          const a = b.dataset.dk,
+            x = DKL[DK.i];
+          if (a == "skip") dkMove(DK.i + 1);
+          else if (a == "re") dkMove(0);
+          else if (a == "to") dkMove(+b.dataset.i);
+          else if (a == "go" && x) go("mac-" + x.m.id);
+          else if (a == "add" && x) {
+            const was = kupHas(x.m.id, x.k);
+            kupToggle(x.m.id + "~" + x.k);
+            was ? dkPaint() : dkMove(DK.i + 1);
+          }
+        }),
+    );
+    /* kaydırma: sağa ekle, sola geç; dokunup bırakınca maça git */
+    const c = box.querySelector(".dkc[data-dkid]");
+    if (!c) return;
+    let x0 = null,
+      dx = 0;
+    c.onpointerdown = (e) => {
+      x0 = e.clientX;
+      dx = 0;
+      c.setPointerCapture(e.pointerId);
+      c.style.transition = "none";
+    };
+    c.onpointermove = (e) => {
+      if (x0 == null) return;
+      dx = e.clientX - x0;
+      c.style.transform = `translateX(${dx}px) rotate(${dx / 18}deg)`;
+    };
+    const end = () => {
+      if (x0 == null) return;
+      x0 = null;
+      c.style.transition = "";
+      const x = DKL[DK.i];
+      if (dx > 90 && x && stK(x.m) == "pre") {
+        if (!kupHas(x.m.id, x.k)) kupToggle(x.m.id + "~" + x.k);
+        dkMove(DK.i + 1);
+      } else if (dx < -90) dkMove(DK.i + 1);
+      else if (Math.abs(dx) < 6 && x) go("mac-" + x.m.id);
+      else c.style.transform = "";
+    };
+    c.onpointerup = end;
+    c.onpointercancel = () => {
+      x0 = null;
+      c.style.transform = "";
+    };
+  }
   /* Ana sayfa: günün sinyalleri — gol ve taraf sinyalleri tek listede (22 Aralık) */
   function banko(DM) {
     if (!DM.length) return "";
@@ -1235,6 +1341,7 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
       kar = kc ? karne().replace("</div></div>", "</div>" + kc + "</div>").replace('class="karne"', 'class="karne k3"').replace("<span>isabet", "<span>gol · isabet") : karne();
     const hint = `<p class="hint"><b>Gol sinyali:</b> Sinyaller geriye dönük testten (1 Kasım–14 Aralık, ${BTT.n4} lig maçı; her maç yalnızca kendinden önceki sonuçlarla yeniden tahmin edildi). Sinyal eşikleri: 2,5 Üst ≥ %65 (testte %70, tüm maçlarda %58) ve KG Var ≥ %60 (testte %62, tüm maçlarda %56; KG Var'da model ortalamadan yalnızca biraz iyi). Ana sayfada yalnızca olasılığı %${Math.round(HOMEMIN * 100)} ve üstü olan sinyaller gösterilir; aynı maçta birden çok sinyal varsa yalnızca olasılığı en yüksek olan gösterilir. Liste olasılığa göre sıralıdır. iddaa oranları ${esc(IDDSRC)} itibarıyla okundu, yalnızca bilgi içindir ve değişebilir; iddaa hafta sonu maçlarını bültene genelde birkaç gün önce ekler, henüz eklenmemiş maçlarda "oran henüz yok" yazar. 1,5 Üst zaten maçların %81'inde geldiği için (model fark yaratmıyor) sinyal verilmez. Örneklem küçük; oranlar garanti değildir.<br><br><b>Taraf sinyali:</b> model maç sonucuna (1 ya da 2) en az %${Math.round(SIDEMS() * 100)} veriyorsa o; vermiyorsa çifte şansa (1-X ya da X-2) en az %${Math.round(SIDECS() * 100)} veriyorsa o gösterilir. Olasılıklar gol modelinin iki takım için beklenen golünden hesaplanır, oran kullanılmaz. Beraberlik tek başına sinyal olarak verilmez. Aynı maçta hem gol hem taraf sinyali varsa ikisi aynı satırda görünür.</p>`;
     const tests = `${btTable()}${sideBt()}`;
+    DKL = all.flatMap(({ m, it }) => it.map((i) => ({ m, ...i }))).sort((a, b) => b.p - a.p);
     if (!all.length) return `<section class="bnk">${head}${kar}${tests}${hint}</section>`;
     const keys = [...new Set(all.flatMap((x) => x.it.map((i) => i.k)))];
     const bar = lbar(
@@ -1263,7 +1370,7 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
     R = lbSort(R, (x) => (st.s == "t" ? x.m.t || "" : st.s == "o" ? Math.max(0, ...x.it.map((i) => i.o || 0)) || null : st.s == "lq" ? lq(x) : x.p), st.d);
     const row = (x) => (x.it.length == 1 ? sigRow(x.m, x.it[0].k, x.it[0].p, x.it[0].o, x.it[0].r, null, x.it[0].t == "s" ? sideBadge(x.m) : null) : sigRowG(x.m, x.it));
     const grp = `${lbN(bar, R.reduce((s, x) => s + x.it.length, 0), "sinyal")}${R.length ? `${SGH}<ol class="sgo2">${R.map(row).join("")}</ol>` : '<p class="emptyp">Bu filtreye uyan sinyal yok.</p>'}`;
-    return `<section class="bnk">${head}${grp}${kar}${tests}${hint}</section>`;
+    return `<section class="bnk dkb">${head}<div id="dk">${dkHTML()}</div>${kar}<details class="dkl"><summary>Tüm sinyaller listesi · ${all.reduce((s, x) => s + x.it.length, 0)}</summary>${grp}</details>${tests}${hint}</section>`;
   }
   function histSec(m) {
     const S = (typeof GS != "undefined" && GS[m.id]) || null;
@@ -1536,6 +1643,19 @@ ${(() => {
     const pk = rowPick(m);
     return sigRow(m, pk.k, pk.p, iddO(m, pk.k), evalBet(pk.k, stOf(m)));
   }
+  /* 22 Aralık (P · Deste): bülten iki sütunlu kutular */
+  function bulTile(m) {
+    const pk = rowPick(m),
+      st = stOf(m),
+      r = evalBet(pk.k, st),
+      sc = st && st.s && st.st != "pre" ? st.s : null,
+      top = sc ? (st.st == "in" ? `<span class="tl-in">${esc(st.min || "canlı")}</span>` : "MS") : esc(m.t || "");
+    return `<li class="sgr tile${r ? " b" + r : ""}"><button type="button" class="tbtn" data-id="${m.id}" aria-label="${esc(m.h)} – ${esc(m.a)} analizini aç"><span class="tt"><span>${top}</span><span>${sc ? `${sc[0]}-${sc[1]}` : esc(abbrLg(m))}</span></span><span class="tm2"><b>${esc(m.h)}</b><b>${esc(m.a)}</b></span><span class="tf"><span>${esc(mkName(pk.k))}${r ? ` <i class="tr r${r}">${BST[r][1]}</i>` : ""}</span><b class="num">${pc(pk.p)}</b></span></button><span class="tk">${sgKup(m, pk.k, iddO(m, pk.k))}</span></li>`;
+  }
+  const abbrLg = (m) => {
+    const c = comp(m) || "";
+    return c.length > 14 ? c.slice(0, 13) + "…" : c;
+  };
   function rowHTML(m, sd) {
     const H = tcol(m.h, 0),
       A = tcol(m.a, 1),
@@ -1675,6 +1795,13 @@ ${(() => {
       };
       box.appendChild(b);
     };
+    {
+      const dl = app.querySelector("details.dkl");
+      if (dl) {
+        dl.open = !!LB.dkOpen;
+        dl.ontoggle = () => (LB.dkOpen = dl.open);
+      }
+    }
     app.querySelectorAll(".bnk:not(.kpn):not(.bul)").forEach((sec) => {
       const ol = sec.querySelector("ol");
       if (!ol) return;
@@ -1783,11 +1910,12 @@ ${liveBar(DM)}
 ${banko(DM)}
 
 ${DM.length ? "" : `<section class="empty"><b>${esc(dayLong(day))}</b><p>Kapsadığımız liglerde bu tarihte maç yok. Bazı ligler kış arasında; bültenin geri kalanı aşağıda.</p><button class="btn" id="nxd">Maç olan ilk güne git →</button></section>`}
-<section class="bnk bul">${DM.length ? `<div class="bnh"><h2>Tüm maçlar</h2></div>` : ""}${DM.length ? lbN(bbar, BL.length, "maç" + bulRes(BL)) : ""}${DM.length && !BL.length ? '<p class="emptyp">Bu filtreye uyan maç yok.</p>' : ""}${groups.map((g) => `<section class="grp"><div class="gh" style="--gc:${CC[g.n] || "#0c0c0e"}"><h2>${esc(g.n)}</h2><span>${g.m.length} maç</span></div>${SGH}<ol class="sgo2">${g.m.map(bulRow).join("")}</ol></section>`).join("")}${restSec(day)}</section>
+<section class="bnk bul">${DM.length ? `<div class="bnh"><h2>Tüm maçlar</h2></div>` : ""}${DM.length ? lbN(bbar, BL.length, "maç" + bulRes(BL)) : ""}${DM.length && !BL.length ? '<p class="emptyp">Bu filtreye uyan maç yok.</p>' : ""}${groups.map((g) => `<section class="grp"><div class="gh" style="--gc:${CC[g.n] || "#0c0c0e"}"><h2>${esc(g.n)}</h2><span>${g.m.length} maç</span></div><ol class="sgo2 tiles">${g.m.map(bulTile).join("")}</ol></section>`).join("")}${restSec(day)}</section>
 <div class="ctas"><button class="cta" data-ft="gol"><div><b>Beklenen gol listesi</b><span>5 günün maçları beklenen gole göre, filtrele ve sırala</span></div><span class="arr">→</span></button><button class="cta" data-ft="dogruluk"><div><b>Model doğruluğu</b><span>Model %60 dediğinde gerçekte ne kadar tuttu?</span></div><span class="arr">→</span></button></div>
 <button class="cta" data-id="ozel"><div><b>Kendi maçını analiz et</b><span>Gol ortalamalarını gir, olasılıkları gör</span></div><span class="arr">→</span></button>
 </div>${hintBtn()}${footHTML()}</div>`;
     wireRows(app);
+    dkWire();
     lbWire(app, LBS, bulletin);
     {
       const rd = app.querySelector("details.rest");
@@ -3672,6 +3800,7 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
   }
   const tl = (x) => x.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " TL";
   function kupPaint() {
+    if (document.getElementById("dk")) dkPaint();
     document.querySelectorAll("[data-kup]").forEach((b) => {
       const key = b.dataset.kup,
         i = key.indexOf("~"),
