@@ -5015,3 +5015,5 @@ html .hlt button:first-child .hic svg { fill: var(--acx); stroke-width: 1.6; }
 @media (max-width: 340px) { html .hlt .hic { display: none; } }
 html .bnk.srbx { margin-top: 14px; }
 html .bnk.srbx .srl { margin-top: 8px; }
+html .sdc .opt { white-space: nowrap; }
+html .sdc .stt td:first-child { min-width: 92px; }
