@@ -961,7 +961,12 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
       nt = Object.keys(T).filter((id) => M.some((m) => m.id == id && (m.g || DAY.today) == day)).length,
       ns = day >= DAY.today ? seriCount(day) : 0,
       dl = day == DAY.today ? "bugün" : dayShort(day);
-    const b = (ft, t, s) => `<button type="button" data-ft="${ft}"><span>${t}</span><small>${esc(s)}</small></button>`;
+    const IC = {
+      oneriler: '<path d="M12 4.5l2.2 4.6 5 .6-3.7 3.4 1 5-4.5-2.5-4.5 2.5 1-5L4.8 9.7l5-.6z"/>',
+      seri: '<path d="M5 15.5l4-4 3 3 7-7"/><path d="M14.5 7.5H19V12"/>',
+      trend: '<path d="M6 19V11M12 19V5M18 19v-6"/>',
+    };
+    const b = (ft, t, s) => `<button type="button" data-ft="${ft}"><i class="hic" aria-hidden="true"><svg viewBox="0 0 24 24">${IC[ft]}</svg></i><span>${t}</span><small>${esc(s)}</small></button>`;
     return `<nav class="hlk hlt" aria-label="Kısayollar">${b("oneriler", "Öneriler", nt ? `Editör · ${nt} ${dl}` : "Editör tercihleri")}${b("seri", "Seriler", ns ? `${ns} seri · ${dl}` : "En uzun seriler")}${b("trend", "Trendler", "Lig sıralamaları")}</nav>`;
   }
   /* sinyal karnesi: sitede yüklü geçmiş günlerde ana sayfa listesindeki seçenekler */

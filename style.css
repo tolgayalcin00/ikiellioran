@@ -5003,3 +5003,13 @@ html .tm .n .dot { flex: none; }
 html .tm .n .xg { flex: none; margin-left: auto; min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box; display: inline-grid; place-items: center; border-radius: 7px; border: 1.5px dashed var(--line2); font-style: normal; font-size: 13px; font-weight: 800; color: var(--mut); }
 html .tm .t .atip { display: inline-flex; margin: 0 0 0 6px; padding: 1px 7px 1px 2px; font-size: 11px; vertical-align: middle; }
 html .tm .t .atip i { font-size: 9.5px; padding: 1px 5px; }
+/* kısayollar sitenin kart görünümünde; üzerine gelince yazı rengi değişmez (22 Aralık) */
+html .hlt button, html .hlt button:nth-child(2), html .hlt button:nth-child(3) { background: var(--card); color: var(--ink); border: 0; box-shadow: 0 1px 0 var(--line); }
+html.dark .hlt button { border: 1px solid var(--line); box-shadow: none; }
+html .hlt button small { color: var(--mut); }
+html .hlt button:hover, html .hlt button:focus-visible { background: var(--hover); color: var(--ink); border-color: var(--line); }
+html .hlt button:hover small { color: var(--mut); }
+html .hlt .hic { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--acf); margin-bottom: 4px; }
+html .hlt .hic svg { width: 15px; height: 15px; fill: none; stroke: var(--acx); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+html .hlt button:first-child .hic svg { fill: var(--acx); stroke-width: 1.6; }
+@media (max-width: 340px) { html .hlt .hic { display: none; } }
