@@ -983,10 +983,17 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
 
   /* Ana sayfa sinyal satırı (18 Aralık, sade liste): seçenek · maç · olasılık · oran · sonuç */
   const SGH = '<div class="sgh"><span>Seçenek</span><span>Maç</span><span>Olas.</span><span>Oran</span><span></span></div>';
+  /* 22 Aralık: sinyal listesinden kupona ekleme; oran hücresi dokunulabilir */
+  const sgKup = (m, k, o) => {
+    const t = o && o > 1.001 ? oddf(o) : "—";
+    if (stK(m) != "pre" || (o != null && o <= 1.001)) return t;
+    const on = kupHas(m.id, k);
+    return `<span class="ska${on ? " kin" : ""}" data-kup="${esc(m.id + "~" + k)}" role="button" aria-label="${esc(mkName(k))} kupona ekle">${o && o > 1.001 ? oddf(o) : "Ekle"}<i aria-hidden="true">${on ? "✓" : "+"}</i></span>`;
+  };
   function sigRow(m, k, p, o, r, H) {
     const st = stOf(m),
       sc = st && st.s && st.st != "pre" ? `${st.s[0]}-${st.s[1]}` : "";
-    return `<li class="sgr${r ? " b" + r : ""}"><button class="srw" data-id="${m.id}" style="--c1:${barCol(m, r == "W" || r == "L" ? r : null)}" aria-label="${esc(mkName(k))}, ${esc(m.h)} – ${esc(m.a)} analizini aç"><span class="sk">${esc(mkName(k))}<small>${m.t ? esc(m.t) : ""}${lgBadge(m)}</small></span><span class="sm" title="${esc(comp(m))}"><b><span>${esc(m.h)}</span>${sc ? `<em>${st.s[0]}</em>` : ""}</b><b><span>${esc(m.a)}</span>${sc ? `<em>${st.s[1]}</em>` : ""}</b></span><span class="sp num">${pc(p)}</span><span class="so num">${o && o > 1.001 ? oddf(o) : "—"}</span><span class="sr${r ? " r" + r : ""}">${r ? BST[r][1] : ""}</span></button>${bfavBtn(m.id, k)}</li>`;
+    return `<li class="sgr${r ? " b" + r : ""}"><button class="srw" data-id="${m.id}" style="--c1:${barCol(m, r == "W" || r == "L" ? r : null)}" aria-label="${esc(mkName(k))}, ${esc(m.h)} – ${esc(m.a)} analizini aç"><span class="sk">${esc(mkName(k))}<small>${m.t ? esc(m.t) : ""}${lgBadge(m)}</small></span><span class="sm" title="${esc(comp(m))}"><b><span>${esc(m.h)}</span>${sc ? `<em>${st.s[0]}</em>` : ""}</b><b><span>${esc(m.a)}</span>${sc ? `<em>${st.s[1]}</em>` : ""}</b></span><span class="sp num">${pc(p)}</span><span class="so num">${sgKup(m, k, o)}</span><span class="sr${r ? " r" + r : ""}">${r ? BST[r][1] : ""}</span></button>${bfavBtn(m.id, k)}</li>`;
   }
   /* aynı maçın birden çok sinyali tek satırda (20 Aralık) */
   function sigRowG(m, IT) {
@@ -996,7 +1003,7 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
       R = IT.map((x) => x.r),
       r = R.some((x) => x == "L") ? "L" : R.every((x) => x == "W") ? "W" : R.some((x) => x == "l") ? "l" : R.some((x) => x == "w") ? "w" : null,
       ln = (f) => IT.map((x) => `<span>${f(x)}</span>`).join("");
-    return `<li class="sgr sgm${r ? " b" + r : ""}"><button class="srw" data-id="${m.id}" style="--c1:${barCol(m, r == "W" || r == "L" ? r : null)}" aria-label="${IT.map((x) => esc(mkName(x.k))).join(" ve ")}, ${esc(m.h)} – ${esc(m.a)} analizini aç"><span class="sk">${ln((x) => esc(mkName(x.k)) + (x.r == "W" ? " ✓" : x.r == "L" ? " ✗" : ""))}<small>${m.t ? esc(m.t) : ""}</small></span><span class="sm" title="${esc(comp(m))}"><b><span>${esc(m.h)}</span>${sc ? `<em>${st.s[0]}</em>` : ""}</b><b><span>${esc(m.a)}</span>${sc ? `<em>${st.s[1]}</em>` : ""}</b></span><span class="sp num">${ln((x) => pc(x.p))}</span><span class="so num">${ln((x) => (x.o ? oddf(x.o) : "—"))}</span><span class="sr${r ? " r" + r : ""}">${r ? BST[r][1] : ""}</span></button>${bfavBtn(m.id, IT[0].k)}</li>`;
+    return `<li class="sgr sgm${r ? " b" + r : ""}"><button class="srw" data-id="${m.id}" style="--c1:${barCol(m, r == "W" || r == "L" ? r : null)}" aria-label="${IT.map((x) => esc(mkName(x.k))).join(" ve ")}, ${esc(m.h)} – ${esc(m.a)} analizini aç"><span class="sk">${ln((x) => esc(mkName(x.k)) + (x.r == "W" ? " ✓" : x.r == "L" ? " ✗" : ""))}<small>${m.t ? esc(m.t) : ""}</small></span><span class="sm" title="${esc(comp(m))}"><b><span>${esc(m.h)}</span>${sc ? `<em>${st.s[0]}</em>` : ""}</b><b><span>${esc(m.a)}</span>${sc ? `<em>${st.s[1]}</em>` : ""}</b></span><span class="sp num">${ln((x) => pc(x.p))}</span><span class="so num">${ln((x) => sgKup(m, x.k, x.o))}</span><span class="sr${r ? " r" + r : ""}">${r ? BST[r][1] : ""}</span></button>${bfavBtn(m.id, IT[0].k)}</li>`;
   }
   function btTable() {
     const pct = (x) => (x == null ? "—" : "%" + Math.round(x * 100));
@@ -3533,7 +3540,11 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
         b.setAttribute("aria-pressed", on);
         const ic = b.querySelector("i");
         if (ic) ic.textContent = on ? "✓" : "+";
-      } else b.classList.toggle("kin", on);
+      } else {
+        b.classList.toggle("kin", on);
+        const ic = b.querySelector("i");
+        if (ic) ic.textContent = on ? "✓" : "+";
+      }
     });
     let bar = document.getElementById("kbar");
     if (!bar) {

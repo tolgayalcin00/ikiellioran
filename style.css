@@ -4948,3 +4948,11 @@ body.kupon { padding-bottom: 86px; }
 #ktoast.on { opacity: 1; transform: translate(-50%, 0); }
 @media (prefers-reduced-motion: reduce) { #ktoast { transition: none; } }
 html.dark #kbar { border: 1px solid rgba(255, 255, 255, .14); }
+/* sinyal listesinde kupon düğmesi (22 Aralık) */
+.srw .ska { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 4px 0 9px; border-radius: 999px; border: 1.5px solid var(--line2); background: var(--card); color: var(--ink); font-weight: 800; cursor: copy; white-space: nowrap; }
+.srw .ska i { font-style: normal; font-size: 12px; width: 18px; height: 18px; display: inline-grid; place-items: center; border-radius: 50%; background: var(--chip); }
+.srw .ska.kin { background: var(--acf); border-color: var(--acf); color: var(--acx); }
+.srw .ska.kin i { background: transparent; }
+html .srw .so:has(.ska) { align-self: center; }
+html .srw .so:has(.ska)::before { content: none; }
+.sgm .srw .so:has(.ska) { gap: 4px; justify-items: end; }
