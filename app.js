@@ -1391,14 +1391,16 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
       const fr = fairOf(m, "2.5") || fairOf(m, "3.5");
       return typeof IDD != "undefined" && IDD[m.id] ? `<p class="hint" style="margin-top:6px">Oranın altındaki "Adil %": iddaa'nın Üst ve Alt oranlarından payı çıkarılınca kalan olasılık.${fr ? ` iddaa'nın bu maçtaki Alt/Üst payı %${(fr.mg * 100).toFixed(1).replace(".", ",")}.` : ""} Modelin kendi isabeti için <button class="sgo" data-ft="dogruluk">Model doğruluğu →</button></p>` : "";
     })()}
-<div class="mk" style="margin-top:12px">${G.d.map((p, i) => `<div class="mr"><span>${lab[i]} gol</span><div class="tr"><i style="width:${((p / mx) * 100).toFixed(0)}%"></i></div><b class="num">${pc(p)}</b><em></em></div>`).join("")}</div>
+<p class="hint">Turuncu renkli satırlar (sinyal) testte tüm maçların ortalamasından belirgin biçimde daha sık tutan eşiği geçti. "Testte tuttu" oranı, model o seçeneğe en az bu kadar olasılık verdiğinde geçmiş maçlardaki isabettir (1 Kasım–14 Aralık, yeni algoritma).</p></section>
+<section class="pick gdc"><div class="lb"><span>Gol dağılımı ve skor</span></div>
+<p class="gdh">Maçta kaç gol olur?</p>
+<div class="mk">${G.d.map((p, i) => `<div class="mr"><span>${lab[i]} gol</span><div class="tr"><i style="width:${((p / mx) * 100).toFixed(0)}%"></i></div><b class="num">${pc(p)}</b><em></em></div>`).join("")}</div>
 ${(() => {
       const SP = scorePred(m);
       return `<div class="spr"><div class="spb"><small>Skor tahmini</small><b class="num">${SP[0][1]}-${SP[0][2]}</b><em>olasılık ${pc(SP[0][0])} · sonra ${SP[1][1]}-${SP[1][2]} (${pc(SP[1][0])}), ${SP[2][1]}-${SP[2][2]} (${pc(SP[2][0])})</em></div>
 <div class="spt"><span>${esc(m.h)}</span><span>atacağı <b class="num">${f1(m.lh)}</b></span><span>yiyeceği <b class="num">${f1(m.la)}</b></span></div>
 <div class="spt"><span>${esc(m.a)}</span><span>atacağı <b class="num">${f1(m.la)}</b></span><span>yiyeceği <b class="num">${f1(m.lh)}</b></span></div>${iyBlock(m)}</div>`;
-    })()}
-<p class="hint">Turuncu renkli satırlar (sinyal) testte tüm maçların ortalamasından belirgin biçimde daha sık tutan eşiği geçti. "Testte tuttu" oranı, model o seçeneğe en az bu kadar olasılık verdiğinde geçmiş maçlardaki isabettir (1 Kasım–14 Aralık, yeni algoritma).</p></section>`;
+    })()}</section>`;
   }
 
   const oddf = (x) => x.toFixed(2).replace(".", ",");
