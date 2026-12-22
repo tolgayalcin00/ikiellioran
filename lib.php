@@ -55,6 +55,13 @@ const SHOW2 = [
 ];
 // 1. ligi bültende gösterilmeyen ülkeler (2. ligin model verisi için çekilir)
 const HIDE1 = ['nor' => 1];
+/* 22 Aralık: U21/genç ve yedek (B, II, Jong…) takımlar ile bu takımların liglerinin maçları bültene alınmaz */
+function is_youth($n) {
+  return (bool)preg_match('/\bU-?(1[5-9]|2[0-3])\b|\((K|U\d\d)\)|Kadın|\bWomen\b|\bII\b|\bReserves?\b|\bRes\.?$|^Jong\s|\sB$|Castilla\b|Atl[eè]tic$|Akademi|Primavera|Juvenil|\bSub-?(1\d|2[0-3])\b/iu', trim((string)$n));
+}
+function is_youth_lg($l) {
+  return (bool)preg_match('/\bU-?(1[5-9]|2[0-3])\b|Rezerv|Yedek|Gençler|Genç Takım|Akademi|Primavera|Premier Lig 2|Premier League 2|\bYouth\b|\bReserve|Juvenil|Jugend|\bSub-?\d\d|Kadın|Women|EFL Trophy/iu', (string)$l);
+}
 function in_bulletin($lg) { return (isset(DOM[$lg]) && !isset(HIDE1[$lg])) || isset(SHOW2[$lg]) || isset(EUR[$lg]) || isset(CUP[$lg]); }
 function is_league($lg) { return isset(DOM[$lg]) || isset(SHOW2[$lg]); }
 // Avrupa kupaları
@@ -92,7 +99,6 @@ const CUP = [
   'emp' => ['jpn.emperors_cup', 'Japonya İmparator Kupası', 'jpn'],
   'cfa' => ['chn.fa_cup', 'Çin FA Kupası', 'chn'],
   'auc' => ['aus.cup', 'Avustralya Kupası', 'aus'],
-  'ets' => ['eng.trophy', 'İngiltere EFL Trophy', 'eng3'],
   /* süper kupalar (tek maç) */
   'csh' => ['eng.charity', 'İngiltere Community Shield', 'eng'],
   'esc' => ['esp.super_cup', 'İspanya Süper Kupası', 'esp'],

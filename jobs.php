@@ -293,7 +293,7 @@ function job_odds() {
   $E = [];
   foreach ($ev as $e) {
     $hn = $e['hn'] ?? ''; $an = $e['an'] ?? '';
-    if ($hn === '' || preg_match('/\((K|U\d\d)\)|\bU\d\d\b|Kadın/u', $hn . ' ' . $an)) continue;
+    if ($hn === '' || preg_match('/\((K|U\d\d)\)|\bU\d\d\b|Kadın/u', $hn . ' ' . $an) || is_youth($hn) || is_youth($an)) continue;
     $d = (int)($e['d'] ?? 0); if ($d > 2e10) $d = intdiv($d, 1000);
     $o = [];
     foreach (($e['m'] ?? []) as $m) {
@@ -376,6 +376,7 @@ function idd_rest($E, $used, $now) {
   foreach ($X as $e) {
     $key = date('Y-m-d H:i', $e['d']); $lg = '';
     foreach ($MK[$key] ?? [] as $r) if (iddaa_side($e['hn'], $r[0]) && iddaa_side($e['an'], $r[1])) { $lg = $r[2]; break; }
+    if (is_youth_lg($lg)) continue; // U21, genç ve rezerv ligleri
     $o[] = ['g' => date('Y-m-d', $e['d']), 't' => date('H:i', $e['d']), 'h' => $e['hn'], 'a' => $e['an'], 'l' => $lg ?: 'Diğer', 'o' => $e['o'], 'mbc' => $e['mbc']];
   }
   usort($o, function ($a, $b) { return strcmp($a['g'] . $a['l'] . $a['t'], $b['g'] . $b['l'] . $b['t']); });
@@ -650,6 +651,7 @@ function build_base() {
     if ($g['ts'] < $wFrom || $g['ts'] > $wTo || $g['st'] === 'pp') continue;
     $lg = $g['lg'];
     if (!in_bulletin($lg)) continue; // gösterilmeyen 2. ligler yalnızca model verisi
+    if (is_youth($g['home']) || is_youth($g['away'])) continue; // U21 ve yedek takımlar bültene alınmaz
     $id = $g['id']; $x = json_decode($g['x'] ?: '{}', true) ?: [];
     $started = $g['ts'] <= $now;
     if ($started && isset($P[$id])) $p = $P[$id];

@@ -253,7 +253,6 @@
     "İsveç Kupası",
     "Rusya Kupası",
     "ABD Açık Kupası",
-    "İngiltere EFL Trophy",
     "İngiltere Premier Lig",
     "İspanya LaLiga",
     "İtalya Serie A",
