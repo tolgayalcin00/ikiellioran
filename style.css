@@ -4955,3 +4955,6 @@ html.dark #kbar { border: 1px solid rgba(255, 255, 255, .14); }
 .srw .ska.kin i { background: transparent; }
 html .srw .so:has(.ska) { align-self: center; }
 .sgm .srw .so:has(.ska) { gap: 4px; justify-items: end; }
+/* kupondaki seçim: siyah yerine gri (22 Aralık) */
+.srw .ska.kin, .kadd.on { background: #D6D5D0; border-color: #D6D5D0; color: #16161A; }
+html.dark .srw .ska.kin, html.dark .kadd.on { background: #55555E; border-color: #55555E; color: #FFFFFF; }
