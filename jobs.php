@@ -957,7 +957,7 @@ function side_p($lh, $la, $rho = 0.0) {
   $s = $p1 + $px + $p2;
   return ['1' => $p1 / $s, 'X' => $px / $s, '2' => $p2 / $s, '1X' => ($p1 + $px) / $s, '12' => ($p1 + $p2) / $s, 'X2' => ($px + $p2) / $s];
 }
-const SIDE_MS = 0.60, SIDE_CS = 0.80;
+const SIDE_MS = 0.70, SIDE_CS = 0.80; // 24 Aralık: maç sonucu eşiği %60 → %70 (Geçmiş analizinde %60–70 aralığı %53 tuttu)
 /* maç başına tek taraf seçimi: maç sonucu ≥ %60 ise o; değilse çifte şans (1X / X2) ≥ %80 ise o */
 function side_pick($P) {
   $f = $P['1'] >= $P['2'] ? '1' : '2';
