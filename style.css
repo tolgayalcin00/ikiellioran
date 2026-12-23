@@ -5329,3 +5329,25 @@ html .gec .karne { border: 0; background: transparent; }
 .a2t .a2tp { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--kacc); transform-origin: left; animation: a2tp 10s linear forwards; }
 @keyframes a2tp { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { .a2t { transition: none; } .a2t .a2tp { animation-duration: 10s; } }
+/* 24 Aralık: iPhone görsel rehberi */
+.a2g { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px; background: rgba(20, 18, 15, .55); }
+.a2gc { width: min(100%, 420px); padding: 18px; border-radius: 18px; background: var(--card); color: var(--ink); box-shadow: 0 20px 50px rgba(0, 0, 0, .3); }
+.a2gs { margin: 10px 0 4px; font-size: 13.5px; color: var(--soft); }
+.a2gc ol { list-style: none; margin: 8px 0 16px; padding: 0; display: grid; gap: 10px; }
+.a2gc li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: center; font-size: 14.5px; line-height: 1.4; }
+.a2gc li small { display: block; font-size: 11px; font-weight: 700; color: var(--soft); }
+.a2gi { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--chip); color: #0A84FF; }
+.a2gi svg, .a2gb svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.a2gi svg circle, .a2gb svg circle { fill: currentColor; stroke: none; }
+.a2ga { position: fixed; display: grid; justify-items: center; gap: 4px; color: #FFFFFF; pointer-events: none; }
+.a2gb { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: #0A84FF; color: #FFFFFF; box-shadow: 0 0 0 6px rgba(10, 132, 255, .3); }
+.a2gr { font-size: 30px; font-weight: 800; line-height: 1; text-shadow: 0 2px 6px rgba(0, 0, 0, .4); }
+.a2g-bc .a2ga { left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); transform: translateX(-50%); animation: a2bob 1.1s ease-in-out infinite; }
+.a2g-br .a2ga { right: 18px; bottom: calc(10px + env(safe-area-inset-bottom)); animation: a2bob 1.1s ease-in-out infinite; }
+.a2g-tr .a2ga { right: 14px; top: calc(8px + env(safe-area-inset-top)); flex-direction: column-reverse; animation: a2bobu 1.1s ease-in-out infinite; }
+.a2g-tr .a2ga .a2gr { order: -1; }
+.a2g-bc .a2gc, .a2g-br .a2gc { margin-bottom: 90px; }
+.a2g-tr .a2gc { margin-top: 90px; }
+@keyframes a2bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 8px; } }
+@keyframes a2bobu { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
+@media (prefers-reduced-motion: reduce) { .a2ga { animation: none !important; } }

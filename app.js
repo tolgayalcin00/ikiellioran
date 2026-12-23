@@ -777,7 +777,37 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
     canA2() && !a2Off()
       ? `<div class="a2hs" role="region" aria-label="Ana ekrana ekle"><img src="icon-192.png?v=7" alt="" width="36" height="36"><span><b>Ana ekrana ekle</b><small>ikiellioran'ı uygulama gibi tek dokunuşla aç</small></span><button type="button" class="a2b" data-a2="1">Ekle</button><button type="button" class="a2x" data-a2x="1" aria-label="Kapat">×</button></div>`
       : "";
+  /* 24 Aralık: iPhone için görsel rehber — dokunulacak yeri gösteren ok ve simgeli adımlar.
+     Safari 26 (iOS 26) varsayılan düzende Paylaş, adres çubuğunun yanındaki ⋯ menüsünde; eski sürümlerde alttaki araç çubuğunun ortasında.
+     iPad Safari ve iPhone Chrome'da paylaş simgesi üstte, sağda. */
+  const ICO = {
+    share: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M8 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2"/></svg>',
+    dots: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg>',
+    add: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',
+  };
+  function a2Guide() {
+    const sv = +((UA.match(/Version\/(\d+)/) || [])[1] || 0),
+      CHR = /CriOS|FxiOS|EdgiOS/.test(UA),
+      PAD = /iPad/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1),
+      NEW = !CHR && !PAD && sv >= 26;
+    const pos = INAPP || CHR || PAD ? "tr" : NEW ? "br" : "bc";
+    const st = INAPP
+      ? [[ICO.dots, `Sağ üstteki menüden <b>Safari'de aç</b>'ı seç.`], [ICO.share, `Safari'de <b>Paylaş</b>'a dokun.`], [ICO.add, `<b>Ana Ekrana Ekle</b> → <b>Ekle</b>.`]]
+      : NEW
+        ? [[ICO.dots, `Adres çubuğunun yanındaki <b>⋯</b> simgesine dokun, sonra <b>Paylaş</b>'ı seç.`], [ICO.add, `Listeyi kaydır, <b>Ana Ekrana Ekle</b>'ye dokun.`], [ICO.add, `Sağ üstteki <b>Ekle</b>'ye dokun.`]]
+        : [[ICO.share, `${CHR || PAD ? "Üstteki" : "Alttaki"} <b>Paylaş</b> simgesine dokun.`], [ICO.add, `Listeyi kaydır, <b>Ana Ekrana Ekle</b>'ye dokun.`], [ICO.add, `Sağ üstteki <b>Ekle</b>'ye dokun.`]];
+    const d = document.createElement("div");
+    d.className = "a2g a2g-" + pos;
+    d.innerHTML = `<div class="a2gc" role="dialog" aria-modal="true" aria-labelledby="a2gt"><div class="a2h"><img src="icon-192.png?v=7" alt="" width="40" height="40"><h2 id="a2gt">Ana ekrana ekle</h2><button type="button" class="a2c" aria-label="Kapat">×</button></div><p class="a2gs">iPhone'da ekleme ${CHR ? "tarayıcının paylaş menüsünden" : "Safari'nin menüsünden"} yapılıyor; 3 dokunuş:</p><ol>${st
+      .map((x, i) => `<li><span class="a2gi">${x[0]}</span><span><small>${i + 1}</small>${x[1]}</span></li>`)
+      .join("")}</ol><button type="button" class="a2ok">Anladım</button></div><div class="a2ga" aria-hidden="true"><span class="a2gb">${pos == "br" || INAPP ? ICO.dots : ICO.share}</span><span class="a2gr">${pos == "tr" ? "↑" : "↓"}</span></div>`;
+    const close = () => d.remove();
+    d.addEventListener("click", (e) => (e.target == d || e.target.closest(".a2c,.a2ok")) && close());
+    document.body.appendChild(d);
+    d.querySelector(".a2ok").focus();
+  }
   function a2Sheet() {
+    if (IOS) return a2Guide();
     const st = IOS
       ? INAPP
         ? [`Bu sayfayı <b>Safari</b>'de aç (sağ üstteki menüden "Tarayıcıda aç").`, `Alttaki <b>Paylaş</b> simgesine dokun (kare ve yukarı ok).`, `Listeden <b>Ana Ekrana Ekle</b>'yi seç ve <b>Ekle</b>'ye dokun.`]
