@@ -70,9 +70,9 @@ const EUR = [
   'uel'  => ['uefa.europa', 'UEFA Avrupa Ligi', 'AL'],
   'uecl' => ['uefa.europa.conf', 'UEFA Konferans Ligi', 'KL'],
 ];
-// Büyük ulusal kupalar: anahtar => [ESPN kodu (Türkiye Kupası için TheSportsDB), Türkçe ad, ülke]
+// Büyük ulusal kupalar: anahtar => [ESPN kodu (Türkiye Kupası için Mackolik: mk:<lig kodu>), Türkçe ad, ülke]
 const CUP = [
-  'tk'  => ['tsdb:4960', 'Türkiye Kupası', 'tur'],
+  'tk'  => ['mk:TÜK', 'Türkiye Kupası', 'tur'], // 23 Aralık: TheSportsDB boş dönüyordu; fikstür ve skorlar Mackolik'ten
   'fa'  => ['eng.fa', 'İngiltere FA Cup', 'eng'],
   'efl' => ['eng.league_cup', 'İngiltere Lig Kupası', 'eng'],
   'cdr' => ['esp.copa_del_rey', 'İspanya Kral Kupası', 'esp'],
@@ -246,7 +246,7 @@ function team_name($src, $id, $raw, $lg) {
   if ($n !== false) return $cache[$key] = $n;
   $used = array_flip(db()->query('SELECT name FROM teams')->fetchAll(PDO::FETCH_COLUMN));
   $pick = null;
-  if ($src === 't') {
+  if ($src === 't' || $src === 'k') {
     /* TheSportsDB takımları: ESPN'den gelen Türk takımlarının adlarıyla eşle (aynı takım, aynı ad) */
     $c = db()->query("SELECT DISTINCT name FROM teams WHERE lg IN ('tur','tur2')")->fetchAll(PDO::FETCH_COLUMN);
     $c = array_values(array_unique(array_merge($c, name_lists()['lg']['tur'] ?? [])));
@@ -380,7 +380,49 @@ function tsdb_pull($lg, $leagueId) {
   }
   return $ok ? $n : -1;
 }
+/* ---------- Mackolik (Türkiye Kupası, 23 Aralık) ----------
+   vd.mackolik.com/livedata satırı: [0] maç no, [1] ev takım no, [2] ev, [3] dep. takım no, [4] dep., [5] durum kodu,
+   [6] durum yazısı, [12]/[13] skor, [16] saat, [35] tarih (GG/AA/YYYY), [36] lig bilgisi ([1] ülke, [3] ad, [9] kod, [11] spor). */
+function ext_src($src) { return strpos((string)$src, 'tsdb:') === 0 || strpos((string)$src, 'mk:') === 0; }
+function mk_feed($d) { return http_json('https://vd.mackolik.com/livedata?date=' . date('d/m/Y', strtotime($d . ' 12:00')), 30); }
+function mk_cup_store($lg, $code, $j) {
+  static $q = null;
+  if (!$q) $q = db()->prepare('INSERT INTO games(id,lg,ts,home,away,hid,aid,hs,as_,st,x,upd) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
+    ON DUPLICATE KEY UPDATE lg=VALUES(lg),ts=VALUES(ts),home=VALUES(home),away=VALUES(away),hs=IF(VALUES(hs) IS NULL,hs,VALUES(hs)),as_=IF(VALUES(as_) IS NULL,as_,VALUES(as_)),st=IF(st=\'post\' AND VALUES(st)<>\'post\',st,VALUES(st)),x=VALUES(x),upd=VALUES(upd)');
+  $n = 0;
+  foreach (($j['m'] ?? []) as $r) {
+    if (!is_array($r) || count($r) < 37 || !is_array($r[36])) continue;
+    $g = $r[36];
+    if ((string)($g[11] ?? '1') !== '1' || ($g[1] ?? '') !== 'Türkiye') continue;
+    $lgn = trim((string)($g[3] ?? ''));
+    if ((string)($g[9] ?? '') !== $code && !preg_match('/^(Ziraat\s+)?(Türkiye\s+)?Kupa(sı)?\b/u', $lgn)) continue;
+    if (preg_match('/Süper Kupa|Kadın|U\d\d|Gençler|Amatör/u', $lgn)) continue;
+    $dt = DateTime::createFromFormat('d/m/Y H:i', trim((string)($r[35] ?? '')) . ' ' . substr(trim((string)($r[16] ?? '')), 0, 5));
+    if (!$dt) continue;
+    $code5 = (int)$r[5]; $tx = trim((string)$r[6]);
+    $st = ($tx === 'MS' || $code5 === 4) ? 'post' : (in_array($code5, [1, 3, 5, 20], true) || $tx === 'IY' || $tx === 'UZ' ? 'in' : (in_array($code5, [0, 12], true) ? 'pre' : 'pp'));
+    $hn = team_name('k', (string)$r[1], (string)$r[2], 'tur');
+    $an = team_name('k', (string)$r[3], (string)$r[4], 'tur');
+    $note = preg_match('/(\d+)\.\s*Tur/u', $lgn, $mm) ? $mm[1] . '. tur' : trim(preg_replace('/^(Ziraat\s+)?(Türkiye\s+)?Kupa(sı)?\s*/u', '', $lgn));
+    $fin = $st === 'post';
+    $q->execute(['k' . $r[0], $lg, $dt->getTimestamp(), $hn, $an, 'k' . $r[1], 'k' . $r[3], $fin ? (int)$r[12] : null, $fin ? (int)$r[13] : null, $st, json_encode(['note' => $note], JSON_UNESCAPED_UNICODE), time()]);
+    $n++;
+  }
+  return $n;
+}
+function mk_pull($lg, $code) {
+  /* eski kaynaktan (TheSportsDB) kalmış, oynanmamış kayıtlar çift görünmesin */
+  try { db()->prepare("DELETE FROM games WHERE lg=? AND id LIKE 't%' AND st<>'post'")->execute([$lg]); } catch (Throwable $e) { }
+  $n = 0; $ok = 0;
+  for ($k = -3; $k <= 5; $k++) {
+    $j = mk_feed(addday(today(), $k));
+    if (!$j || !isset($j['m'])) continue;
+    $ok++; $n += mk_cup_store($lg, $code, $j);
+  }
+  return $ok ? $n : -1;
+}
 function pull($lg, $src, $from, $to) {
+  if (strpos($src, 'mk:') === 0) return mk_pull($lg, substr($src, 3));
   if (strpos($src, 'tsdb:') === 0) return tsdb_pull($lg, substr($src, 5));
   return espn_pull($lg, $src, $from, $to);
 }

@@ -34,7 +34,7 @@ if (!function_exists('curl_init')) { page('<p style="color:#c00">Sunucunda PHP c
 $tasks = [];
 $ss = season_start(); $end = strtotime(addday(today(), 5));
 foreach (all_sources() as $lg => $src) {
-  if (strpos($src, 'tsdb:') === 0) { $tasks[] = [$lg, $src, '', '']; continue; }
+  if (ext_src($src)) { $tasks[] = [$lg, $src, '', '']; continue; }
   for ($t = $ss; $t <= $end; $t = strtotime('+1 month', $t)) $tasks[] = [$lg, $src, date('Ymd', $t), date('Ymd', min($end, strtotime('+1 month -1 day', $t)))];
 }
 foreach (DOM as $lg => $d) for ($t = $ss - 365 * 86400; $t < $ss; $t = strtotime('+1 month', $t)) $tasks[] = [$lg, $d[0], date('Ymd', $t), date('Ymd', strtotime('+1 month -1 day', $t))];

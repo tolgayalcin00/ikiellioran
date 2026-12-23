@@ -74,7 +74,7 @@ try {
   try { $s = db()->prepare('SELECT id,k,note,by_,upd,r,s FROM tips WHERE g>=?'); $s->execute([date('Y-m-d', time() - 12 * 86400)]);
     foreach ($s as $r) $TP[$r['id']] = ['k' => $r['k'], 'n' => $r['note'], 'by' => $r['by_'], 'at' => (int)$r['upd']]; } catch (Throwable $e) { }
   $BT = json_decode(@file_get_contents(__DIR__ . '/backtest.json'), true);
-  $KC = []; foreach (all_sources() as $k => $src) if (strpos($src, 'tsdb:') !== 0 && comp_name($k) !== '') $KC[comp_name($k)] = $src;
+  $KC = []; foreach (all_sources() as $k => $src) if (!ext_src($src) && comp_name($k) !== '') $KC[comp_name($k)] = $src;
   $P = ['bt' => $BT, 'day' => $day, 'iddsrc' => $ir ? 'iddaa.com bülteni · ' . gunay($ir) . ' ' . date('H:i', $ir) : '', 'm' => $B['m'], 'f' => (object)$B['f'], 'nm' => (object)$B['nm'], 'gs' => (object)$B['gs'], 'ha' => (object)$B['ha'], 'st' => (object)$B['st'], 'stk' => (object)$B['stk'], 'stsrc' => (object)$B['stsrc'], 'xg' => (object)($B['xg'] ?? []), 'xgavg' => (object)($B['xgavg'] ?? []), 'sh' => (object)($B['sh'] ?? []), 'cal' => $B['cal'] ?? null, 'lu' => (object)($B['lu'] ?? []), 'ab' => (object)($B['ab'] ?? []), 'live' => (object)$live, 'idd' => (object)$idd, 'ie' => $IE, 'mk' => $MK, 'tips' => (object)$TP, 'ix' => $IX, 'lz' => $LZ, 'kc' => $KC];
   $json = json_encode($P, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
 } catch (Throwable $e) {

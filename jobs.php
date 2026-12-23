@@ -83,6 +83,8 @@ function job_mack() {
     $j = http_json(mk_url($d), 30);
     if (!$j || !isset($j['m'])) { $bad[] = $d; continue; }
     $ok++; $all = array_merge($all, mk_rows($j, $d));
+    /* 23 Aralık: Türkiye Kupası maçlarının skor ve durumu da buradan güncellenir */
+    foreach (all_sources() as $lg => $src) if (strpos($src, 'mk:') === 0) mk_cup_store($lg, substr($src, 3), $j);
   }
   if ($ok) {
     @file_put_contents(__DIR__ . '/cache/mack.json.tmp', json_encode($all, JSON_UNESCAPED_UNICODE));
@@ -120,7 +122,7 @@ function migrate5() {
 function season_todo() {
   $D = json_decode(meta('season_lgs') ?: '[]', true) ?: [];
   $o = [];
-  foreach (all_sources() as $lg => $src) if (strpos($src, 'tsdb:') !== 0 && !in_array($lg, $D, true)) $o[$lg] = $src;
+  foreach (all_sources() as $lg => $src) if (!ext_src($src) && !in_array($lg, $D, true)) $o[$lg] = $src;
   return $o;
 }
 function job_season() {
@@ -670,7 +672,7 @@ function build_base() {
     $c = comp_name($lg) . ' · ' . (is_league($lg) ? 'lig maçı' : (($x['note'] ?? '') ?: (isset(EUR[$lg]) ? 'maç' : 'kupa maçı')));
     $m = ['id' => $id, 'g' => date('Y-m-d', $g['ts']), 'h' => $g['home'], 'a' => $g['away'], 't' => date('H:i', $g['ts']), 'c' => $c, 'lh' => $p['lh'], 'la' => $p['la'], 'lite' => 1, 'notes' => $p['notes'], 'auto' => 1];
     /* 21 Aralık: tarayıcının canlı skor için yalnızca bu ligi sorması için ESPN kodu */
-    $src = $SRC[$lg] ?? ''; if ($src !== '' && strpos($src, 'tsdb:') !== 0) $m['k'] = $src;
+    $src = $SRC[$lg] ?? ''; if ($src !== '' && !ext_src($src)) $m['k'] = $src;
     if (!empty($p['fm'])) $m['fm'] = $p['fm'];
     /* 20 Aralık: tek model M3. Lig maçında M3 varsa ana değer odur; kupa/Avrupa maçlarında kendi modeli kalır */
     if (!empty($p['m3']['lh'])) { $m['lh'] = $p['m3']['lh']; $m['la'] = $p['m3']['la']; if (!empty($p['m3']['fm'])) $m['fm'] = $p['m3']['fm']; if (!empty($p['m3']['notes'])) $m['notes'] = $p['m3']['notes']; $m['m3'] = $p['m3']; }
@@ -969,7 +971,7 @@ function job_lineups() {
   $q = db()->prepare('INSERT INTO lineups(id,j,upd) VALUES(?,?,?) ON DUPLICATE KEY UPDATE j=VALUES(j),upd=VALUES(upd)');
   $n = 0; $c = 0;
   foreach ($s->fetchAll() as $g) {
-    if (!isset($src[$g['lg']]) || strpos($src[$g['lg']], 'tsdb:') === 0) continue;
+    if (!isset($src[$g['lg']]) || ext_src($src[$g['lg']])) continue;
     if (++$c > 25) break;
     $j = http_json('https://site.api.espn.com/apis/site/v2/sports/soccer/' . $src[$g['lg']] . '/summary?event=' . substr($g['id'], 1));
     if (!$j || empty($j['rosters'])) continue;
