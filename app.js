@@ -616,7 +616,7 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
   /* Alt bilgi (bülten, maç ve profil sayfalarında) */
   const footHTML = () => `<footer class="ft">
 <div class="ft-top"><a class="ft-brand" href="#" data-ft=""><img src="logo.svg?v=7" alt="" width="34" height="34">ikiellioran</a><p>İstatistiğe dayalı toplam gol tahminleri, Üst sinyalleri ve iddaa oranları.</p></div>
-<nav class="ft-nav" aria-label="Alt menü"><button type="button" data-ft="">Bülten</button><button type="button" data-ft="trend">Trendler</button><button type="button" data-ft="dogruluk">Doğruluk</button><button type="button" data-ft="profil">Profilim</button><button type="button" data-ft="top">Yukarı ↑</button></nav>
+<nav class="ft-nav" aria-label="Alt menü"><button type="button" data-ft="">Bülten</button><button type="button" data-ft="trend">Trendler</button><button type="button" data-ft="dogruluk">Model doğruluğu</button><button type="button" data-ft="ozel">Kendi maçını analiz et</button><button type="button" data-ft="profil">Profilim</button><button type="button" data-ft="top">Yukarı ↑</button></nav>
 <dl class="ft-info"><div><dt>Son güncelleme</dt><dd>${esc(DAY.data || "")}</dd></div><div><dt>Kaynaklar</dt><dd>ESPN · iddaa.com · Mackolik</dd></div><div><dt>Kapsam</dt><dd>40'tan fazla lig · 3 Avrupa kupası · 8 ulusal kupa</dd></div></dl>
 <div class="ft-warn"><span class="ft-18">18+</span><p>Tahminler garanti değildir; kaybetmeyi göze alamayacağın parayla oynama. Türkiye'de yalnızca lisanslı kanallar yasaldır. Sonuçlar 90 dakikaya göredir; oranlar yalnızca bilgi içindir.</p></div>
 <p class="ft-copy">© ${String(DAY.today || "").slice(0, 4) || new Date().getFullYear()} ikiellioran</p></footer>`;
@@ -1725,8 +1725,6 @@ ${banko(DM)}
 
 ${DM.length ? "" : `<section class="empty"><b>${esc(dayLong(day))}</b><p>Kapsadığımız liglerde bu tarihte maç yok. Bazı ligler kış arasında; bültenin geri kalanı aşağıda.</p><button class="btn" id="nxd">Maç olan ilk güne git →</button></section>`}
 <section class="bnk bul">${DM.length ? `<div class="bnh"><h2>Tüm maçlar</h2></div>` : ""}${DM.length ? lbN(bbar, BL.length, "maç" + bulRes(BL)) : ""}${DM.length && !BL.length ? '<p class="emptyp">Bu filtreye uyan maç yok.</p>' : ""}${groups.map((g) => `<section class="grp"><div class="gh" style="--gc:${CC[g.n] || "#0c0c0e"}"><h2>${esc(g.n)}</h2><span>${g.m.length} maç</span></div>${SGH}<ol class="sgo2">${g.m.map(bulRow).join("")}</ol></section>`).join("")}${restSec(day)}</section>
-<div class="ctas"><button class="cta" data-ft="dogruluk"><div><b>Model doğruluğu</b><span>Model %60 dediğinde gerçekte ne kadar tuttu?</span></div><span class="arr">→</span></button></div>
-<button class="cta" data-id="ozel"><div><b>Kendi maçını analiz et</b><span>Gol ortalamalarını gir, olasılıkları gör</span></div><span class="arr">→</span></button>
 </div>${hintBtn()}${footHTML()}</div>`;
     wireRows(app);
     lbWire(app, LBS, bulletin);
