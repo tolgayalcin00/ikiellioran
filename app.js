@@ -558,6 +558,102 @@ ${lbN(bar, rows.length, "takım")}
     });
   }
 
+  /* ===== Geçmiş (23 Aralık) =====
+     Son 20 günün biten maçları sunucuda skorlar bilinmiyormuş gibi bugünkü algoritmayla yeniden hesaplanır
+     (modeller yalnızca maç saatinden önceki maçları kullanır). Sinyal, ana sayfadaki kuralın aynısıyla (sigItems) seçilir,
+     sonra gerçek skorla karşılaştırılır. Rapor: özet, tarihe göre ve lige göre. */
+  let GEC = null;
+  function gecmisPage() {
+    const head = `<div class="w"><button class="back" id="bk">← Bülten</button><h1 class="pgt">Geçmiş</h1>`;
+    const wire = () => {
+      const b = document.getElementById("bk");
+      if (b) b.onclick = () => goBack();
+    };
+    if (!GEC) {
+      app.innerHTML = head + `<p class="sint">Son 20 günün maçları hesaplanıyor…</p></div>`;
+      wire();
+      fetch("api.php?a=gecmis")
+        .then((r) => r.json())
+        .then((j) => {
+          GEC = j && j.m ? j : { m: [], pending: 1 };
+          if (view == "gecmis") gecmisPage();
+        })
+        .catch(() => {
+          app.innerHTML = head + `<p class="sint">Geçmiş verisi şu an alınamadı. Biraz sonra yeniden dene.</p>${footHTML()}</div>`;
+          wire();
+        });
+      return;
+    }
+    if (GEC.pending || !GEC.m.length) {
+      app.innerHTML = head + `<p class="sint">Geçmiş raporu henüz hazır değil; sunucu birkaç dakika içinde hazırlar.</p>${footHTML()}</div>`;
+      GEC = null;
+      return wire();
+    }
+    const nw = () => ({ n: 0, s: 0, w: 0, os: 0, on: 0, wos: 0, won: 0, g: [0, 0], t: [0, 0] });
+    const T = nw(), D = {}, L = {}, LIST = {};
+    GEC.m.forEach((r) => {
+      const m = { id: r.id, g: r.g, t: r.t, c: r.c, h: r.h, a: r.a, lh: r.lh, la: r.la },
+        st = { st: "post", s: r.s, ht: r.ht },
+        lg = comp(m),
+        d = D[r.g] || (D[r.g] = nw()),
+        l = L[lg] || (L[lg] = nw());
+      [T, d, l].forEach((x) => x.n++);
+      sigItems(m).forEach((x) => {
+        const res = evalBet(x.k, st),
+          o = (r.o || {})[x.k] || null,
+          won = res == "W";
+        if (res != "W" && res != "L") return;
+        [T, d, l].forEach((z) => {
+          z.s++;
+          if (won) z.w++;
+          if (o) (z.os += o, z.on++);
+          if (won && o) (z.wos += o, z.won++);
+          const k = x.t == "g" ? "g" : "t";
+          z[k][0]++;
+          if (won) z[k][1]++;
+        });
+        (LIST[r.g] || (LIST[r.g] = [])).push({ m, r, x, won, o });
+      });
+    });
+    const rt = (z) => (z.s ? Math.round((z.w / z.s) * 100) : 0);
+    const cls = (z) => (z.s < 5 ? "" : z.w / z.s >= LGOK ? " gok" : z.w / z.s < LGBAD ? " gbad" : "");
+    const od = (s, n) => (n ? oddf(s / n) : "—");
+    const days = Object.keys(D).sort().reverse();
+    const dayRows = days
+      .map((g) => {
+        const z = D[g],
+          it = (LIST[g] || []).sort((a, b) => (a.m.t + a.m.h).localeCompare(b.m.t + b.m.h));
+        return `<details class="gday"><summary><span class="gd">${esc(dayShort(g))}</span><span class="num">${z.n}</span><span class="num">${z.s}</span><span class="num">${z.w}</span><span class="num gr${cls(z)}">${z.s ? "%" + rt(z) : "—"}</span></summary>${
+          it.length
+            ? `<ol class="glist">${it
+                .map(
+                  (e) =>
+                    `<li class="${e.won ? "w" : "l"}"><span class="gxt num">${esc(e.m.t)}</span><span class="gxm"><b>${esc(e.m.h)} <em class="num">${e.r.s[0]}–${e.r.s[1]}</em> ${esc(e.m.a)}</b><small>${esc(comp(e.m))} · ${esc(mkName(e.x.k))} · ${pc(e.x.p)}${e.o ? " · oran " + oddf(e.o) : ""}</small></span><span class="gxr">${e.won ? "✓" : "✗"}</span></li>`,
+                )
+                .join("")}</ol>`
+            : `<p class="emptyp">Bu gün sinyal çıkmadı.</p>`
+        }</details>`;
+      })
+      .join("");
+    const lgRows = Object.entries(L)
+      .filter(([, z]) => z.s)
+      .sort((a, b) => b[1].s - a[1].s || b[1].w / b[1].s - a[1].w / a[1].s)
+      .map(([c, z]) => `<tr><td class="nohi">${esc(c)}</td><td class="num">${z.s}</td><td class="num">${z.w}</td><td class="num gr${cls(z)}">%${rt(z)}</td><td class="num">${od(z.os, z.on)}</td></tr>`)
+      .join("");
+    const nos = Object.entries(L).filter(([, z]) => !z.s).length;
+    const cell = (v, l) => `<div><b class="num">${v}</b><span>${l}</span></div>`;
+    app.innerHTML =
+      head +
+      `<p class="sint">${esc(dayShort(GEC.from))} – ${esc(dayShort(GEC.to))} arasında biten ${T.n} maç, skorlar bilinmiyormuş gibi bugünkü algoritmayla yeniden tahmin edildi. Her maç için yalnızca o maçtan önce oynanmış maçlar kullanıldı; sinyaller ana sayfadaki kuralla seçildi (gol %67 ve üstü ya da taraf sinyali; ikisi varsa yüksek olan), sonra gerçek skorla karşılaştırıldı.</p>
+<section class="pane gec">
+<div class="karne k3 gsum">${cell(`${T.w}/${T.s}`, "<em>Tutan</em>sinyal")}${cell(T.s ? "%" + rt(T) : "—", "<em>İsabet</em>tüm sinyaller")}${cell(od(T.os, T.on), `<em>Oran</em>ortalama${T.on && T.on < T.s ? ` · ${T.on} sinyalde` : ""}`)}</div>
+<div class="karne gsum2">${cell(`${T.g[1]}/${T.g[0]}`, `<em>Gol</em>${T.g[0] ? "%" + Math.round((T.g[1] / T.g[0]) * 100) : "—"}`)}${cell(`${T.t[1]}/${T.t[0]}`, `<em>Taraf</em>${T.t[0] ? "%" + Math.round((T.t[1] / T.t[0]) * 100) : "—"}`)}</div>
+<div class="sec"><h3>Tarihe göre</h3><div class="ghd"><span>Gün</span><span>Maç</span><span>Sinyal</span><span>Tutan</span><span>İsabet</span></div>${dayRows}<p class="hint">Bir güne dokununca o günün sinyalleri ve skorları açılır.</p></div>
+<div class="sec"><h3>Lige göre</h3><table class="stt"><thead><tr><th>Turnuva</th><th>Sinyal</th><th>Tutan</th><th>İsabet</th><th>Ort. oran</th></tr></thead><tbody>${lgRows || `<tr><td colspan="5">Sinyal yok.</td></tr>`}</tbody></table>${nos ? `<p class="hint">${nos} turnuvada bu dönemde sinyal çıkmadı.</p>` : ""}</div>
+<p class="hint">Oranlar iddaa'dan; yalnızca oranı kayıtlı sinyaller ortalamaya girer. Tahmin hesabında oran, xG ve sakat/cezalı bilgisi kullanılmadı. 5'ten az sinyalli satırlar renklendirilmez. Rapor günde bir kez yenilenir.</p></section>${footHTML()}</div>`;
+    wire();
+  }
+
   /* ===== Model doğruluğu sayfası ===== */
   /* Geriye dönük kör test: eski ve yeni model karşılaştırması (maç sonuçları bilinmeden) */
   /* üç modelin aynı maçlarda karşılaştırması (kör test) */
@@ -616,7 +712,7 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
   /* Alt bilgi — 23 Aralık: en sade hâl; üst menüde olan bağlantılar tekrar edilmez */
   const footHTML = () => `<footer class="ft ft3">
 <div class="ft-row"><a class="ft-brand" href="#" data-ft=""><img src="logo.svg?v=7" alt="" width="22" height="22">ikiellioran</a><button type="button" class="ft-up" data-ft="top">Yukarı ↑</button></div>
-<nav class="ft-links" aria-label="Alt menü"><button type="button" data-ft="dogruluk">Model doğruluğu</button><button type="button" data-ft="ozel">Kendi maçını analiz et</button></nav>
+<nav class="ft-links" aria-label="Alt menü"><button type="button" data-ft="gecmis">Geçmiş</button><button type="button" data-ft="dogruluk">Model doğruluğu</button><button type="button" data-ft="ozel">Kendi maçını analiz et</button></nav>
 <p class="ft-small">Son güncelleme ${esc(DAY.data || "—")} · ESPN, iddaa.com, Mackolik</p>
 <p class="ft-small"><b>18+</b> Tahminler garanti değildir; kaybetmeyi göze alamayacağın parayla oynama. Türkiye'de yalnızca lisanslı kanallar yasaldır. Sonuçlar 90 dakikaya göredir, oranlar bilgi içindir.</p>
 <p class="ft-small">© ${String(DAY.today || "").slice(0, 4) || new Date().getFullYear()} ikiellioran</p></footer>`;
@@ -3226,6 +3322,8 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
       trendPage();
     } else if (h == "dogruluk") {
       calPage();
+    } else if (h == "gecmis") {
+      gecmisPage();
     } else if (h == "ozel") {
       custom = custom || cm();
       detail(custom, true);

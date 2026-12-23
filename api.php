@@ -22,6 +22,16 @@ try {
     exit;
   }
 
+  /* Geçmiş sayfası (23 Aralık): son 20 günün kör yeniden hesaplanmış maçları; dosya yoksa bir kez burada üretilir */
+  if ($a === 'gecmis') {
+    $f = __DIR__ . '/cache/gecmis.json';
+    if (!is_file($f) && lock_get('gecmis', 600)) { @set_time_limit(600); $r = build_gecmis(); if ($r >= 0) meta('gecmis_day', today()); lock_free('gecmis'); }
+    if (!is_file($f)) { out(['pending' => 1]); exit; }
+    header('Cache-Control: public, max-age=600');
+    readfile($f);
+    exit;
+  }
+
   $in = json_decode(file_get_contents('php://input') ?: '{}', true) ?: [];
   $tok = $_SERVER['HTTP_X_TOKEN'] ?? '';
   $user = function () use ($tok) {

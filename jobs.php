@@ -41,6 +41,10 @@ function run_due($force = '') {
   if (defined('APIF_KEY') && APIF_KEY && ($force === 'injuries' || $now - (int)meta('t_inj') >= 6 * 3600) && lock_get('inj', 600)) {
     meta('t_inj', $now); $out[] = job_injuries(); lock_free('inj'); build_base();
   }
+  /* Geçmiş sayfası (23 Aralık): son 20 günün biten maçları, günde bir kez kör olarak yeniden hesaplanır */
+  if (($force === 'gecmis' || meta('gecmis_day') !== today()) && lock_get('gecmis', 600)) {
+    $r = build_gecmis(); if ($r >= 0) meta('gecmis_day', today()); $out[] = "geçmiş: $r maç"; lock_free('gecmis');
+  }
   /* Mackolik/Sahadan skorları: son 2 gün + bugün, 3 dakikada bir (ESPN'e ulaşılamasa da sonuçlar gelsin) */
   if (($force === 'mack' || $force === 'live' || $now - (int)meta('t_mack') >= 170) && lock_get('mack', 120)) {
     meta('t_mack', $now); $out[] = job_mack(); lock_free('mack');
@@ -750,6 +754,57 @@ function build_base() {
   // eski kayıtları temizle (40 günden eski tahmin ve oranlar)
   db()->prepare('DELETE FROM preds WHERE ts<?')->execute([$now - 400 * 86400]);
   return count($out['m']);
+}
+
+/* ================= Geçmiş (23 Aralık) =================
+   Son $days günün biten maçları, skor bilinmiyormuş gibi bugünkü algoritmayla yeniden tahmin edilir:
+   modeller (M3, kupa, Avrupa) yalnızca maç saatinden ÖNCEKİ maçları kullanır; xG verisi oynanmış maçlarda hiç kullanılmaz.
+   Sinyal seçimi tarayıcıda, ana sayfadaki kuralın aynısıyla yapılır. Çıktı: cache/gecmis.json */
+function build_gecmis($days = 20) {
+  @set_time_limit(600);
+  $now = time(); $t0 = today();
+  $from = strtotime(addday($t0, -$days) . ' 00:00'); $to = strtotime($t0 . ' 00:00');
+  $s = db()->prepare('SELECT id,lg,ts,home,away,hs,as_,st,x FROM games WHERE ts>=? ORDER BY ts'); $s->execute([season_start() - 370 * 86400]);
+  $GP = $s->fetchAll();
+  foreach ($GP as &$g) { $g['ts'] = (int)$g['ts']; $g['hs'] = $g['hs'] === null ? null : (int)$g['hs']; $g['as_'] = $g['as_'] === null ? null : (int)$g['as_']; $g['xd'] = json_decode($g['x'] ?: '{}', true) ?: []; } unset($g);
+  $ss = season_start();
+  $G = array_values(array_filter($GP, function ($g) use ($ss) { return $g['ts'] >= $ss; }));
+  $pk = function ($x, $y) { return $x < $y ? "$x|$y" : "$y|$x"; };
+  $HHM = [];
+  $s = db()->prepare("SELECT ts,home,away,hs,as_ FROM games WHERE st='post' AND hs IS NOT NULL AND ts>=? ORDER BY ts"); $s->execute([$now - (7 * 366 + 30) * 86400]);
+  foreach ($s as $r) $HHM[$pk($r['home'], $r['away'])][] = [(int)$r['ts'], $r['home'], $r['away'], (int)$r['hs'], (int)$r['as_']];
+  $byT = [];
+  foreach ($GP as $g) if ($g['st'] === 'post' && $g['hs'] !== null) { $byT[$g['home']][] = $g; $byT[$g['away']][] = $g; }
+  $cache = []; $R = []; $ids = [];
+  foreach ($G as $g) {
+    if ($g['ts'] < $from || $g['ts'] >= $to || $g['st'] !== 'post' || $g['hs'] === null) continue;
+    $lg = $g['lg'];
+    if (!in_bulletin($lg) || is_youth($g['home']) || is_youth($g['away'])) continue;
+    $p = null;
+    if (is_league($lg)) {
+      $p = model_dom3($G, $g, $HHM[$pk($g['home'], $g['away'])] ?? [], $byT);
+      if (!$p || empty($p['lh'])) $p = model_dom($G, $GP, $g, $HHM[$pk($g['home'], $g['away'])] ?? []);
+    } elseif (isset(EUR[$lg])) $p = model_eur($G, $g);
+    else $p = model_cup($G, $g, $cache);
+    if (!$p || !($p['lh'] > 0) || !($p['la'] > 0)) continue;
+    $x = $g['xd'];
+    $c = comp_name($lg) . ' · ' . (is_league($lg) ? 'lig maçı' : (($x['note'] ?? '') ?: (isset(EUR[$lg]) ? 'maç' : 'kupa maçı')));
+    $R[] = ['id' => $g['id'], 'g' => date('Y-m-d', $g['ts']), 't' => date('H:i', $g['ts']), 'c' => $c, 'h' => $g['home'], 'a' => $g['away'],
+      'lh' => round($p['lh'], 2), 'la' => round($p['la'], 2), 's' => [$g['hs'], $g['as_']]] + (isset($x['ht']) ? ['ht' => $x['ht']] : []);
+    $ids[] = $g['id'];
+  }
+  /* o günlerin iddaa oranları (varsa) */
+  $O = [];
+  foreach (array_chunk($ids, 400) as $ch) {
+    $in = implode(',', array_fill(0, count($ch), '?'));
+    try { $q = db()->prepare("SELECT id,o25,o35,u25,u35,kgv,kgy,ms1,msx,ms2,c1x,c12,cx2 FROM odds WHERE id IN ($in)"); $q->execute($ch); } catch (Throwable $e) { continue; }
+    foreach ($q as $r) { $o = []; foreach (['o25' => 'Üst 2.5', 'o35' => 'Üst 3.5', 'u25' => 'Alt 2.5', 'u35' => 'Alt 3.5', 'kgv' => 'KG Var', 'kgy' => 'KG Yok', 'ms1' => '1', 'msx' => 'X', 'ms2' => '2', 'c1x' => '1X', 'c12' => '12', 'cx2' => 'X2'] as $cc => $k) if (isset($r[$cc]) && $r[$cc] !== null) $o[$k] = (float)$r[$cc]; if ($o) $O[$r['id']] = $o; }
+  }
+  foreach ($R as &$m) if (isset($O[$m['id']])) $m['o'] = $O[$m['id']]; unset($m);
+  @mkdir(__DIR__ . '/cache', 0755, true);
+  file_put_contents(__DIR__ . '/cache/gecmis.json.tmp', json_encode(['built' => $now, 'from' => addday($t0, -$days), 'to' => addday($t0, -1), 'days' => $days, 'm' => $R], JSON_UNESCAPED_UNICODE));
+  rename(__DIR__ . '/cache/gecmis.json.tmp', __DIR__ . '/cache/gecmis.json');
+  return count($R);
 }
 
 /* ================= Eski sezonlar (aralarındaki maçlar için, son 5 yıl) =================
