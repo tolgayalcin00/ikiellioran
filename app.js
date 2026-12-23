@@ -613,13 +613,16 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
     hiNums(app.querySelector(".pane"));
   }
 
-  /* Alt bilgi (bülten, maç ve profil sayfalarında) */
-  const footHTML = () => `<footer class="ft">
-<div class="ft-top"><a class="ft-brand" href="#" data-ft=""><img src="logo.svg?v=7" alt="" width="34" height="34">ikiellioran</a><p>İstatistiğe dayalı toplam gol tahminleri, Üst sinyalleri ve iddaa oranları.</p></div>
-<nav class="ft-nav" aria-label="Alt menü"><button type="button" data-ft="">Bülten</button><button type="button" data-ft="trend">Trendler</button><button type="button" data-ft="dogruluk">Model doğruluğu</button><button type="button" data-ft="ozel">Kendi maçını analiz et</button><button type="button" data-ft="profil">Profilim</button><button type="button" data-ft="top">Yukarı ↑</button></nav>
-<dl class="ft-info"><div><dt>Son güncelleme</dt><dd>${esc(DAY.data || "")}</dd></div><div><dt>Kaynaklar</dt><dd>ESPN · iddaa.com · Mackolik</dd></div><div><dt>Kapsam</dt><dd>40'tan fazla lig · 3 Avrupa kupası · 8 ulusal kupa</dd></div></dl>
+  /* Alt bilgi (bülten, maç ve profil sayfalarında) — 23 Aralık: sade, iki sütun bağlantı */
+  const footHTML = () => {
+    const l = (ft, t) => `<li><button type="button" data-ft="${ft}">${t}</button></li>`;
+    return `<footer class="ft ft2">
+<div class="ft-top"><a class="ft-brand" href="#" data-ft=""><img src="logo.svg?v=7" alt="" width="28" height="28">ikiellioran</a><p>İstatistiğe dayalı gol ve taraf sinyalleri, iddaa oranları.</p></div>
+<nav class="ft-cols" aria-label="Alt menü"><div><h2>Bülten</h2><ul>${l("", "Günün maçları")}${l("oneriler", "Öneriler")}${l("gol", "Beklenen gol")}${l("seri", "Seriler")}${l("trend", "Trendler")}</ul></div><div><h2>Araçlar</h2><ul>${l("dogruluk", "Model doğruluğu")}${l("ozel", "Kendi maçını analiz et")}${l("profil", "Profilim · Kuponlarım")}</ul></div></nav>
+<p class="ft-meta">Son güncelleme ${esc(DAY.data || "—")} · Kaynaklar: ESPN, iddaa.com, Mackolik</p>
 <div class="ft-warn"><span class="ft-18">18+</span><p>Tahminler garanti değildir; kaybetmeyi göze alamayacağın parayla oynama. Türkiye'de yalnızca lisanslı kanallar yasaldır. Sonuçlar 90 dakikaya göredir; oranlar yalnızca bilgi içindir.</p></div>
-<p class="ft-copy">© ${String(DAY.today || "").slice(0, 4) || new Date().getFullYear()} ikiellioran</p></footer>`;
+<div class="ft-end"><span>© ${String(DAY.today || "").slice(0, 4) || new Date().getFullYear()} ikiellioran</span><button type="button" data-ft="top">Yukarı ↑</button></div></footer>`;
+  };
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-ft]");
     if (!b) return;
