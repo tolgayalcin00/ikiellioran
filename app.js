@@ -955,34 +955,24 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
     const b = (ft, t, s) => `<button type="button" data-ft="${ft}" title="${esc(s)}"><span>${t}</span></button>`;
     return `<nav class="hlk hlt" aria-label="Kısayollar">${b("oneriler", "Öneriler", nt ? `Editör · ${nt} ${dl}` : "Editör tercihleri")}${b("gol", "Beklenen gol", "5 günün maçları beklenen gole göre")}${b("seri", "Seriler", ns ? `${ns} seri · ${dl}` : "En uzun seriler")}${b("trend", "Trendler", "Lig sıralamaları")}</nav>`;
   }
-  /* sinyal karnesi: sitede yüklü geçmiş günlerde ana sayfa listesindeki seçenekler */
-  function karne() {
-    const yd = yday();
-    let n = 0, w = 0, yn = 0, yw = 0, os = 0, on = 0;
-    /* 23 Aralık: "Dün tutan" dünün sinyal listesindeki tüm sinyalleri (gol + taraf) sayar */
+  /* sinyal karnesi (23 Aralık): geçmiş bir günde o günün, bugün ve ileri günlerde dünün sinyal listesi.
+     Listede gösterilen tüm sinyaller (gol + taraf) sayılır: tutan / sonuçlanan ve sinyallerin ortalama iddaa oranı. */
+  function karne(d) {
+    const ref = d && d < DAY.today ? d : yday(),
+      lb = ref == yday() ? "Dün" : esc(dayShort(ref));
+    let n = 0, w = 0, os = 0, on = 0;
     M.forEach((m) => {
-      if ((m.g || DAY.today) != yd) return;
+      if ((m.g || DAY.today) != ref) return;
       sigItems(m).forEach((x) => {
         const r = evalBet(x.k, stOf(m));
-        if (r == "W" || r == "L") (yn++, r == "W" && yw++);
+        if (r == "W" || r == "L") (n++, r == "W" && w++);
+        const o = iddO(m, x.k);
+        if (o) (os += o, on++);
       });
     });
-    M.forEach((m) => {
-      const g = m.g || DAY.today;
-      if (g >= DAY.today) return;
-      const s = homePick(m);
-      if (!s) return;
-      const r = evalBet(s.k, stOf(m));
-      if (r != "W" && r != "L") return;
-      n++;
-      if (r == "W") w++;
-
-      const o = iddO(m, s.k);
-      if (o) (os += o, on++);
-    });
-    if (!n) return "";
-    const it = (v, l, c) => `<div><b class="num${c ? " " + c : ""}">${v}</b><span>${l}</span></div>`;
-    return `<div class="karne">${it("%" + Math.round((w / n) * 100), `<em>Gol</em>${n} maç`, w * 100 >= n * 65 ? "vgood" : w * 100 < n * 55 ? "vbad" : "")}${it(yn ? `${yw}/${yn}` : "—", "<em>Dün</em>tutan")}${it(on ? oddf(os / on) : "—", "<em>Oran</em>ort.")}</div>`;
+    if (!n && !on) return "";
+    const it = (v, l) => `<div><b class="num">${v}</b><span>${l}</span></div>`;
+    return `<div class="karne">${it(n ? `${w}/${n}` : "—", `<em>${lb}</em>tutan`)}${it(on ? oddf(os / on) : "—", "<em>Oran</em>ortalama")}</div>`;
   }
   function liveBar(DM) {
     const L = DM.filter((m) => {
@@ -1216,7 +1206,7 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
       nG = all.filter((x) => x.it.some((i) => i.t == "g")).length,
       nS = all.filter((x) => x.it.some((i) => i.t == "s")).length;
     const head = `<div class="bnh"><h2>${day == DAY.today ? "Günün sinyalleri" : esc(dayShort(day)) + " · sinyaller"}</h2><span>${all.length ? `${all.length}/${DM.length} maçta sinyal · ${nG} gol, ${nS} taraf` : "Bu gün sinyal yok."}</span></div>`;
-    const kar = karne();
+    const kar = karne(day);
     if (!all.length) return `<section class="bnk">${head}${kar}</section>`;
     const keys = [...new Set(all.flatMap((x) => x.it.map((i) => i.k)))];
     const bar = lbar(
