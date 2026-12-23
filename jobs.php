@@ -45,6 +45,10 @@ function run_due($force = '') {
   if (($force === 'gecmis' || meta('gecmis_day') !== today()) && lock_get('gecmis', 600)) {
     $r = build_gecmis(); if ($r >= 0) meta('gecmis_day', today()); $out[] = "geçmiş: $r maç"; lock_free('gecmis');
   }
+  /* kart verisi (24 Aralık): 10 dakikada bir küçük parça */
+  if (($force === 'cards' || $now - (int)meta('t_cards') >= 600) && lock_get('cards', 300)) {
+    meta('t_cards', $now); $r = job_cards($force === 'cards' ? 120 : 40); lock_free('cards'); if ($r) $out[] = $r;
+  }
   /* Mackolik/Sahadan skorları: son 2 gün + bugün, 3 dakikada bir (ESPN'e ulaşılamasa da sonuçlar gelsin) */
   if (($force === 'mack' || $force === 'live' || $now - (int)meta('t_mack') >= 170) && lock_get('mack', 120)) {
     meta('t_mack', $now); $out[] = job_mack(); lock_free('mack');
@@ -104,7 +108,7 @@ function job_mack() {
 }
 function migrate() {
   $sv = (int)meta('schema');
-  if ($sv >= 6) return;
+  if ($sv >= 6) { migrate7(); return; }
   if ($sv >= 5) { migrate6(); return; }
   if ($sv >= 4) { migrate5(); migrate6(); return; }
   foreach (['ALTER TABLE odds ADD COLUMN u25 DECIMAL(5,2) NULL', 'ALTER TABLE odds ADD COLUMN u35 DECIMAL(5,2) NULL',
@@ -114,6 +118,60 @@ function migrate() {
   meta('schema', 4);
   migrate5();
   migrate6();
+}
+/* şema 7 (24 Aralık): kart verisi — ESPN maç detayından sarı/kırmızı kart, faul ve hakem (kart bahsi çalışması için) */
+function migrate7() {
+  if ((int)meta('schema7') === 1) return;
+  try { db()->exec("CREATE TABLE IF NOT EXISTS cards (id VARCHAR(24) PRIMARY KEY, lg VARCHAR(16), ts INT, yh TINYINT NULL, ya TINYINT NULL, rh TINYINT NULL, ra TINYINT NULL, fh TINYINT NULL, fa TINYINT NULL, ref VARCHAR(80) NULL, ok TINYINT DEFAULT 0, tries TINYINT DEFAULT 0, upd INT, KEY ts (ts)) CHARSET=utf8mb4"); meta('schema7', 1); } catch (Throwable $e) { }
+}
+/* Kart verisi toplama (24 Aralık): biten ESPN maçlarının detayını sırayla okur (en yeniden eskiye, çalışma başına en çok $per maç).
+   Kaynak: boxscore istatistikleri (yellowCards, redCards, foulsCommitted); yoksa olay listesinden sayılır. Hakem: gameInfo.officials. */
+function job_cards($per = 40) {
+  migrate7();
+  $now = time(); $src = all_sources(); $ss = season_start();
+  $s = db()->prepare("SELECT g.id,g.lg,g.ts FROM games g LEFT JOIN cards c ON c.id=g.id WHERE g.id LIKE 'e%' AND g.st='post' AND g.ts>=? AND g.ts<? AND (c.id IS NULL OR (c.ok=0 AND c.tries<3 AND c.upd<?)) ORDER BY g.ts DESC LIMIT 400");
+  $s->execute([$ss, $now - 3 * 3600, $now - 6 * 3600]);
+  $q = db()->prepare('INSERT INTO cards(id,lg,ts,yh,ya,rh,ra,fh,fa,ref,ok,tries,upd) VALUES(?,?,?,?,?,?,?,?,?,?,?,1,?) ON DUPLICATE KEY UPDATE yh=VALUES(yh),ya=VALUES(ya),rh=VALUES(rh),ra=VALUES(ra),fh=VALUES(fh),fa=VALUES(fa),ref=VALUES(ref),ok=VALUES(ok),tries=tries+1,upd=VALUES(upd)');
+  $n = 0; $ok = 0; $t0 = microtime(true);
+  foreach ($s->fetchAll() as $g) {
+    if (!isset($src[$g['lg']]) || ext_src($src[$g['lg']])) continue;
+    if ($n >= $per || microtime(true) - $t0 > 90) break;
+    $n++;
+    $j = http_json('https://site.api.espn.com/apis/site/v2/sports/soccer/' . $src[$g['lg']] . '/summary?event=' . substr($g['id'], 1), 20);
+    $Y = [null, null]; $R = [null, null]; $F = [null, null]; $ref = null; $side = [];
+    if ($j) {
+      foreach (($j['boxscore']['teams'] ?? []) as $i => $T) {
+        $k = ($T['homeAway'] ?? ($i ? 'away' : 'home')) === 'away' ? 1 : 0;
+        if (isset($T['team']['id'])) $side[(string)$T['team']['id']] = $k;
+        foreach (($T['statistics'] ?? []) as $z) {
+          $v = isset($z['displayValue']) && is_numeric($z['displayValue']) ? (int)$z['displayValue'] : null;
+          if (($z['name'] ?? '') === 'yellowCards') $Y[$k] = $v;
+          if (($z['name'] ?? '') === 'redCards') $R[$k] = $v;
+          if (($z['name'] ?? '') === 'foulsCommitted') $F[$k] = $v;
+        }
+      }
+      /* istatistik yoksa olaylardan say */
+      if ($Y[0] === null || $Y[1] === null) {
+        $ey = [0, 0]; $er = [0, 0]; $seen = 0;
+        foreach (($j['keyEvents'] ?? []) as $e) {
+          $tx = strtolower($e['type']['text'] ?? ($e['type']['type'] ?? ''));
+          $tid = (string)($e['team']['id'] ?? '');
+          if (!isset($side[$tid])) continue;
+          if (strpos($tx, 'yellow') !== false && strpos($tx, 'red') === false) { $ey[$side[$tid]]++; $seen++; }
+          elseif (strpos($tx, 'red') !== false) { $er[$side[$tid]]++; $seen++; }
+        }
+        if ($seen) { $Y = $ey; if ($R[0] === null) $R = $er; }
+      }
+      foreach (($j['gameInfo']['officials'] ?? []) as $o) {
+        $pos = strtolower($o['position']['displayName'] ?? ($o['position']['name'] ?? ''));
+        if ($pos === '' || strpos($pos, 'referee') !== false && strpos($pos, 'assistant') === false && strpos($pos, 'video') === false && strpos($pos, 'fourth') === false) { $ref = mb_substr(trim($o['displayName'] ?? ($o['fullName'] ?? '')), 0, 80) ?: null; break; }
+      }
+    }
+    $good = $Y[0] !== null && $Y[1] !== null;
+    $q->execute([$g['id'], $g['lg'], (int)$g['ts'], $Y[0], $Y[1], $R[0], $R[1], $F[0], $F[1], $ref, $good ? 1 : 0, $now]);
+    if ($good) $ok++;
+  }
+  return $n ? "kart: $n maç okundu, $ok maçta kart verisi" : '';
 }
 /* şema 6 (22 Aralık): taraf bahsi oranları — maç sonucu (1, X, 2) ve çifte şans (1X, 12, X2) */
 function migrate6() {

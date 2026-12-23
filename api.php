@@ -22,6 +22,14 @@ try {
     exit;
   }
 
+  /* kart verisi toplama durumu (24 Aralık; yalnızca sayılar) */
+  if ($a === 'kartdurum') {
+    migrate7();
+    $r = db()->query("SELECT COUNT(*) n, SUM(ok) v, SUM(ref IS NOT NULL) h, MIN(CASE WHEN ok=1 THEN ts END) a, MAX(CASE WHEN ok=1 THEN ts END) b, AVG(CASE WHEN ok=1 THEN yh+ya END) y, AVG(CASE WHEN ok=1 THEN rh+ra END) k FROM cards")->fetch();
+    $q = db()->prepare("SELECT COUNT(*) FROM games WHERE id LIKE 'e%' AND st='post' AND ts>=?"); $q->execute([season_start()]);
+    out(['espn_mac' => (int)$q->fetchColumn(), 'okunan' => (int)$r['n'], 'kartli' => (int)$r['v'], 'hakemli' => (int)$r['h'], 'ilk' => $r['a'] ? date('Y-m-d', $r['a']) : null, 'son' => $r['b'] ? date('Y-m-d', $r['b']) : null, 'ort_sari' => $r['y'] !== null ? round((float)$r['y'], 2) : null, 'ort_kirmizi' => $r['k'] !== null ? round((float)$r['k'], 3) : null]);
+    exit;
+  }
   /* Geçmiş sayfası (23 Aralık): son 20 günün kör yeniden hesaplanmış maçları; dosya yoksa bir kez burada üretilir */
   if ($a === 'gecmis') {
     $f = __DIR__ . '/cache/gecmis.json';
