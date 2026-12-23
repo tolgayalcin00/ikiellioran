@@ -959,6 +959,14 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
   function karne() {
     const yd = yday();
     let n = 0, w = 0, yn = 0, yw = 0, os = 0, on = 0;
+    /* 23 Aralık: "Dün tutan" dünün sinyal listesindeki tüm sinyalleri (gol + taraf) sayar */
+    M.forEach((m) => {
+      if ((m.g || DAY.today) != yd) return;
+      sigItems(m).forEach((x) => {
+        const r = evalBet(x.k, stOf(m));
+        if (r == "W" || r == "L") (yn++, r == "W" && yw++);
+      });
+    });
     M.forEach((m) => {
       const g = m.g || DAY.today;
       if (g >= DAY.today) return;
@@ -968,7 +976,7 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
       if (r != "W" && r != "L") return;
       n++;
       if (r == "W") w++;
-      if (g == yd) (yn++, r == "W" && yw++);
+
       const o = iddO(m, s.k);
       if (o) (os += o, on++);
     });
@@ -1189,18 +1197,21 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
     xg: [["gol", "Beklenen gol", -1], ["h", "Ev sahibi golü", -1], ["a", "Deplasman golü", -1], ["u25", "2,5 Üst %", -1], ["t", "Saat", 1]],
   };
   const ligOpts = (L, f) => [["", "Tüm ligler"], ...[...new Set(L.map(f))].sort((a, b) => a.localeCompare(b, "tr")).map((x) => [x, x])];
+  /* bir maçın ana sayfa sinyalleri: gol (maç başına en olası seçenek, %HOMEMIN ve üstü) ve taraf */
+  function sigItems(m) {
+    const o = [];
+    const g = goalSigs(m).filter((s) => s.p >= HOMEMIN - 1e-9).sort((a, b) => b.p - a.p)[0];
+    if (g) o.push({ t: "g", k: g.k, p: g.p });
+    const s = sidePick(m);
+    if (s) o.push({ t: "s", k: s.k, p: s.p });
+    return o;
+  }
   /* Ana sayfa: günün sinyalleri — gol ve taraf sinyalleri tek listede (22 Aralık) */
   function banko(DM) {
     if (!DM.length) return "";
     const BM = new Map(),
       add = (m, it) => (BM.has(m.id) ? BM.get(m.id) : BM.set(m.id, { m, it: [] }).get(m.id)).it.push(it);
-    DM.forEach((m) => {
-      /* gol: maç başına en olası seçenek (%HOMEMIN ve üstü) */
-      const g = goalSigs(m).filter((s) => s.p >= HOMEMIN - 1e-9).sort((a, b) => b.p - a.p)[0];
-      if (g) add(m, { t: "g", k: g.k, p: g.p, o: iddO(m, g.k), r: evalBet(g.k, stOf(m)) });
-      const s = sidePick(m);
-      if (s) add(m, { t: "s", k: s.k, p: s.p, o: iddO(m, s.k), r: evalBet(s.k, stOf(m)) });
-    });
+    DM.forEach((m) => sigItems(m).forEach((x) => add(m, { ...x, o: iddO(m, x.k), r: evalBet(x.k, stOf(m)) })));
     const all = [...BM.values()],
       nG = all.filter((x) => x.it.some((i) => i.t == "g")).length,
       nS = all.filter((x) => x.it.some((i) => i.t == "s")).length;
