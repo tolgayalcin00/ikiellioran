@@ -406,6 +406,7 @@ function mk_cup_store($lg, $code, $j) {
     $note = preg_match('/(\d+)\.\s*Tur/u', $lgn, $mm) ? $mm[1] . '. tur' : trim(preg_replace('/^(Ziraat\s+)?(Türkiye\s+)?Kupa(sı)?\s*/u', '', $lgn));
     $fin = $st === 'post';
     $q->execute(['k' . $r[0], $lg, $dt->getTimestamp(), $hn, $an, 'k' . $r[1], 'k' . $r[3], $fin ? (int)$r[12] : null, $fin ? (int)$r[13] : null, $st, json_encode(['note' => $note], JSON_UNESCAPED_UNICODE), time()]);
+    if ($q->rowCount() === 1) $GLOBALS['MK_NEW'] = ($GLOBALS['MK_NEW'] ?? 0) + 1; // yeni eklenen maç
     $n++;
   }
   return $n;

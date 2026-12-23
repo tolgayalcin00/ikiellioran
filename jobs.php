@@ -86,6 +86,10 @@ function job_mack() {
     /* 23 Aralık: Türkiye Kupası maçlarının skor ve durumu da buradan güncellenir */
     foreach (all_sources() as $lg => $src) if (strpos($src, 'mk:') === 0) mk_cup_store($lg, substr($src, 3), $j);
   }
+  /* yarının kupa maçları da (fikstür erken görünsün) */
+  if ($ok) { $jt = http_json(mk_url(addday(today(), 1)), 30); if ($jt && isset($jt['m'])) foreach (all_sources() as $lg => $src) if (strpos($src, 'mk:') === 0) mk_cup_store($lg, substr($src, 3), $jt); unset($jt); }
+  /* yeni kupa maçı geldiyse bülten (tahminler) bir sonraki çalışmada yeniden kurulsun */
+  if (!empty($GLOBALS['MK_NEW'])) meta('t_full', 0);
   if ($ok) {
     @file_put_contents(__DIR__ . '/cache/mack.json.tmp', json_encode($all, JSON_UNESCAPED_UNICODE));
     @rename(__DIR__ . '/cache/mack.json.tmp', __DIR__ . '/cache/mack.json');
