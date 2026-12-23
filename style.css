@@ -5224,3 +5224,9 @@ html .karne em { display: block; font-style: normal; font-weight: 700; color: va
 @media (max-width: 350px) { html .karne, html .karne.k3 { gap: 6px; } html .karne div, html .karne div:first-child { gap: 5px; padding: 9px 3px; } html .karne b, html .karne.k3 b { font-size: 15px; } html .karne span { font-size: 10px; } }
 /* 23 Aralık: karne sinyal başlığının hemen altında */
 html .bnk .karne { margin: 10px 0 12px; }
+/* 23 Aralık: üç kutulu karne — rakam üstte, açıklama altında */
+html .bnk .karne.k3 { gap: 8px; }
+html .bnk .karne.k3 div { display: grid; grid-template-columns: none; justify-items: start; align-content: start; gap: 3px; min-width: 0; padding: 10px 10px 11px; }
+html .bnk .karne.k3 b { font-size: 20px; line-height: 1.1; }
+html .bnk .karne.k3 span { display: block; font-size: 11.5px; line-height: 1.3; overflow-wrap: anywhere; }
+html .bnk .karne.k3 em { display: block; }

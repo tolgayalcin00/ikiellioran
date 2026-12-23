@@ -960,19 +960,22 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
   function karne(d) {
     const ref = d && d < DAY.today ? d : yday(),
       lb = ref == yday() ? "Dün" : esc(dayShort(ref));
-    let n = 0, w = 0, os = 0, on = 0;
+    let n = 0, w = 0, os = 0, on = 0, wp = 1, wn = 0;
     M.forEach((m) => {
       if ((m.g || DAY.today) != ref) return;
       sigItems(m).forEach((x) => {
-        const r = evalBet(x.k, stOf(m));
+        const r = evalBet(x.k, stOf(m)),
+          o = iddO(m, x.k);
         if (r == "W" || r == "L") (n++, r == "W" && w++);
-        const o = iddO(m, x.k);
         if (o) (os += o, on++);
+        /* 23 Aralık: tutan sinyallerin oranları çarpılır (oranı olmayan atlanır) */
+        if (r == "W" && o) (wp *= o, wn++);
       });
     });
     if (!n && !on) return "";
-    const it = (v, l) => `<div><b class="num">${v}</b><span>${l}</span></div>`;
-    return `<div class="karne">${it(n ? `${w}/${n}` : "—", `<em>${lb}</em>tutan`)}${it(on ? oddf(os / on) : "—", "<em>Oran</em>ortalama")}</div>`;
+    const it = (v, l) => `<div><b class="num">${v}</b><span>${l}</span></div>`,
+      big = (x) => (x >= 1000 ? Math.round(x).toLocaleString("tr-TR") : oddf(x));
+    return `<div class="karne k3">${it(n ? `${w}/${n}` : "—", `<em>${lb}</em>tutan`)}${it(on ? oddf(os / on) : "—", "<em>Oran</em>ortalama")}${it(wn ? big(wp) : "—", `<em>Tutanlar</em>${wn > 1 ? wn + " maç " : ""}çarpım`)}</div>`;
   }
 
 
