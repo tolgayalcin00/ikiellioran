@@ -1153,14 +1153,15 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
     xg: [["gol", "Beklenen gol", -1], ["h", "Ev sahibi golü", -1], ["a", "Deplasman golü", -1], ["u25", "2,5 Üst %", -1], ["t", "Saat", 1]],
   };
   const ligOpts = (L, f) => [["", "Tüm ligler"], ...[...new Set(L.map(f))].sort((a, b) => a.localeCompare(b, "tr")).map((x) => [x, x])];
-  /* bir maçın ana sayfa sinyalleri: gol (maç başına en olası seçenek, %HOMEMIN ve üstü) ve taraf */
+  /* bir maçın ana sayfa sinyali: gol (maç başına en olası seçenek, %HOMEMIN ve üstü) ya da taraf; ikisi de varsa olasılığı yüksek olan */
   function sigItems(m) {
     const o = [];
     const g = goalSigs(m).filter((s) => s.p >= HOMEMIN - 1e-9).sort((a, b) => b.p - a.p)[0];
     if (g) o.push({ t: "g", k: g.k, p: g.p });
     const s = sidePick(m);
     if (s) o.push({ t: "s", k: s.k, p: s.p });
-    return o;
+    /* 23 Aralık: maçta iki sinyal varsa yalnızca olasılığı yüksek olan gösterilir (eşitlikte gol) */
+    return o.length > 1 ? [o.reduce((a, b) => (b.p > a.p ? b : a))] : o;
   }
   /* Ana sayfa: günün sinyalleri — gol ve taraf sinyalleri tek listede (22 Aralık) */
   function banko(DM) {
