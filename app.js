@@ -974,41 +974,7 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
     const it = (v, l) => `<div><b class="num">${v}</b><span>${l}</span></div>`;
     return `<div class="karne">${it(n ? `${w}/${n}` : "—", `<em>${lb}</em>tutan`)}${it(on ? oddf(os / on) : "—", "<em>Oran</em>ortalama")}</div>`;
   }
-  function liveBar(DM) {
-    const L = DM.filter((m) => {
-      const st = stOf(m);
-      return st && st.s && st.st == "post";
-    });
-    if (!L.length) return "";
-    const note = LVSRC || (typeof DAY != "undefined" && DAY.live) || "";
-    const c = {};
-    let err = 0;
-    L.forEach((m) => {
-      const st = stOf(m);
-      err += Math.abs(st.s[0] + st.s[1] - goalPred(m).lam);
-      const s = homePick(m);
-      if (s) {
-        const r = evalBet(s.k, st);
-        c[s.k] = c[s.k] || [0, 0];
-        c[s.k][1]++;
-        if (r == "W") c[s.k][0]++;
-      }
-    });
-    const ks = Object.keys(c),
-      tw = ks.reduce((s, k) => s + c[k][0], 0),
-      tn = ks.reduce((s, k) => s + c[k][1], 0);
-    if (ks.length > 1) ks.unshift("_t"), (c._t = [tw, tn]);
-    return `<section class="lvbar"><div><b>Listedeki sinyallerin isabeti · ${L.length} biten maç</b><span>${esc(note)}</span></div><ul>${
-      ks.length
-        ? ks
-            .slice(0, 3)
-            .map(
-              (k) => `<li class="${c[k][0] * 2 >= c[k][1] ? "bW" : "bL"}"><b class="num">${c[k][0]}/${c[k][1]}</b>${k == "_t" ? "toplam" : esc(mkName(k))}</li>`,
-            )
-            .join("")
-        : "<li>listede sinyal yoktu</li>"
-    }<li><b class="num">${f1(err / L.length)}</b>ort. sapma (gol)</li></ul></section>`;
-  }
+
 
   /* ===== Günün kuponu =====
  O günün iddaa oranı 1,20 ve üstü olan gol sinyallerinden (maç başına olasılığı en yüksek seçenek), toplam oranı 2,30–2,75 arasında kalan
@@ -1235,7 +1201,7 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
     R = lbSort(R, (x) => (st.s == "t" ? x.m.t || "" : st.s == "o" ? Math.max(0, ...x.it.map((i) => i.o || 0)) || null : st.s == "lq" ? lq(x) : x.p), st.d);
     const row = (x) => (x.it.length == 1 ? sigRow(x.m, x.it[0].k, x.it[0].p, x.it[0].o, x.it[0].r, null, x.it[0].t == "s" ? sideBadge(x.m) : null) : sigRowG(x.m, x.it));
     const grp = `${lbN(bar, R.reduce((s, x) => s + x.it.length, 0), "sinyal")}${R.length ? `${SGH}<ol class="sgo2">${R.map(row).join("")}</ol>` : '<p class="emptyp">Bu filtreye uyan sinyal yok.</p>'}`;
-    return `<section class="bnk">${head}${grp}${kar}</section>`;
+    return `<section class="bnk">${head}${kar}${grp}</section>`;
   }
   function histSec(m) {
     const S = (typeof GS != "undefined" && GS[m.id]) || null;
@@ -1751,7 +1717,6 @@ ${(() => {
         m: lbSort(BL, (m) => (bs.s == "t" ? m.t || "" : bs.s == "gol" ? m.lh + m.la : bs.s == "u25" ? u25(m) : kgP(m)), bs.d),
       });
     app.innerHTML = `<div class="w">${hltNav()}${dayStrip()}<div class="sbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="q" type="search" placeholder="Takım ya da lig ara" autocomplete="off" aria-label="Maç ara" value="${esc(Q)}"><button type="button" id="qx" aria-label="Aramayı temizle" ${Q ? "" : "hidden"}>×</button></div><div id="sr">${searchHTML(Q)}</div><div id="bl" ${Q.trim() ? "hidden" : ""}><div id="favw">${favHTML()}</div>
-${liveBar(DM)}
 ${banko(DM)}
 
 ${DM.length ? "" : `<section class="empty"><b>${esc(dayLong(day))}</b><p>Kapsadığımız liglerde bu tarihte maç yok. Bazı ligler kış arasında; bültenin geri kalanı aşağıda.</p><button class="btn" id="nxd">Maç olan ilk güne git →</button></section>`}
