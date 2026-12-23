@@ -5290,3 +5290,8 @@ html .gec .karne em { display: block; }
 html .gec .karne { border: 0; background: transparent; }
 .gec .ghd, .gday summary { grid-template-columns: minmax(0, 2.2fr) repeat(4, minmax(0, 1fr)); }
 .gday summary .gd { white-space: nowrap; }
+/* Geçmiş: sıralanabilir başlıklar */
+.gec .gsb { display: inline-flex; align-items: center; justify-content: inherit; min-height: 32px; padding: 0; border: 0; background: none; color: var(--soft); font: inherit; font-size: inherit; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.gec .ghd span:not(:first-child) .gsb, .gec .stt th:not(:first-child) .gsb { width: 100%; justify-content: flex-end; }
+.gec .gsb.on { color: var(--ink); }
+.gec .gsb:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }

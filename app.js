@@ -563,6 +563,8 @@ ${lbN(bar, rows.length, "takım")}
      (modeller yalnızca maç saatinden önceki maçları kullanır). Sinyal, ana sayfadaki kuralın aynısıyla (sigItems) seçilir,
      sonra gerçek skorla karşılaştırılır. Rapor: özet, tarihe göre ve lige göre. */
   let GEC = null;
+  /* 23 Aralık: tablo başlıklarına dokununca sıralama (aynı başlığa tekrar dokununca yön değişir) */
+  const GSORT = { d: { k: "g", dir: -1 }, l: { k: "s", dir: -1 } };
   function gecmisPage() {
     const head = `<div class="w"><button class="back" id="bk">← Bülten</button><h1 class="pgt">Geçmiş</h1>`;
     const wire = () => {
@@ -618,12 +620,27 @@ ${lbN(bar, rows.length, "takım")}
     const rt = (z) => (z.s ? Math.round((z.w / z.s) * 100) : 0);
     const cls = (z) => (z.s < 5 ? "" : z.w / z.s >= LGOK ? " gok" : z.w / z.s < LGBAD ? " gbad" : "");
     const od = (s, n) => (n ? oddf(s / n) : "—");
-    const days = Object.keys(D).sort().reverse();
+    const val = (k, key, z) => (k == "g" || k == "c" ? key : k == "r" ? (z.s ? z.w / z.s : null) : k == "o" ? (z.on ? z.os / z.on : null) : z[k]);
+    const srt = (E, S) =>
+      E.sort((a, b) => {
+        const x = val(S.k, a[0], a[1]),
+          y = val(S.k, b[0], b[1]);
+        /* değeri olmayan (sinyalsiz gün, oranı olmayan lig) her yönde en altta */
+        if (x == null || y == null) return x == null && y == null ? b[1].s - a[1].s || a[0].localeCompare(b[0], "tr") : x == null ? 1 : -1;
+        const c = typeof x == "string" ? x.localeCompare(y, "tr") : x - y;
+        return c * S.dir || b[1].s - a[1].s || a[0].localeCompare(b[0], "tr");
+      });
+    const sh = (t, k, tb, tag = "span") => {
+      const S = GSORT[tb],
+        on = S.k == k;
+      return `<${tag}${tag == "th" ? ` aria-sort="${on ? (S.dir > 0 ? "ascending" : "descending") : "none"}"` : ""}><button type="button" class="gsb${on ? " on" : ""}" data-gs="${tb}|${k}">${t}${on ? (S.dir > 0 ? " ↑" : " ↓") : ""}</button></${tag}>`;
+    };
+    const days = srt(Object.entries(D), GSORT.d).map((e) => e[0]);
     const dayRows = days
       .map((g) => {
         const z = D[g],
           it = (LIST[g] || []).sort((a, b) => (a.m.t + a.m.h).localeCompare(b.m.t + b.m.h));
-        return `<details class="gday"><summary><span class="gd">${esc(dayShort(g))}</span><span class="num">${z.n}</span><span class="num">${z.s}</span><span class="num">${z.w}</span><span class="num gr${cls(z)}">${z.s ? "%" + rt(z) : "—"}</span></summary>${
+        return `<details class="gday" data-g="${g}"><summary><span class="gd">${esc(dayShort(g))}</span><span class="num">${z.n}</span><span class="num">${z.s}</span><span class="num">${z.w}</span><span class="num gr${cls(z)}">${z.s ? "%" + rt(z) : "—"}</span></summary>${
           it.length
             ? `<ol class="glist">${it
                 .map(
@@ -635,9 +652,7 @@ ${lbN(bar, rows.length, "takım")}
         }</details>`;
       })
       .join("");
-    const lgRows = Object.entries(L)
-      .filter(([, z]) => z.s)
-      .sort((a, b) => b[1].s - a[1].s || b[1].w / b[1].s - a[1].w / a[1].s)
+    const lgRows = srt(Object.entries(L).filter(([, z]) => z.s), GSORT.l)
       .map(([c, z]) => `<tr><td class="nohi">${esc(c)}</td><td class="num">${z.s}</td><td class="num">${z.w}</td><td class="num gr${cls(z)}">%${rt(z)}</td><td class="num">${od(z.os, z.on)}</td></tr>`)
       .join("");
     const nos = Object.entries(L).filter(([, z]) => !z.s).length;
@@ -648,10 +663,27 @@ ${lbN(bar, rows.length, "takım")}
 <section class="pane gec">
 <div class="karne k3 gsum">${cell(`${T.w}/${T.s}`, "<em>Tutan</em>sinyal")}${cell(T.s ? "%" + rt(T) : "—", "<em>İsabet</em>tüm sinyaller")}${cell(od(T.os, T.on), `<em>Oran</em>ortalama${T.on && T.on < T.s ? ` · ${T.on} sinyalde` : ""}`)}</div>
 <div class="karne gsum2">${cell(`${T.g[1]}/${T.g[0]}`, `<em>Gol</em>${T.g[0] ? "%" + Math.round((T.g[1] / T.g[0]) * 100) : "—"}`)}${cell(`${T.t[1]}/${T.t[0]}`, `<em>Taraf</em>${T.t[0] ? "%" + Math.round((T.t[1] / T.t[0]) * 100) : "—"}`)}</div>
-<div class="sec"><h3>Tarihe göre</h3><div class="ghd"><span>Gün</span><span>Maç</span><span>Sinyal</span><span>Tutan</span><span>İsabet</span></div>${dayRows}<p class="hint">Bir güne dokununca o günün sinyalleri ve skorları açılır.</p></div>
-<div class="sec"><h3>Lige göre</h3><table class="stt"><thead><tr><th>Turnuva</th><th>Sinyal</th><th>Tutan</th><th>İsabet</th><th>Ort. oran</th></tr></thead><tbody>${lgRows || `<tr><td colspan="5">Sinyal yok.</td></tr>`}</tbody></table>${nos ? `<p class="hint">${nos} turnuvada bu dönemde sinyal çıkmadı.</p>` : ""}</div>
+<div class="sec"><h3>Tarihe göre</h3><div class="ghd">${sh("Gün", "g", "d")}${sh("Maç", "n", "d")}${sh("Sinyal", "s", "d")}${sh("Tutan", "w", "d")}${sh("İsabet", "r", "d")}</div>${dayRows}<p class="hint">Bir güne dokununca o günün sinyalleri ve skorları açılır.</p></div>
+<div class="sec"><h3>Lige göre</h3><table class="stt"><thead><tr>${sh("Turnuva", "c", "l", "th")}${sh("Sinyal", "s", "l", "th")}${sh("Tutan", "w", "l", "th")}${sh("İsabet", "r", "l", "th")}${sh("Ort. oran", "o", "l", "th")}</tr></thead><tbody>${lgRows || `<tr><td colspan="5">Sinyal yok.</td></tr>`}</tbody></table>${nos ? `<p class="hint">${nos} turnuvada bu dönemde sinyal çıkmadı.</p>` : ""}</div>
 <p class="hint">Oranlar iddaa'dan; yalnızca oranı kayıtlı sinyaller ortalamaya girer. Tahmin hesabında oran, xG ve sakat/cezalı bilgisi kullanılmadı. 5'ten az sinyalli satırlar renklendirilmez. Rapor günde bir kez yenilenir.</p></section>${footHTML()}</div>`;
     wire();
+    if (gecmisPage.open) app.querySelectorAll(".gday").forEach((d) => gecmisPage.open.has(d.dataset.g) && (d.open = true));
+    app.querySelectorAll("[data-gs]").forEach(
+      (b) =>
+        (b.onclick = () => {
+          const [tb, k] = b.dataset.gs.split("|"),
+            S = GSORT[tb];
+          /* yeni başlık: metinde A→Z, sayılarda büyükten küçüğe; aynı başlık: yön değişir */
+          if (S.k == k) S.dir = -S.dir;
+          else (S.k = k), (S.dir = k == "c" ? 1 : -1);
+          gecmisPage.open = new Set([...app.querySelectorAll(".gday[open]")].map((d) => d.dataset.g));
+          const y = scrollY;
+          gecmisPage();
+          scrollTo(0, y);
+          const f = app.querySelector(`[data-gs="${tb}|${k}"]`);
+          if (f) f.focus({ preventScroll: true });
+        }),
+    );
   }
 
   /* ===== Model doğruluğu sayfası ===== */
