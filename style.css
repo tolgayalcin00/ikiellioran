@@ -5145,6 +5145,9 @@ html .bulb, html .pbtn { border: 0 !important; border-radius: 12px !important; b
 html .hlt { display: flex; gap: 22px; justify-content: flex-start; }
 html .hlt button, html .hlt button:nth-child(2), html .hlt button:nth-child(3) { flex: none; width: auto; min-height: 40px; padding: 0; border: 0 !important; border-radius: 0; background: transparent; color: var(--soft); box-shadow: none; font-size: 14px; font-weight: 600; }
 html .hlt button:hover { color: var(--soft); }
+@media (max-width: 400px) { html .hlt { gap: 14px; } }
+@media (max-width: 340px) { html .hlt { gap: 9px; } }
+.ctas .cta:only-child { grid-column: 1 / -1; }
 /* gün seçici: ince çerçeve, seçili gün koyu dolgu */
 html .days button { border: 1px solid var(--line) !important; border-radius: 12px; background: transparent; box-shadow: none; }
 html .days button[aria-pressed="true"] { background: var(--acf) !important; border-color: var(--acf) !important; color: var(--acx) !important; }
