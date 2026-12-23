@@ -5230,20 +5230,13 @@ html .bnk .karne.k3 div { display: grid; grid-template-columns: none; justify-it
 html .bnk .karne.k3 b { font-size: 20px; line-height: 1.1; }
 html .bnk .karne.k3 span { display: block; font-size: 11.5px; line-height: 1.3; overflow-wrap: anywhere; }
 html .bnk .karne.k3 em { display: block; }
-/* ===== 23 Aralık: sade alt bilgi (Kum) ===== */
-html .ft.ft2 { margin-top: 28px; padding: 22px 2px 26px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; box-shadow: none; color: var(--ink); }
-.ft2 .ft-top { display: grid; gap: 6px; }
-.ft2 .ft-brand { display: inline-flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 700; color: var(--ink); text-decoration: none; }
-.ft2 .ft-brand img { width: 28px; height: 28px; border-radius: 8px; }
-.ft2 .ft-top p { margin: 0; font-size: 13px; color: var(--soft); }
-.ft2 .ft-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 20px; }
-.ft2 .ft-cols h2 { margin: 0 0 4px; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); }
-.ft2 .ft-cols ul { list-style: none; margin: 0; padding: 0; }
-.ft2 .ft-cols button { display: block; width: 100%; min-height: 36px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 14px; font-weight: 500; text-align: left; cursor: pointer; }
-.ft2 .ft-cols button:hover { color: var(--ac); }
-.ft2 .ft-meta { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--soft); }
-.ft2 .ft-warn { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; margin-top: 12px; padding: 0; border: 0; background: none; }
-.ft2 .ft-warn p { margin: 0; font-size: 12px; line-height: 1.5; color: var(--soft); }
-.ft2 .ft-18 { display: grid; place-items: center; width: 28px; height: 28px; border: 1.5px solid var(--ltx); border-radius: 50%; font-size: 10.5px; font-weight: 700; color: var(--ltx); }
-.ft2 .ft-end { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; font-size: 12.5px; color: var(--soft); }
-.ft2 .ft-end button { min-height: 36px; padding: 0 2px; border: 0; background: none; color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+/* ===== 23 Aralık: en sade alt bilgi ===== */
+html .ft.ft3 { display: grid; gap: 8px; margin-top: 28px; padding: 16px 2px 24px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; box-shadow: none; }
+.ft3 .ft-row { display: flex; justify-content: space-between; align-items: center; }
+.ft3 .ft-brand { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--ink); text-decoration: none; }
+.ft3 .ft-brand img { width: 22px; height: 22px; border-radius: 6px; }
+.ft3 .ft-up, .ft3 .ft-links button { min-height: 36px; padding: 0; border: 0; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--ink); cursor: pointer; }
+.ft3 .ft-links { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.ft3 .ft-links button:hover, .ft3 .ft-up:hover { color: var(--ac); }
+.ft3 .ft-small { margin: 0; font-size: 12px; line-height: 1.5; color: var(--soft); }
+.ft3 .ft-small b { color: var(--ltx); font-weight: 700; margin-right: 2px; }
