@@ -755,10 +755,80 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
     hiNums(app.querySelector(".pane"));
   }
 
+  /* ===== Ana ekrana ekle (24 Aralık) =====
+     Telefondan girenlere, uygulama gibi açılması için. Android/Chrome'da tarayıcının kendi kurma penceresi açılır;
+     iPhone'da (Safari bu pencereyi sunmuyor) adımlar gösterilir. Zaten ekrandan açılmışsa ya da kapatıldıysa (14 gün) görünmez. */
+  const UA = navigator.userAgent || "",
+    IOS = /iPhone|iPad|iPod/i.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1),
+    MOB = IOS || /Android|Mobile/i.test(UA),
+    INAPP = /FBAN|FBAV|Instagram|Line\/|Twitter|TikTok|Snapchat|; wv\)/i.test(UA),
+    STANDALONE = () => (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+  let A2P = null;
+  const a2Off = () => {
+    try {
+      const t = +localStorage.getItem("iko-a2hs-x") || 0;
+      return localStorage.getItem("iko-a2hs-ok") == "1" || Date.now() - t < 14 * 864e5;
+    } catch (e) {
+      return false;
+    }
+  };
+  const canA2 = () => MOB && !STANDALONE();
+  const a2hsHTML = () =>
+    canA2() && !a2Off()
+      ? `<div class="a2hs" role="region" aria-label="Ana ekrana ekle"><img src="icon-192.png?v=7" alt="" width="36" height="36"><span><b>Ana ekrana ekle</b><small>ikiellioran'ı uygulama gibi tek dokunuşla aç</small></span><button type="button" class="a2b" data-a2="1">Ekle</button><button type="button" class="a2x" data-a2x="1" aria-label="Kapat">×</button></div>`
+      : "";
+  function a2Sheet() {
+    const st = IOS
+      ? INAPP
+        ? [`Bu sayfayı <b>Safari</b>'de aç (sağ üstteki menüden "Tarayıcıda aç").`, `Alttaki <b>Paylaş</b> simgesine dokun (kare ve yukarı ok).`, `Listeden <b>Ana Ekrana Ekle</b>'yi seç ve <b>Ekle</b>'ye dokun.`]
+        : [`Tarayıcının <b>Paylaş</b> simgesine dokun (kare ve yukarı ok; Safari'de altta, Chrome'da adres çubuğunda).`, `Listeyi biraz kaydır ve <b>Ana Ekrana Ekle</b>'yi seç.`, `Sağ üstteki <b>Ekle</b>'ye dokun. ikiellioran simgesi ana ekranında belirir.`]
+      : [`Tarayıcının sağ üstündeki <b>⋮</b> menüsüne dokun.`, `<b>Ana ekrana ekle</b> ya da <b>Uygulamayı yükle</b>'yi seç.`, `Onayla. ikiellioran simgesi ana ekranında belirir.`];
+    const d = document.createElement("div");
+    d.className = "a2sh";
+    d.innerHTML = `<div class="a2p" role="dialog" aria-modal="true" aria-labelledby="a2t"><div class="a2h"><img src="icon-192.png?v=7" alt="" width="40" height="40"><h2 id="a2t">Ana ekrana ekle</h2><button type="button" class="a2c" aria-label="Kapat">×</button></div><ol>${st.map((x) => `<li>${x}</li>`).join("")}</ol><button type="button" class="a2ok">Tamam</button></div>`;
+    const close = () => d.remove();
+    d.addEventListener("click", (e) => (e.target == d || e.target.closest(".a2c,.a2ok")) && close());
+    document.body.appendChild(d);
+    d.querySelector(".a2ok").focus();
+  }
+  const a2Hide = () => document.querySelectorAll(".a2hs,[data-a2f]").forEach((x) => x.remove());
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    A2P = e;
+  });
+  window.addEventListener("appinstalled", () => {
+    try {
+      localStorage.setItem("iko-a2hs-ok", "1");
+    } catch (e) {}
+    a2Hide();
+  });
+  document.addEventListener("click", async (e) => {
+    if (e.target.closest("[data-a2x]")) {
+      try {
+        localStorage.setItem("iko-a2hs-x", String(Date.now()));
+      } catch (er) {}
+      return document.querySelectorAll(".a2hs").forEach((x) => x.remove());
+    }
+    if (!e.target.closest("[data-a2]")) return;
+    if (A2P) {
+      const p = A2P;
+      A2P = null;
+      p.prompt();
+      try {
+        const r = await p.userChoice;
+        if (r && r.outcome == "accepted") {
+          localStorage.setItem("iko-a2hs-ok", "1");
+          a2Hide();
+        }
+      } catch (er) {}
+    } else a2Sheet();
+  });
+  if ("serviceWorker" in navigator && location.protocol == "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+
   /* Alt bilgi — 23 Aralık: en sade hâl; üst menüde olan bağlantılar tekrar edilmez */
   const footHTML = () => `<footer class="ft ft3">
 <div class="ft-row"><a class="ft-brand" href="#" data-ft=""><img src="logo.svg?v=7" alt="" width="22" height="22">ikiellioran</a><button type="button" class="ft-up" data-ft="top">Yukarı ↑</button></div>
-<nav class="ft-links" aria-label="Alt menü"><button type="button" data-ft="gecmis">Geçmiş</button><button type="button" data-ft="dogruluk">Model doğruluğu</button><button type="button" data-ft="ozel">Kendi maçını analiz et</button></nav>
+<nav class="ft-links" aria-label="Alt menü"><button type="button" data-ft="gecmis">Geçmiş</button><button type="button" data-ft="dogruluk">Model doğruluğu</button><button type="button" data-ft="ozel">Kendi maçını analiz et</button>${canA2() ? `<button type="button" data-a2="1" data-a2f="1">Ana ekrana ekle</button>` : ""}</nav>
 <p class="ft-small">Son güncelleme ${esc(DAY.data || "—")} · ESPN, iddaa.com, Mackolik</p>
 <p class="ft-small"><b>18+</b> Tahminler garanti değildir; kaybetmeyi göze alamayacağın parayla oynama. Türkiye'de yalnızca lisanslı kanallar yasaldır. Sonuçlar 90 dakikaya göredir, oranlar bilgi içindir.</p>
 <p class="ft-small">© ${String(DAY.today || "").slice(0, 4) || new Date().getFullYear()} ikiellioran</p></footer>`;
@@ -1867,7 +1937,7 @@ ${(() => {
         n: bs.s == "gol" ? "Beklenen gole göre" : LBS.bul.find((x) => x[0] == bs.s)[1] + " sırasıyla",
         m: lbSort(BL, (m) => (bs.s == "t" ? m.t || "" : bs.s == "gol" ? m.lh + m.la : bs.s == "u25" ? u25(m) : kgP(m)), bs.d),
       });
-    app.innerHTML = `<div class="w">${dayStrip()}<div class="sbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="q" type="search" placeholder="Takım ya da lig ara" autocomplete="off" aria-label="Maç ara" value="${esc(Q)}"><button type="button" id="qx" aria-label="Aramayı temizle" ${Q ? "" : "hidden"}>×</button></div><div id="sr">${searchHTML(Q)}</div><div id="bl" ${Q.trim() ? "hidden" : ""}><div id="favw">${favHTML()}</div>
+    app.innerHTML = `<div class="w">${a2hsHTML()}${dayStrip()}<div class="sbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="q" type="search" placeholder="Takım ya da lig ara" autocomplete="off" aria-label="Maç ara" value="${esc(Q)}"><button type="button" id="qx" aria-label="Aramayı temizle" ${Q ? "" : "hidden"}>×</button></div><div id="sr">${searchHTML(Q)}</div><div id="bl" ${Q.trim() ? "hidden" : ""}><div id="favw">${favHTML()}</div>
 ${banko(DM)}
 
 ${DM.length ? "" : `<section class="empty"><b>${esc(dayLong(day))}</b><p>Kapsadığımız liglerde bu tarihte maç yok. Bazı ligler kış arasında; bültenin geri kalanı aşağıda.</p><button class="btn" id="nxd">Maç olan ilk güne git →</button></section>`}
