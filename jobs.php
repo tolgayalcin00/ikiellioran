@@ -45,9 +45,9 @@ function run_due($force = '') {
   if (($force === 'gecmis' || meta('gecmis_day') !== today()) && lock_get('gecmis', 600)) {
     $r = build_gecmis(); if ($r >= 0) meta('gecmis_day', today()); $out[] = "geçmiş: $r maç"; lock_free('gecmis');
   }
-  /* kart verisi (24 Aralık): 10 dakikada bir küçük parça */
-  if (($force === 'cards' || $now - (int)meta('t_cards') >= 600) && lock_get('cards', 300)) {
-    meta('t_cards', $now); $r = job_cards($force === 'cards' ? 120 : 40); lock_free('cards'); if ($r) $out[] = $r;
+  /* kart verisi (24 Aralık): 5 dakikada bir küçük parça (en çok 80 maç, 90 saniye) */
+  if (($force === 'cards' || $now - (int)meta('t_cards') >= 300) && lock_get('cards', 300)) {
+    meta('t_cards', $now); $r = job_cards($force === 'cards' ? 150 : 80); lock_free('cards'); if ($r) $out[] = $r;
   }
   /* Mackolik/Sahadan skorları: son 2 gün + bugün, 3 dakikada bir (ESPN'e ulaşılamasa da sonuçlar gelsin) */
   if (($force === 'mack' || $force === 'live' || $now - (int)meta('t_mack') >= 170) && lock_get('mack', 120)) {
