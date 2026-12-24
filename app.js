@@ -1286,11 +1286,11 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
   
   
 
-  /* 24 Aralık: günün sinyalleri listesinin sütun başlıkları; dokununca o sütuna göre sıralar, yeniden dokununca yön değişir */
+  /* 24 Aralık: günün sinyalleri ve tüm maçlar listelerinin sütun başlıkları; dokununca o sütuna göre sıralar, yeniden dokununca yön değişir */
   const SGC = [["t", "Saat", 1, "saate"], ["m", "Maç", 1, "maça"], ["p", "Olasılık", -1, "olasılığa"], ["o", "Oran", -1, "orana"]];
-  const sgHead = (st) => `<div class="sgs" role="group" aria-label="Listeyi sırala">${SGC.map(([k, l, , g]) => {
+  const sgHead = (st, id) => `<div class="sgs" role="group" aria-label="Listeyi sırala">${SGC.map(([k, l, , g]) => {
     const on = st.s == k;
-    return `<button type="button" class="sg-${k}${on ? " on" : ""}" data-ss="${k}" aria-pressed="${on}" aria-label="${l}: ${g} göre sırala${on ? (st.d > 0 ? ", şu an artan" : ", şu an azalan") : ""}">${l}<i aria-hidden="true">${on ? (st.d > 0 ? "↑" : "↓") : ""}</i></button>`;
+    return `<button type="button" class="sg-${k}${on ? " on" : ""}" data-ss="${id}|${k}" aria-pressed="${on}" aria-label="${l}: ${g} göre sırala${on ? (st.d > 0 ? ", şu an artan" : ", şu an azalan") : ""}">${l}<i aria-hidden="true">${on ? (st.d > 0 ? "↑" : "↓") : ""}</i></button>`;
   }).join("")}</div>`;
   /* 22 Aralık: sinyal listesinden kupona ekleme; oran hücresi dokunulabilir */
   const sgKup = (m, k, o) => {
@@ -1378,15 +1378,15 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
   const lbs = (id) => LB[id] || { f: {}, s: "", d: -1 };
   function lbWire(root, S, redraw) {
     root.querySelectorAll("[data-ss]").forEach((b) => (b.onclick = () => {
-      const st = LB.sig,
-        k = b.dataset.ss;
+      const [id, k] = b.dataset.ss.split("|"),
+        st = LB[id];
       if (st.s == k) st.d *= -1;
       else (st.s = k), (st.d = SGC.find((c) => c[0] == k)[2]);
       lbSave();
       const y = scrollY;
       redraw();
       scrollTo(0, y);
-      const n = document.querySelector(`[data-ss="${k}"]`);
+      const n = document.querySelector(`[data-ss="${id}|${k}"]`);
       if (n) n.focus({ preventScroll: true });
     }));
     root.querySelectorAll("[data-lb]").forEach((bar) => {
@@ -1432,13 +1432,24 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
     const a = f(p), b = f(q);
     return (typeof a == "string" ? a.localeCompare(b, "tr") : (a ?? -1e9) - (b ?? -1e9)) * d;
   });
+  /* sütun başlıklı listelerin sıralama durumu (varsayılan: olasılık, yüksekten düşüğe) */
+  const sgState = (id) => {
+    const st = LB[id] || (LB[id] = { f: {}, s: "p", d: -1 });
+    st.f = {};
+    if (!SGC.some((c) => c[0] == st.s)) (st.s = "p"), (st.d = -1);
+    return st;
+  };
+  /* f(x) → {m, p, o}; eşitlikte olasılığı yüksek olan önce, oranı olmayanlar her iki yönde de sonda */
+  const sgSort = (L, st, f) => {
+    const K = L.map((x) => ({ x, ...f(x) }));
+    return lbSort(lbSort(K, (z) => z.p, -1), (z) => (st.s == "t" ? z.m.t || "" : st.s == "m" ? z.m.h : st.s == "o" ? (z.o > 1.001 ? z.o : 1e9 * st.d) : z.p), st.d).map((z) => z.x);
+  };
   const u25 = (m) => goalPred(m).ov["2.5"];
   const stK = (m) => {
     const s = stOf(m);
     return s && s.st == "in" ? "in" : s && s.st == "post" ? "post" : "pre";
   };
   const LBS = {
-    bul: [["gol", "Beklenen gol", -1], ["t", "Saat", 1], ["u25", "2,5 Üst %", -1], ["kg", "KG Var %", -1], ["lig", "Lige göre gruplu", 1]],
     rest: [["t", "Saat", 1], ["l", "Lig", 1], ["u25", "2,5 Üst oranı", 1], ["kg", "KG Var oranı", 1]],
     xg: [["gol", "Beklenen gol", -1], ["h", "Ev sahibi golü", -1], ["a", "Deplasman golü", -1], ["u25", "2,5 Üst %", -1], ["t", "Saat", 1]],
   };
@@ -1467,18 +1478,11 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
     const kar = karne(day);
     if (!all.length) return `<section class="bnk">${head}${kar}</section>`;
     /* 24 Aralık: filtre çubuğu yok; sıralama sütun başlıklarından */
-    const st = LB.sig || (LB.sig = { f: {}, s: "p", d: -1 });
-    st.f = {};
-    if (!SGC.some((c) => c[0] == st.s)) (st.s = "p"), (st.d = -1);
+    const st = sgState("sig");
     all.forEach((x) => (x.p = Math.max(...x.it.map((i) => i.p))));
-    /* eşitlikte olasılığı yüksek olan önce; oranı olmayanlar her iki yönde de sonda */
-    const R = lbSort(
-      lbSort(all, (x) => x.p, -1),
-      (x) => (st.s == "t" ? x.m.t || "" : st.s == "m" ? x.m.h : st.s == "o" ? Math.max(0, ...x.it.map((i) => (i.o > 1.001 ? i.o : 0))) || 1e9 * st.d : x.p),
-      st.d,
-    );
+    const R = sgSort(all, st, (x) => ({ m: x.m, p: x.p, o: Math.max(0, ...x.it.map((i) => i.o || 0)) }));
     const row = (x) => (x.it.length == 1 ? sigRow(x.m, x.it[0].k, x.it[0].p, x.it[0].o, x.it[0].r, null, x.it[0].t == "s" ? sideBadge(x.m) : null) : sigRowG(x.m, x.it));
-    const grp = `${sgHead(st)}<ol class="sgo2">${R.map(row).join("")}</ol>`;
+    const grp = `${sgHead(st, "sig")}<ol class="sgo2">${R.map(row).join("")}</ol>`;
     return `<section class="bnk">${head}${kar}${grp}</section>`;
   }
   function histSec(m) {
@@ -1967,38 +1971,18 @@ ${(() => {
     const DM = M.filter((m) => (m.g || DAY.today) == day).sort(
       (a, b) => lgi(a) - lgi(b) || (lgi(a) > 0 ? trk(b) - trk(a) : 0) || a.t.localeCompare(b.t),
     );
-    const bbar = lbar(
-        "bul",
-        [
-          { k: "lg", l: "Lig", o: ligOpts(DM, comp) },
-          { k: "st", l: "Durum", o: [["", "Tümü"], ["pre", "Başlamadı"], ["in", "Oynanıyor"], ["post", "Bitti"]] },
-          { k: "sg", l: "Sinyal", o: [["", "Tümü"], ["1", "Sinyalli"], ["0", "Sinyalsiz"]] },
-        ],
-        LBS.bul,
-      ),
-      bs = lbs("bul");
-    let BL = DM;
-    if (bs.f.lg) BL = BL.filter((m) => comp(m) == bs.f.lg);
-    if (bs.f.st) BL = BL.filter((m) => stK(m) == bs.f.st);
-    if (bs.f.sg) BL = BL.filter((m) => (goalSigs(m).length > 0) == (bs.f.sg == "1"));
-    const groups = [];
-    FLAT = bs.s != "lig";
-    if (bs.s == "lig")
-      BL.forEach((m) => {
-        let g = groups.find((x) => x.n == comp(m));
-        if (!g) groups.push((g = { n: comp(m), m: [] }));
-        g.m.push(m);
-      });
-    else if (BL.length)
-      groups.push({
-        n: bs.s == "gol" ? "Beklenen gole göre" : LBS.bul.find((x) => x[0] == bs.s)[1] + " sırasıyla",
-        m: lbSort(BL, (m) => (bs.s == "t" ? m.t || "" : bs.s == "gol" ? m.lh + m.la : bs.s == "u25" ? u25(m) : kgP(m)), bs.d),
-      });
+    /* 24 Aralık: filtre çubuğu yok; sıralama sütun başlıklarından */
+    const bs = sgState("bul");
+    FLAT = true;
+    const BL = sgSort(DM, bs, (m) => {
+      const pk = rowPick(m);
+      return { m, p: pk.p, o: iddO(m, pk.k) };
+    });
     app.innerHTML = `<div class="w">${dayStrip()}<div class="sbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="q" type="search" placeholder="Takım ya da lig ara" autocomplete="off" aria-label="Maç ara" value="${esc(Q)}"><button type="button" id="qx" aria-label="Aramayı temizle" ${Q ? "" : "hidden"}>×</button></div><div id="sr">${searchHTML(Q)}</div><div id="bl" ${Q.trim() ? "hidden" : ""}><div id="favw">${favHTML()}</div>
 ${banko(DM)}
 
 ${DM.length ? "" : `<section class="empty"><b>${esc(dayLong(day))}</b><p>Kapsadığımız liglerde bu tarihte maç yok. Bazı ligler kış arasında; bültenin geri kalanı aşağıda.</p><button class="btn" id="nxd">Maç olan ilk güne git →</button></section>`}
-<section class="bnk bul">${DM.length ? `<div class="bnh"><h2>Tüm maçlar</h2></div>` : ""}${DM.length ? lbN(bbar, BL.length, "maç" + bulRes(BL)) : ""}${DM.length && !BL.length ? '<p class="emptyp">Bu filtreye uyan maç yok.</p>' : ""}${groups.map((g) => `<section class="grp"><div class="gh" style="--gc:${CC[g.n] || "#0c0c0e"}"><h2>${esc(g.n)}</h2><span>${g.m.length} maç</span></div><ol class="sgo2">${g.m.map(bulRow).join("")}</ol></section>`).join("")}${restSec(day)}</section>
+<section class="bnk bul">${DM.length ? `<div class="bnh"><h2>Tüm maçlar</h2><span>${DM.length} maç${bulRes(DM)}</span></div><section class="grp">${sgHead(bs, "bul")}<ol class="sgo2">${BL.map(bulRow).join("")}</ol></section>` : ""}${restSec(day)}</section>
 </div>${hintBtn()}${footHTML()}</div>`;
     wireRows(app);
     lbWire(app, LBS, bulletin);
@@ -2006,7 +1990,7 @@ ${DM.length ? "" : `<section class="empty"><b>${esc(dayLong(day))}</b><p>Kapsad�
       const rd = app.querySelector("details.rest");
       if (rd) rd.ontoggle = () => (LB.restOpen = rd.open);
     }
-    if (DM.length > 12 && !bs.f.lg && !bs.f.st && !bs.f.sg) shorten(DM);
+    if (DM.length > 12) shorten(DM);
     {
       const qi = document.getElementById("q"),
         sr = document.getElementById("sr"),
