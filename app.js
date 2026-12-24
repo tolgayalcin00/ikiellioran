@@ -1286,8 +1286,12 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
   
   
 
-  /* Ana sayfa sinyal satırı (18 Aralık, sade liste): seçenek · maç · olasılık · oran · sonuç */
-  const SGH = '<div class="sgh"><span>Seçenek</span><span>Maç</span><span>Olas.</span><span>Oran</span><span></span></div>';
+  /* 24 Aralık: günün sinyalleri listesinin sütun başlıkları; dokununca o sütuna göre sıralar, yeniden dokununca yön değişir */
+  const SGC = [["t", "Saat", 1, "saate"], ["m", "Maç", 1, "maça"], ["p", "Olasılık", -1, "olasılığa"], ["o", "Oran", -1, "orana"]];
+  const sgHead = (st) => `<div class="sgs" role="group" aria-label="Listeyi sırala">${SGC.map(([k, l, , g]) => {
+    const on = st.s == k;
+    return `<button type="button" class="sg-${k}${on ? " on" : ""}" data-ss="${k}" aria-pressed="${on}" aria-label="${l}: ${g} göre sırala${on ? (st.d > 0 ? ", şu an artan" : ", şu an azalan") : ""}">${l}<i aria-hidden="true">${on ? (st.d > 0 ? "↑" : "↓") : ""}</i></button>`;
+  }).join("")}</div>`;
   /* 22 Aralık: sinyal listesinden kupona ekleme; oran hücresi dokunulabilir */
   const sgKup = (m, k, o) => {
     const t = o && o > 1.001 ? oddf(o) : "—";
@@ -1373,6 +1377,18 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
   const lbN = (bar, n, u) => bar.replace("\u0001", `<b class="num">${n}</b> ${u}`);
   const lbs = (id) => LB[id] || { f: {}, s: "", d: -1 };
   function lbWire(root, S, redraw) {
+    root.querySelectorAll("[data-ss]").forEach((b) => (b.onclick = () => {
+      const st = LB.sig,
+        k = b.dataset.ss;
+      if (st.s == k) st.d *= -1;
+      else (st.s = k), (st.d = SGC.find((c) => c[0] == k)[2]);
+      lbSave();
+      const y = scrollY;
+      redraw();
+      scrollTo(0, y);
+      const n = document.querySelector(`[data-ss="${k}"]`);
+      if (n) n.focus({ preventScroll: true });
+    }));
     root.querySelectorAll("[data-lb]").forEach((bar) => {
       const id = bar.dataset.lb,
         st = LB[id];
@@ -1422,7 +1438,6 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
     return s && s.st == "in" ? "in" : s && s.st == "post" ? "post" : "pre";
   };
   const LBS = {
-    sig: [["p", "Olasılık", -1], ["lq", "Lig başarısı", -1], ["t", "Saat", 1], ["o", "Oran", -1]],
     bul: [["gol", "Beklenen gol", -1], ["t", "Saat", 1], ["u25", "2,5 Üst %", -1], ["kg", "KG Var %", -1], ["lig", "Lige göre gruplu", 1]],
     rest: [["t", "Saat", 1], ["l", "Lig", 1], ["u25", "2,5 Üst oranı", 1], ["kg", "KG Var oranı", 1]],
     xg: [["gol", "Beklenen gol", -1], ["h", "Ev sahibi golü", -1], ["a", "Deplasman golü", -1], ["u25", "2,5 Üst %", -1], ["t", "Saat", 1]],
@@ -1451,33 +1466,19 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
     const head = `<div class="bnh"><h2>${day == DAY.today ? "Günün sinyalleri" : esc(dayShort(day)) + " · sinyaller"}</h2><span>${all.length ? `${all.length}/${DM.length} maçta sinyal · ${nG} gol, ${nS} taraf` : "Bu gün sinyal yok."}</span></div>`;
     const kar = karne(day);
     if (!all.length) return `<section class="bnk">${head}${kar}</section>`;
-    const keys = [...new Set(all.flatMap((x) => x.it.map((i) => i.k)))];
-    const bar = lbar(
-        "sig",
-        [
-          { k: "tp", l: "Tür", o: [["", "Tümü"], ["g", "Gol"], ["s", "Taraf"]] },
-          { k: "k", l: "Seçenek", o: [["", "Tümü"], ...keys.map((k) => [k, mkName(k)])] },
-          { k: "lg", l: "Lig", o: ligOpts(all, (x) => comp(x.m)) },
-          { k: "q", l: "Lig başarısı", o: [["", "Tümü"], ["ok", "Yalnız başarılı"], ["nobad", "Başarısız hariç"]] },
-        ],
-        LBS.sig,
-      ),
-      st = lbs("sig");
-    const cls = (m, i) => (i.t == "s" ? sideLg(m) : lgRec(m)).cls;
-    let R = all
-      .map(({ m, it }) => ({
-        m,
-        it: it.filter((i) => (!st.f.tp || i.t == st.f.tp) && (!st.f.k || i.k == st.f.k) && (st.f.q != "ok" || cls(m, i) == "ok") && (st.f.q != "nobad" || cls(m, i) != "bad")),
-      }))
-      .filter((x) => x.it.length && (!st.f.lg || comp(x.m) == st.f.lg));
-    R.forEach((x) => (x.p = Math.max(...x.it.map((i) => i.p))));
-    const lq = (x) => {
-      const r = x.it.map((i) => (i.t == "s" ? sideLg(x.m) : lgRec(x.m))).filter((z) => z.n >= LGMIN);
-      return r.length ? Math.max(...r.map((z) => z.r)) : null;
-    };
-    R = lbSort(R, (x) => (st.s == "t" ? x.m.t || "" : st.s == "o" ? Math.max(0, ...x.it.map((i) => i.o || 0)) || null : st.s == "lq" ? lq(x) : x.p), st.d);
+    /* 24 Aralık: filtre çubuğu yok; sıralama sütun başlıklarından */
+    const st = LB.sig || (LB.sig = { f: {}, s: "p", d: -1 });
+    st.f = {};
+    if (!SGC.some((c) => c[0] == st.s)) (st.s = "p"), (st.d = -1);
+    all.forEach((x) => (x.p = Math.max(...x.it.map((i) => i.p))));
+    /* eşitlikte olasılığı yüksek olan önce; oranı olmayanlar her iki yönde de sonda */
+    const R = lbSort(
+      lbSort(all, (x) => x.p, -1),
+      (x) => (st.s == "t" ? x.m.t || "" : st.s == "m" ? x.m.h : st.s == "o" ? Math.max(0, ...x.it.map((i) => (i.o > 1.001 ? i.o : 0))) || 1e9 * st.d : x.p),
+      st.d,
+    );
     const row = (x) => (x.it.length == 1 ? sigRow(x.m, x.it[0].k, x.it[0].p, x.it[0].o, x.it[0].r, null, x.it[0].t == "s" ? sideBadge(x.m) : null) : sigRowG(x.m, x.it));
-    const grp = `${lbN(bar, R.reduce((s, x) => s + x.it.length, 0), "sinyal")}${R.length ? `${SGH}<ol class="sgo2">${R.map(row).join("")}</ol>` : '<p class="emptyp">Bu filtreye uyan sinyal yok.</p>'}`;
+    const grp = `${sgHead(st)}<ol class="sgo2">${R.map(row).join("")}</ol>`;
     return `<section class="bnk">${head}${kar}${grp}</section>`;
   }
   function histSec(m) {
@@ -1997,7 +1998,7 @@ ${(() => {
 ${banko(DM)}
 
 ${DM.length ? "" : `<section class="empty"><b>${esc(dayLong(day))}</b><p>Kapsadığımız liglerde bu tarihte maç yok. Bazı ligler kış arasında; bültenin geri kalanı aşağıda.</p><button class="btn" id="nxd">Maç olan ilk güne git →</button></section>`}
-<section class="bnk bul">${DM.length ? `<div class="bnh"><h2>Tüm maçlar</h2></div>` : ""}${DM.length ? lbN(bbar, BL.length, "maç" + bulRes(BL)) : ""}${DM.length && !BL.length ? '<p class="emptyp">Bu filtreye uyan maç yok.</p>' : ""}${groups.map((g) => `<section class="grp"><div class="gh" style="--gc:${CC[g.n] || "#0c0c0e"}"><h2>${esc(g.n)}</h2><span>${g.m.length} maç</span></div>${SGH}<ol class="sgo2">${g.m.map(bulRow).join("")}</ol></section>`).join("")}${restSec(day)}</section>
+<section class="bnk bul">${DM.length ? `<div class="bnh"><h2>Tüm maçlar</h2></div>` : ""}${DM.length ? lbN(bbar, BL.length, "maç" + bulRes(BL)) : ""}${DM.length && !BL.length ? '<p class="emptyp">Bu filtreye uyan maç yok.</p>' : ""}${groups.map((g) => `<section class="grp"><div class="gh" style="--gc:${CC[g.n] || "#0c0c0e"}"><h2>${esc(g.n)}</h2><span>${g.m.length} maç</span></div><ol class="sgo2">${g.m.map(bulRow).join("")}</ol></section>`).join("")}${restSec(day)}</section>
 </div>${hintBtn()}${footHTML()}</div>`;
     wireRows(app);
     lbWire(app, LBS, bulletin);
