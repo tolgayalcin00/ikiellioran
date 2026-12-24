@@ -1228,8 +1228,7 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
   /* sinyal karnesi (23 Aralık): geçmiş bir günde o günün, bugün ve ileri günlerde dünün sinyal listesi.
      Listede gösterilen tüm sinyaller (gol + taraf) sayılır: tutan / sonuçlanan ve sinyallerin ortalama iddaa oranı. */
   function karne(d) {
-    const ref = d && d < DAY.today ? d : yday(),
-      lb = ref == yday() ? "Dün" : esc(dayShort(ref));
+    const ref = d && d < DAY.today ? d : yday();
     let n = 0, w = 0, os = 0, on = 0, wp = 1, wn = 0;
     M.forEach((m) => {
       if ((m.g || DAY.today) != ref) return;
@@ -1245,7 +1244,9 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
     if (!n && !on) return "";
     const it = (v, l) => `<div><b class="num">${v}</b><span>${l}</span></div>`,
       big = (x) => (x >= 1000 ? Math.round(x).toLocaleString("tr-TR") : oddf(x));
-    return `<div class="karne k3">${it(n ? `${w}/${n}` : "—", `<em>${lb}</em>tutan`)}${it(on ? oddf(os / on) : "—", "<em>Oran</em>ortalama")}${it(wn ? big(wp) : "—", `<em>Tutanlar</em>${wn > 1 ? wn + " maç " : ""}çarpım`)}</div>`;
+    /* 24 Aralık: tek satırlık ince şerit; geçmiş günde gün adı zaten başlıkta yazdığından yalnızca bugün/ileri günlerde "dün" yazılır */
+    const L1 = ref == d ? "" : "dün ";
+    return `<div class="karne k3 kln">${it(n ? `${w}/${n}` : "—", `${L1}tutan`)}${it(on ? oddf(os / on) : "—", "ort. oran")}${it(wn ? big(wp) : "—", "çarpım")}</div>`;
   }
 
 
@@ -1323,7 +1324,11 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
   const LBK = "ma-lb";
   const LB = (() => {
     try {
-      return JSON.parse(localStorage.getItem(LBK) || "{}") || {};
+      const o = JSON.parse(localStorage.getItem(LBK) || "{}") || {};
+      /* 24 Aralık: ana sayfa listeleri her açılışta olasılığa göre sıralı başlar (son seçim hatırlanmaz) */
+      delete o.sig;
+      delete o.bul;
+      return o;
     } catch (e) {
       return {};
     }

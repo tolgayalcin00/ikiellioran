@@ -5375,3 +5375,9 @@ html .bnk .sgs + ol.sgo2 .srw .sr { grid-area: st; align-self: end; justify-self
   html .bnk .sgs + ol.sgo2 .srw .ska { width: 44px; }
   html .bnk .sgs + ol.sgo2 .srw .sp { min-width: 0; font-size: 15.5px; }
 }
+/* ===== 24 Aralık: günün sinyalleri karnesi — küçük, tek satır yatay ===== */
+html .bnk .karne.k3.kln { display: flex; justify-content: space-between; gap: 0; margin: 4px 0 10px; }
+html .bnk .karne.k3.kln div, html .bnk .karne.k3.kln div:first-child { flex: 0 1 auto; display: flex; align-items: baseline; justify-content: center; gap: 5px; padding: 0; border: 0 !important; border-radius: 0; background: none; }
+html .bnk .karne.k3.kln b { font-size: 14px; line-height: 1.4; }
+html .bnk .karne.k3.kln span { display: inline; font-size: 12px; line-height: 1.4; white-space: nowrap; }
+@media (min-width: 560px) { html .bnk .karne.k3.kln { justify-content: flex-start; gap: 24px; } }
