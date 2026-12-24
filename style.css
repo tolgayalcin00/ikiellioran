@@ -5351,3 +5351,7 @@ html .gec .karne { border: 0; background: transparent; }
 @keyframes a2bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 8px; } }
 @keyframes a2bobu { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
 @media (prefers-reduced-motion: reduce) { .a2ga { animation: none !important; } }
+/* ===== 24 Aralık: satırın solunda sonuç çizgisi (eski tasarımdaki gibi): başlamadı gri, oynanıyor sarı, tuttu yeşil, tutmadı kırmızı ===== */
+html .bnk li.sgr .srw { border-left: 4px solid var(--c1) !important; padding-left: 10px; }
+/* sonucu çizgi gösterdiği için biten maçlarda sağdaki ✓/✗ yuvarlağı yok (oynanan maçtaki ● kalır) */
+html .bnk .srw .sr.rW, html .bnk .srw .sr.rL { display: none; }
