@@ -89,8 +89,13 @@ try {
   Object.assign(DAY, B.day);
   DAY.today = B.day.today;
   if (B.iddsrc) IDDSRC = B.iddsrc;
+  var NC = {}; /* aynı ad bir kez sadeleştirilir */
   var nrm = function (s) {
-    return (s || "").toLocaleLowerCase("tr").replace(/ı/g, "i").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim().split(" ")
+    s = s || "";
+    return Object.prototype.hasOwnProperty.call(NC, s) ? NC[s] : (NC[s] = nrm1(s));
+  };
+  var nrm1 = function (s) {
+    return s.toLocaleLowerCase("tr").replace(/ı/g, "i").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim().split(" ")
       .filter(function (w) { return w.length > 2 && ["fc", "cf", "afc", "club", "calcio"].indexOf(w) < 0; });
   };
   var tok = function (p, q) { return p == q || (Math.min(p.length, q.length) >= 4 && (p.indexOf(q) == 0 || q.indexOf(p) == 0)); };
@@ -150,16 +155,19 @@ try {
   if (B.ie && B.ie.length && typeof IDD != "undefined") {
     /* "Real", "City", "United" gibi ortak kelimeler tek başına eşleşme sayılmasın */
     var GEN = ["real", "city", "united", "sporting", "athletic", "atletico", "union", "olympique", "borussia", "manchester", "red", "saint", "san", "town", "rovers", "racing", "deportivo", "dynamo", "dinamo", "stade", "sport", "club", "spor"];
+    var FC = {};
+    var f = function (s) { if (Object.prototype.hasOwnProperty.call(FC, s)) return FC[s]; var t = nrm(s), u = t.filter(function (w) { return GEN.indexOf(w) < 0; }); return (FC[s] = u.length ? u : t); };
+    var BD = {};
+    B.ie.forEach(function (r) { (BD[r[0]] = BD[r[0]] || []).push(r); });
     same = function (x, y) {
       if (x == y) return true;
-      var f = function (s) { var t = nrm(s), u = t.filter(function (w) { return GEN.indexOf(w) < 0; }); return u.length ? u : t; };
       var a = f(x), b = f(y);
       if (!a.length || !b.length) return false;
       return a.some(function (p) { return b.some(function (q) { return tok(p, q); }); });
     };
     M.forEach(function (s) {
       if (IDD[s.id] && IDDS[s.id] == "iddaa") return;
-      var L = B.ie.filter(function (r) { return r[0] == s.g; });
+      var L = BD[s.g] || [];
       var r = L.find(function (r) { return r[1] == s.t && same(s.h, r[2]) && same(s.a, r[3]); }) ||
         L.find(function (r) { return same(s.h, r[2]) && same(s.a, r[3]); }) ||
         L.find(function (r) { return r[1] == s.t && (same(s.h, r[2]) || same(s.a, r[3])); });

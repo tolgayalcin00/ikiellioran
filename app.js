@@ -758,10 +758,6 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
     }
   };
   const canA2 = () => MOB && !STANDALONE();
-  const a2hsHTML = () =>
-    canA2() && !a2Off()
-      ? `<div class="a2hs" role="region" aria-label="Ana ekrana ekle"><img src="icon-192.png?v=7" alt="" width="36" height="36"><span><b>Ana ekrana ekle</b><small>ikiellioran'ı uygulama gibi tek dokunuşla aç</small></span><button type="button" class="a2b" data-a2="1">Ekle</button><button type="button" class="a2x" data-a2x="1" aria-label="Kapat">×</button></div>`
-      : "";
   /* 24 Aralık: iPhone için görsel rehber — dokunulacak yeri gösteren ok ve simgeli adımlar.
      Safari 26 (iOS 26) varsayılan düzende Paylaş, adres çubuğunun yanındaki ⋯ menüsünde; eski sürümlerde alttaki araç çubuğunun ortasında.
      iPad Safari ve iPhone Chrome'da paylaş simgesi üstte, sağda. */
@@ -1188,28 +1184,6 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
     return x.n ? `<i class="lgq lg-${x.cls}" title="Bu ligde listedeki sinyaller: ${x.w}/${x.n} tuttu (${LGCN[x.cls]})">lig %${Math.round(x.r * 100)}</i>` : "";
   };
   /* 21 Aralık (Skorbord): kısayolların altındaki kısa bilgi ve sinyal karnesi */
-  function seriCount(d) {
-    let n = 0;
-    M.forEach((m) => {
-      if (m.custom || (m.g || DAY.today) != d || stK(m) != "pre" || !F[m.id] || !(F[m.id].h || F[m.id].a)) return;
-      const H = liveStreaks(F[m.id].h || []),
-        A = liveStreaks(F[m.id].a || []);
-      Object.keys(SRK).forEach((k) => {
-        const h = (H.find((x) => x.n == k) || {}).k || 0,
-          a = (A.find((x) => x.n == k) || {}).k || 0;
-        if (h >= 2 && a >= 2) n++;
-      });
-    });
-    return n;
-  }
-  function hltNav() {
-    const T = typeof TIPS != "undefined" ? TIPS : {},
-      nt = Object.keys(T).filter((id) => M.some((m) => m.id == id && (m.g || DAY.today) == day)).length,
-      ns = day >= DAY.today ? seriCount(day) : 0,
-      dl = day == DAY.today ? "bugün" : dayShort(day);
-    const b = (ft, t, s) => `<button type="button" data-ft="${ft}" title="${esc(s)}"><span>${t}</span></button>`;
-    return `<nav class="hlk hlt" aria-label="Kısayollar">${b("oneriler", "Öneriler", nt ? `Editör · ${nt} ${dl}` : "Editör tercihleri")}${b("gol", "Beklenen gol", "5 günün maçları beklenen gole göre")}${b("seri", "Seriler", ns ? `${ns} seri · ${dl}` : "En uzun seriler")}${b("trend", "Trendler", "Lig sıralamaları")}</nav>`;
-  }
   /* sinyal karnesi (23 Aralık): geçmiş bir günde o günün, bugün ve ileri günlerde dünün sinyal listesi.
      Listede gösterilen tüm sinyaller (gol + taraf) sayılır: tutan / sonuçlanan ve sinyallerin ortalama iddaa oranı. */
   function karne(d) {
@@ -1769,7 +1743,6 @@ ${(() => {
 
   /* ===== canlı skor ve tahmin kontrolü ===== */
   const LV2 = {};
-  let LVSRC = "";
   const stOf = (m) => LV2[m.id] || (typeof LIVE != "undefined" && LIVE[m.id]) || null;
 
   const EVI = { g: "⚽", o: "⚽", p: "⚽", y: '<span class="cd y"></span>', r: '<span class="cd r"></span>' };
@@ -1865,9 +1838,8 @@ ${(() => {
   
   
 
-  /* Kalabalık günlerde bülteni kısalt: listelerde ilk 5, liglerde ilk 4 maç; lig kısayolları ve "yalnızca sinyalli" süzgeci */
+  /* Kalabalık günlerde bülteni kısalt: sinyallerde ilk 5, tüm maçlarda ilk 20 maç */
   const OPEN = new Set();
-  let SIGONLY = false;
   function shorten(DM) {
     const more = (box, items, key, n, label) => {
       if (items.length <= n) return;
@@ -1894,48 +1866,7 @@ ${(() => {
       ol.after(wrap);
       more(wrap, [...ol.children], key, 5, "Tümünü göster");
     });
-    /* sinyalli maçlar */
-    const sig = new Set(DM.filter((m) => goalSigs(m).length).map((m) => m.id));
-    const grps = [...app.querySelectorAll(".grp")];
-    grps.forEach((g, gi) => {
-      g.id = "grp" + gi;
-      const rows = [...g.querySelectorAll(":scope > .rw, :scope > ol > li.sgr")];
-      rows.forEach((r) => {
-        const id = r.querySelector("[data-id]").dataset.id;
-        r.classList.toggle("fh", SIGONLY && !sig.has(id));
-      });
-      const vis = rows.filter((r) => !r.classList.contains("fh"));
-      g.hidden = !vis.length;
-      const sp = g.querySelector(".gh span");
-      if (sp && SIGONLY) sp.textContent = `${vis.length}/${rows.length} maç`;
-      if (!SIGONLY) grps.length == 1 ? more(g, vis, day + ":flat", 20, "Tüm maçlar") : more(g, vis, day + ":g:" + g.querySelector("h2").textContent, 4, "Ligin tüm maçları");
-    });
-    if (grps.length > 1) {
-      const bar = document.createElement("div");
-      bar.className = "lgj pcf";
-      bar.innerHTML =
-        `<button type="button" data-sigonly aria-pressed="${SIGONLY}">Yalnızca sinyalli <small>${sig.size}</small></button>` +
-        grps
-          .filter((g) => !g.hidden)
-          .map((g) => `<button type="button" data-jump="${g.id}">${esc(g.querySelector("h2").textContent)} <small>${g.querySelectorAll(":scope > .rw:not(.fh), :scope > ol > li.sgr:not(.fh)").length}</small></button>`)
-          .join("");
-      grps[0].before(bar);
-      bar.querySelector("[data-sigonly]").onclick = () => {
-        SIGONLY = !SIGONLY;
-        const y = bar.getBoundingClientRect().top + scrollY - 70;
-        bulletin();
-        scrollTo(0, y);
-      };
-      bar.querySelectorAll("[data-jump]").forEach(
-        (b) =>
-          (b.onclick = () => {
-            const g = document.getElementById(b.dataset.jump);
-            const mb = g && g.querySelector(".more");
-            if (mb && /daha\)/.test(mb.textContent)) mb.click();
-            if (g) scrollTo({ top: g.getBoundingClientRect().top + scrollY - 70, behavior: "smooth" });
-          }),
-      );
-    }
+    app.querySelectorAll(".grp").forEach((g) => more(g, [...g.querySelectorAll(":scope > .rw, :scope > ol > li.sgr")], day + ":flat", 20, "Tüm maçlar"));
   }
   /* Bültenin geri kalanı (20 Aralık): modelin kapsamadığı iddaa maçları; yalnızca oranlar, analiz yok */
   function restSec(d) {
