@@ -129,15 +129,22 @@ function migrate7() {
 function job_cards($per = 40) {
   migrate7();
   $now = time(); $src = all_sources(); $ss = season_start();
-  $s = db()->prepare("SELECT g.id,g.lg,g.ts FROM games g LEFT JOIN cards c ON c.id=g.id WHERE g.id LIKE 'e%' AND g.st='post' AND g.ts>=? AND g.ts<? AND (c.id IS NULL OR (c.ok=0 AND c.tries<3 AND c.upd<?)) ORDER BY g.ts DESC LIMIT 400");
-  $s->execute([$ss, $now - 3 * 3600, $now - 6 * 3600]);
+  /* 24 Aralık düzeltmesi: yalnızca ESPN'den beslenen ve hâlâ kapsanan ligler seçilir. Önceden kapsam dışı liglerin maçları
+     (ör. çıkarılan U21/yedek ligler) her seferinde atlanıp listenin başında birikiyor, 400'lük pencere dolunca toplama duruyordu. */
+  $L = []; foreach ($src as $lg => $sv) if ($sv !== '' && !ext_src($sv)) $L[] = $lg;
+  if (!$L) return '';
+  $in = implode(',', array_fill(0, count($L), '?'));
+  $s = db()->prepare("SELECT g.id,g.lg,g.ts FROM games g LEFT JOIN cards c ON c.id=g.id WHERE g.id LIKE 'e%' AND g.st='post' AND g.lg IN ($in) AND g.ts>=? AND g.ts<? AND (c.id IS NULL OR (c.ok=0 AND c.tries<3 AND c.upd<?)) ORDER BY g.ts DESC LIMIT " . (int)($per * 2));
+  $s->execute(array_merge($L, [$ss, $now - 3 * 3600, $now - 6 * 3600]));
   $q = db()->prepare('INSERT INTO cards(id,lg,ts,yh,ya,rh,ra,fh,fa,ref,ok,tries,upd) VALUES(?,?,?,?,?,?,?,?,?,?,?,1,?) ON DUPLICATE KEY UPDATE yh=VALUES(yh),ya=VALUES(ya),rh=VALUES(rh),ra=VALUES(ra),fh=VALUES(fh),fa=VALUES(fa),ref=VALUES(ref),ok=VALUES(ok),tries=tries+1,upd=VALUES(upd)');
-  $n = 0; $ok = 0; $t0 = microtime(true);
+  $n = 0; $ok = 0; $fail = 0; $t0 = microtime(true);
   foreach ($s->fetchAll() as $g) {
-    if (!isset($src[$g['lg']]) || ext_src($src[$g['lg']])) continue;
     if ($n >= $per || microtime(true) - $t0 > 90) break;
-    $n++;
     $j = http_json('https://site.api.espn.com/apis/site/v2/sports/soccer/' . $src[$g['lg']] . '/summary?event=' . substr($g['id'], 1), 20);
+    /* ESPN yanıt vermediyse maçı "denendi" sayma; art arda 3 başarısızlıkta bu çalışmayı bırak (yavaşlatma ihtimali) */
+    if (!$j || (!isset($j['boxscore']) && !isset($j['header']))) { if (++$fail >= 3) break; continue; }
+    $fail = 0; $n++;
+    usleep(150000);
     $Y = [null, null]; $R = [null, null]; $F = [null, null]; $ref = null; $side = [];
     if ($j) {
       foreach (($j['boxscore']['teams'] ?? []) as $i => $T) {
@@ -171,7 +178,8 @@ function job_cards($per = 40) {
     $q->execute([$g['id'], $g['lg'], (int)$g['ts'], $Y[0], $Y[1], $R[0], $R[1], $F[0], $F[1], $ref, $good ? 1 : 0, $now]);
     if ($good) $ok++;
   }
-  return $n ? "kart: $n maç okundu, $ok maçta kart verisi" : '';
+  meta('cards_last', json_encode(['t' => date('Y-m-d H:i', $now), 'okunan' => $n, 'kartli' => $ok, 'espn_hata' => $fail, 'aday' => $s->rowCount()]));
+  return $n || $fail ? "kart: $n maç okundu, $ok maçta kart verisi" . ($fail ? ", ESPN $fail kez yanıt vermedi" : '') : '';
 }
 /* şema 6 (22 Aralık): taraf bahsi oranları — maç sonucu (1, X, 2) ve çifte şans (1X, 12, X2) */
 function migrate6() {
