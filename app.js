@@ -385,45 +385,42 @@
   /* Editör tercihleri sayfası (20 Aralık) */
   function tipsPage() {
     const T = typeof TIPS != "undefined" ? TIPS : {};
-    let L = Object.entries(T)
+    const TP = (m, k) => (/^(Üst|Alt) \d/.test(k) ? pOf(goalPred(m), k) : k == "KG Var" ? kgP(m) : k == "KG Yok" ? 1 - kgP(m) : /^(1|X|2|1X|X2|12)$/.test(k) && m.lh > 0 && m.la > 0 ? sideP(m)[k] : null);
+    const L = Object.entries(T)
       .map(([id, t]) => {
         const m = M.find((x) => x.id == id);
         if (!m || !t.k) return null;
         const r = evalBet(t.k, stOf(m));
-        return { m, t, r, p: /^(Üst|Alt) \d/.test(t.k) ? pOf(goalPred(m), t.k) : t.k == "KG Var" ? kgP(m) : t.k == "KG Yok" ? 1 - kgP(m) : null, o: iddO(m, t.k) };
+        return { m, t, r, p: TP(m, t.k) ?? null, o: iddO(m, t.k) };
       })
       .filter(Boolean);
     const done = L.filter((x) => x.r == "W" || x.r == "L"),
       won = done.filter((x) => x.r == "W").length;
-    if (!LB.tip) LB.tip = { f: {}, s: "t", d: 1 };
-    const bar = lbar("tip", [{ k: "st", l: "Durum", o: [["", "Tümü"], ["pre", "Bekleyen"], ["fin", "Sonuçlanan"]] }], [["t", "Tarih", 1], ["p", "Model olasılığı", -1]]),
-      st = lbs("tip");
-    if (st.f.st == "pre") L = L.filter((x) => !(x.r == "W" || x.r == "L"));
-    if (st.f.st == "fin") L = L.filter((x) => x.r == "W" || x.r == "L");
-    /* varsayılan: önce bekleyenler (en yakın), sonra sonuçlananlar (en yeni) */
-    L = st.s == "p" ? lbSort(L, (x) => x.p, st.d) : L.slice().sort((p, q) => {
-      const fp = p.r == "W" || p.r == "L", fq = q.r == "W" || q.r == "L";
-      if (fp != fq) return fp - fq;
-      const kp = (p.m.g || "") + (p.m.t || ""), kq = (q.m.g || "") + (q.m.t || "");
-      return (fp ? kq.localeCompare(kp) : kp.localeCompare(kq)) * st.d;
-    });
+    /* 24 Aralık: filtre yok; ana sayfadaki gibi tıklanınca sıralayan başlıklar. Bekleyenler üstte, sonuçlananlar altta; varsayılan olasılık */
+    const row = ({ m, t, r, p, o }) => {
+      const s = stOf(m),
+        sc = s && s.s && s.st != "pre" ? s.s : null,
+        tm = (n, i) => `<b><span>${esc(n)}</span>${sc ? `<em>${sc[i]}</em>` : ""}</b>`;
+      return `<li class="sgr${r ? " b" + r : ""}"><button type="button" class="srw" data-id="${m.id}" style="--c1:${barCol(m, r == "W" || r == "L" ? r : null)}" aria-label="${esc(tipName(t.k))}, ${esc(m.h)} – ${esc(m.a)}${r ? ", " + BST[r][0] : ""} analizini aç"><span class="stm"><small>${esc(dayShort(m.g || DAY.today).replace(/^\S+ (?=\d)/, ""))}</small>${esc(m.t || "")}</span><span class="sk">${esc(tipName(t.k))}</span><span class="sm" title="${esc(comp(m))}">${tm(m.h, 0)}${tm(m.a, 1)}</span><span class="sp num">${p != null ? pc(p) : "—"}</span><span class="so num">${sgKup(m, t.k, o)}</span>${t.n ? `<span class="snt">${esc(t.n)}</span>` : ""}</button>${bfavBtn(m.id, t.k)}</li>`;
+    };
+    const box = (id, h, X) => {
+      if (!X.length) return "";
+      const st = sgState(id);
+      return `<section class="bnk tipb"><div class="bnh"><h2>${h}</h2><span>${X.length} öneri</span></div>${sgHead(st, id, "Tarih")}<ol class="sgo2">${sgSort(X, st, (x) => ({ m: x.m, p: x.p, o: x.o, t: (x.m.g || DAY.today) + (x.m.t || "") })).map(row).join("")}</ol></section>`;
+    };
     app.innerHTML = `<div class="w"><button class="back" id="bk">← Bülten</button><h1 class="pgt">Editör tercihleri</h1><p class="sint">Editörün seçtiği maçlar ve tercihleri. Önce oynanacak maçlar, altında sonuçlananlar.</p>
-<div class="agrid">${[[L.length && !st.f.st ? Object.keys(T).length : L.length, "öneri"], [done.length ? won + "/" + done.length : "—", "tutan"], [done.length ? "%" + Math.round((won / done.length) * 100) : "—", "isabet"]].map(([v, l]) => `<div class="pt"><b class="num">${v}</b><span>${l}</span></div>`).join("")}</div>${lbN(bar, L.length, "öneri")}
-${L.length ? `<ol class="tpl">${L.map((x) => {
-      const s = stOf(x.m),
-        sc = s && s.s && s.st != "pre" ? `${s.s[0]}-${s.s[1]}` : "";
-      return `<li><button type="button" class="tpr${x.r ? " b" + x.r : ""}" data-id="${x.m.id}" style="--c1:${x.r == "W" ? BARC.W : x.r == "L" ? BARC.L : s && s.st == "in" ? BARC.in : "#f5c518"}"><span class="tpm"><small>${esc(dayShort(x.m.g || DAY.today))} ${esc(x.m.t || "")} · ${esc(comp(x.m))}${sc ? ` · <em>${sc}</em>` : ""}</small><b>${esc(x.m.h)} – ${esc(x.m.a)}</b><span class="tpk"><i>EDİTÖR</i>${esc(tipName(x.t.k))}${x.r ? ` <span class="rs r${x.r == "W" || x.r == "w" ? "W" : "L"}">${BST[x.r][0]}</span>` : ""}</span>${x.t.n ? `<span class="tpn">${esc(x.t.n)}</span>` : ""}</span><span class="tpv">${x.p != null ? `<b class="num">${pc(x.p)}</b><small>model</small>` : ""}${x.o ? `<small class="num">oran ${oddf(x.o)}</small>` : ""}</span></button></li>`;
-    }).join("")}</ol>` : `<p class="emptyp">${Object.keys(T).length ? "Bu filtreye uyan öneri yok." : "Henüz editör önerisi yok."}</p>`}${footHTML()}</div>`;
+<div class="agrid">${[[L.length, "öneri"], [done.length ? won + "/" + done.length : "—", "tutan"], [done.length ? "%" + Math.round((won / done.length) * 100) : "—", "isabet"]].map(([v, l]) => `<div class="pt"><b class="num">${v}</b><span>${l}</span></div>`).join("")}</div>
+${L.length ? box("tip", "Bekleyen", L.filter((x) => !done.includes(x))) + box("tipf", "Sonuçlanan", done) : '<p class="emptyp">Henüz editör önerisi yok.</p>'}${footHTML()}</div>`;
     document.getElementById("bk").onclick = () => goBack();
-    app.querySelectorAll(".tpr[data-id]").forEach((b) => (b.onclick = () => go("mac-" + b.dataset.id)));
-    lbWire(app, { tip: [["t", "", 1], ["p", "", -1]] }, tipsPage);
+    wireRows(app);
+    lbWire(app, null, tipsPage);
   }
   function seriPage() {
     const days = (DAY.days || [DAY.today]).filter((d) => d >= DAY.today);
-    if (!LB.srm) LB.srm = { f: { d: DAY.today }, s: "sum", d: -1 };
-    if (!LB.srt) LB.srt = { f: { d: DAY.today }, s: "k", d: -1 };
-    const dayF = { k: "d", l: "Gün", o: [["", "Bugün ve sonrası"], ...days.map((d) => [d, dayShort(d)])] };
-    const ML = M.filter((m) => !m.custom && F[m.id] && (F[m.id].h || F[m.id].a) && days.includes(m.g || DAY.today) && stK(m) == "pre");
+    /* 24 Aralık: filtre yok; bugünün (bugün kalmadıysa sıradaki ilk günün) serileri, en uzundan kısaya */
+    const AL = M.filter((m) => !m.custom && F[m.id] && (F[m.id].h || F[m.id].a) && days.includes(m.g || DAY.today) && stK(m) == "pre");
+    const sd = days.find((d) => AL.some((m) => (m.g || DAY.today) == d)),
+      ML = AL.filter((m) => (m.g || DAY.today) == sd);
     /* 1) bahse yarayan: maç başına seçenek */
     const pm = (m, k) => {
       const G = goalPred(m);
@@ -439,12 +436,7 @@ ${L.length ? `<ol class="tpl">${L.map((x) => {
         if (h >= 2 && a >= 2) B.push({ m, n, h, a, sum: h + a, min: Math.min(h, a), p: pm(m, SRK[n]), o: iddO(m, SRK[n]) });
       });
     });
-    const bs = lbs("srm"),
-      barB = lbar("srm", [dayF, { k: "n", l: "Seri", o: [["", "Tümü"], ...Object.keys(SRK).map((n) => [n, n])] }, { k: "lg", l: "Lig", o: ligOpts(B, (x) => comp(x.m)) }], [["sum", "Seri toplamı", -1], ["min", "Kısa seri", -1], ["p", "Model olasılığı", -1], ["t", "Saat", 1]]);
-    if (bs.f.d) B = B.filter((x) => (x.m.g || DAY.today) == bs.f.d);
-    if (bs.f.n) B = B.filter((x) => x.n == bs.f.n);
-    if (bs.f.lg) B = B.filter((x) => comp(x.m) == bs.f.lg);
-    B = lbSort(B, (x) => (bs.s == "t" ? (x.m.g || "") + (x.m.t || "") : x[bs.s]), bs.d);
+    B = lbSort(B, (x) => x.sum, -1);
     /* 2) en uzun seriler: takım başına */
     let T = [];
     ML.forEach((m) =>
@@ -453,22 +445,15 @@ ${L.length ? `<ol class="tpl">${L.map((x) => {
         [m.a, F[m.id].a, m.h, "deplasman"],
       ].forEach(([t, L, op, ven]) => liveStreaks(L || []).forEach((x) => x.k >= 3 && T.push({ m, t, op, ven, n: x.n, k: x.k, c: x.c, all: x.k >= (L || []).length }))),
     );
-    const ts = lbs("srt"),
-      types = [...new Set(T.map((x) => x.n))],
-      barT = lbar("srt", [dayF, { k: "n", l: "Seri", o: [["", "Tümü"], ...types.map((n) => [n, n])] }, { k: "c", l: "Yön", o: [["", "Tümü"], ["g", "Olumlu"], ["b", "Olumsuz"], ["n", "Gol eğilimi"]] }], [["k", "Seri uzunluğu", -1], ["t", "Saat", 1]]);
-    if (ts.f.d) T = T.filter((x) => (x.m.g || DAY.today) == ts.f.d);
-    if (ts.f.n) T = T.filter((x) => x.n == ts.f.n);
-    if (ts.f.c) T = T.filter((x) => x.c == ts.f.c);
-    T = lbSort(T, (x) => (ts.s == "t" ? (x.m.g || "") + (x.m.t || "") : x.k), ts.d);
+    T = lbSort(T, (x) => x.k, -1);
     const when = (m) => `${esc(dayShort(m.g || DAY.today))} ${esc(m.t || "")} · ${esc(comp(m))}`;
     app.innerHTML = `<div class="w"><button class="back" id="bk">← Bülten</button><h1 class="pgt">Seriler</h1>
-<section class="bnk srbx"><div class="bnh"><h2>Bahse yarayan seriler</h2><span>iki takım da aynı yönde</span></div>${lbN(barB, B.length, "maç")}
-${B.length ? `<ol class="srl">${B.slice(0, 60).map((x) => `<li><button type="button" class="srr" data-id="${x.m.id}"><span class="srm"><small>${when(x.m)}</small><b>${esc(x.m.h)} – ${esc(x.m.a)}</b><span class="srk"><em>${esc(x.n)}</em> ${esc(x.m.h)} <b class="num">${x.h}</b> · ${esc(x.m.a)} <b class="num">${x.a}</b> maçtır</span></span><span class="srv"><b class="num">${x.sum}</b><small>toplam</small><small class="num ${x.p >= 0.6 ? "vgood" : x.p < 0.45 ? "vbad" : ""}">model ${pc(x.p)}</small>${x.o ? `<small class="num">oran ${oddf(x.o)}</small>` : ""}</span></button></li>`).join("")}</ol>` : '<p class="emptyp">Bu filtreye uyan maç yok.</p>'}</section>
-<section class="bnk srbx"><div class="bnh"><h2>En uzun seriler</h2><span>en az 3 maçtır süren</span></div>${lbN(barT, T.length, "seri")}
-${T.length ? `<ol class="srl">${T.slice(0, 80).map((x) => `<li><button type="button" class="srr sr-${x.c}" data-id="${x.m.id}"><span class="srn num">${x.k}</span><span class="srm"><small>${when(x.m)}</small><b>${esc(x.t)} <em>${esc(x.n)}</em></b><span class="srk">${x.all ? "son " + x.k + " maçın hepsi" : x.k + " maçtır"} · sıradaki: ${esc(x.op)} (${x.ven})</span></span></button></li>`).join("")}</ol>` : '<p class="emptyp">Bu filtreye uyan seri yok.</p>'}</section>${footHTML()}</div>`;
+<section class="bnk srbx"><div class="bnh"><h2>Bahse yarayan seriler</h2><span>${B.length ? B.length + " maç · " : ""}iki takım da aynı yönde</span></div>
+${B.length ? `<ol class="srl">${B.slice(0, 60).map((x) => `<li><button type="button" class="srr" data-id="${x.m.id}"><span class="srm"><small>${when(x.m)}</small><b>${esc(x.m.h)} – ${esc(x.m.a)}</b><span class="srk"><em>${esc(x.n)}</em> ${esc(x.m.h)} <b class="num">${x.h}</b> · ${esc(x.m.a)} <b class="num">${x.a}</b> maçtır</span></span><span class="srv"><b class="num">${x.sum}</b><small>toplam</small><small class="num ${x.p >= 0.6 ? "vgood" : x.p < 0.45 ? "vbad" : ""}">model ${pc(x.p)}</small>${x.o ? `<small class="num">oran ${oddf(x.o)}</small>` : ""}</span></button></li>`).join("")}</ol>` : '<p class="emptyp">Şu an böyle bir maç yok.</p>'}</section>
+<section class="bnk srbx"><div class="bnh"><h2>En uzun seriler</h2><span>${T.length ? T.length + " seri · " : ""}en az 3 maçtır süren</span></div>
+${T.length ? `<ol class="srl">${T.slice(0, 80).map((x) => `<li><button type="button" class="srr sr-${x.c}" data-id="${x.m.id}"><span class="srn num">${x.k}</span><span class="srm"><small>${when(x.m)}</small><b>${esc(x.t)} <em>${esc(x.n)}</em></b><span class="srk">${x.all ? "son " + x.k + " maçın hepsi" : x.k + " maçtır"} · sıradaki: ${esc(x.op)} (${x.ven})</span></span></button></li>`).join("")}</ol>` : '<p class="emptyp">Şu an böyle bir seri yok.</p>'}</section>${footHTML()}</div>`;
     document.getElementById("bk").onclick = () => goBack();
     app.querySelectorAll(".srr[data-id]").forEach((b) => (b.onclick = () => go("mac-" + b.dataset.id)));
-    lbWire(app, { srm: [["sum", "", -1], ["min", "", -1], ["p", "", -1], ["t", "", 1]], srt: [["k", "", -1], ["t", "", 1]] }, seriPage);
   }
   function trendPage() {
     /* 21 Aralık: trend verisi yalnızca bu sayfa açılınca yüklenir */
@@ -1289,8 +1274,10 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
 
   /* 24 Aralık: günün sinyalleri ve tüm maçlar listelerinin sütun başlıkları; dokununca o sütuna göre sıralar, yeniden dokununca yön değişir */
   const SGC = [["t", "Saat", 1, "saate"], ["m", "Maç", 1, "maça"], ["p", "Olasılık", -1, "olasılığa"], ["o", "Oran", -1, "orana"]];
-  const sgHead = (st, id) => `<div class="sgs" role="group" aria-label="Listeyi sırala">${SGC.map(([k, l, , g]) => {
-    const on = st.s == k;
+  const sgHead = (st, id, tl) => `<div class="sgs" role="group" aria-label="Listeyi sırala">${SGC.map(([k, l0, , g0]) => {
+    const on = st.s == k,
+      l = k == "t" && tl ? tl : l0,
+      g = k == "t" && tl ? "tarihe" : g0;
     return `<button type="button" class="sg-${k}${on ? " on" : ""}" data-ss="${id}|${k}" aria-pressed="${on}" aria-label="${l}: ${g} göre sırala${on ? (st.d > 0 ? ", şu an artan" : ", şu an azalan") : ""}">${l}<i aria-hidden="true">${on ? (st.d > 0 ? "↑" : "↓") : ""}</i></button>`;
   }).join("")}</div>`;
   /* 22 Aralık: sinyal listesinden kupona ekleme; oran hücresi dokunulabilir */
@@ -1325,9 +1312,8 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
   const LB = (() => {
     try {
       const o = JSON.parse(localStorage.getItem(LBK) || "{}") || {};
-      /* 24 Aralık: ana sayfa listeleri her açılışta olasılığa göre sıralı başlar (son seçim hatırlanmaz) */
-      delete o.sig;
-      delete o.bul;
+      /* 24 Aralık: ana sayfa ve Öneriler listeleri her açılışta olasılığa göre sıralı başlar (son seçim hatırlanmaz) */
+      ["sig", "bul", "tip", "tipf", "srm", "srt"].forEach((k) => delete o[k]);
       return o;
     } catch (e) {
       return {};
@@ -1447,7 +1433,7 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
   /* f(x) → {m, p, o}; eşitlikte olasılığı yüksek olan önce, oranı olmayanlar her iki yönde de sonda */
   const sgSort = (L, st, f) => {
     const K = L.map((x) => ({ x, ...f(x) }));
-    return lbSort(lbSort(K, (z) => z.p, -1), (z) => (st.s == "t" ? z.m.t || "" : st.s == "m" ? z.m.h : st.s == "o" ? (z.o > 1.001 ? z.o : 1e9 * st.d) : z.p), st.d).map((z) => z.x);
+    return lbSort(lbSort(K, (z) => z.p, -1), (z) => (st.s == "t" ? z.t || z.m.t || "" : st.s == "m" ? z.m.h : st.s == "o" ? (z.o > 1.001 ? z.o : 1e9 * st.d) : z.p ?? 1e9 * st.d), st.d).map((z) => z.x);
   };
   const u25 = (m) => goalPred(m).ov["2.5"];
   const stK = (m) => {
