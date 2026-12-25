@@ -4544,3 +4544,5 @@ html .live .sub, html .live .st2 span, html .live .lres small, html .live .lres 
 html .live .lg2 b { color: var(--ink) !important; }
 html .live .st2 button { border-color: var(--line2); background: var(--chip); color: var(--ink); }
 html .live .lw2 .tr { background: var(--chip); }
+html .trl .tri { padding-top: 5px; padding-bottom: 5px; line-height: 1.3; }
+html .trl .trt { gap: 1px; }
