@@ -180,7 +180,9 @@ function oturum_var() { try { return oturum_tok() !== null; } catch (Throwable $
 function oturum_cerez($t) {
   $yol = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/') . '/';
   $ssl = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
-  setcookie(OTURUM_CK, (string)$t, ['expires' => $t ? time() + 365 * 86400 : 1, 'path' => $yol, 'secure' => $ssl, 'httponly' => true, 'samesite' => 'Lax']);
+  /* başlık elle yazılır: sunucudaki PHP 7.2, setcookie'nin seçenek dizisini (SameSite) tanımaz ve çerezi hiç göndermez */
+  $sn = $t ? 365 * 86400 : 0;
+  header('Set-Cookie: ' . OTURUM_CK . '=' . ($t ?: 'x') . '; Expires=' . gmdate('D, d M Y H:i:s', $t ? time() + $sn : 1) . ' GMT; Max-Age=' . $sn . '; Path=' . $yol . ($ssl ? '; Secure' : '') . '; HttpOnly; SameSite=Lax', false);
 }
 
 /* ---------- HTTP ---------- */
