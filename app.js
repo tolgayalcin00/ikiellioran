@@ -2850,14 +2850,12 @@ ${F_ && F_.sh ? `<div class="xm"><span>İsabetli şutlara göre bu maç</span><b
     const sc = scen(I, m),
       Z = zones(I.k, I.rows.length),
       R = (x) => (x[0] == x[1] ? `${x[0]}.` : `${x[0]}–${x[1]}.`);
-    const card = (T, side, imp) => {
+    /* 26 Aralık: iki takım tek küçük tabloda; not yalnızca tablodan okunmayan bir şey söylüyorsa yazılır */
+    const line = (T, side, imp) => {
       const nm = side == "h" ? m.h : m.a,
         r = sc.res,
-        c = tcol(nm, side == "h" ? 0 : 1)[0];
-      return `<div class="imp" style="--tc:${c}"><div class="ih"><b>${esc(nm)}</b><span class="lv l${imp.lv}">Önem: ${LVN[imp.lv]}</span></div>
-<div class="now">Şu an <b class="num">${T.i + 1}.</b> · <span class="num">${T.p}</span> puan · ${esc(zoneOf(Z, T.i + 1)[2])}</div>
-<div class="sx"><div><small>Kazanırsa</small><b class="num">${R(side == "h" ? r.G.h : r.M.a)}</b></div><div><small>Berabere</small><b class="num">${R(r.B[side])}</b></div><div><small>Kaybederse</small><b class="num">${R(side == "h" ? r.M.h : r.G.a)}</b></div></div>
-${imp.note ? `<p class="inote">${esc(imp.note)}</p>` : ""}</div>`;
+        nt = imp.note && !/^Kazanırsa \d.* sıra\.$/.test(imp.note) ? imp.note : "";
+      return `<tr${nt ? ' class="nn"' : ""}><th scope="row">${esc(nm)}<small>${T.i + 1}. sıra · <span class="lv l${imp.lv}">önemi ${LVN[imp.lv].toLowerCase()}</span></small></th><td class="num">${R(side == "h" ? r.G.h : r.M.a)}</td><td class="num">${R(r.B[side])}</td><td class="num">${R(side == "h" ? r.M.h : r.G.a)}</td></tr>${nt ? `<tr class="nt"><td colspan="4">${esc(nt)}</td></tr>` : ""}`;
     };
     const rows = I.rows
       .map((r, i) => {
@@ -2866,7 +2864,7 @@ ${imp.note ? `<p class="inote">${esc(imp.note)}</p>` : ""}</div>`;
         return `<tr class="${z[3]}${me ? " me" : ""}"><td class="num">${i + 1}</td><td>${esc(r.t)}</td><td class="num">${r.o}</td><td class="num">${r.gf - r.ga > 0 ? "+" : ""}${r.gf - r.ga}</td><td class="num"><b>${r.p}</b></td></tr>`;
       })
       .join("");
-    return `<div class="sec"><h3>Maçın önemi · olası sıralama</h3><div class="imps">${card(sc.H, "h", sc.ih)}${card(sc.A, "a", sc.ia)}</div>
+    return `<div class="sec impx"><h3>Maçın önemi · olası sıralama</h3><table class="impt"><thead><tr><th></th><th>Galip</th><th>Berabere</th><th>Mağlup</th></tr></thead><tbody>${line(sc.H, "h", sc.ih)}${line(sc.A, "a", sc.ia)}</tbody></table>
 <p class="hint">Aralıklar, bu turda diğer takımların her sonucu alabileceği varsayılarak hesaplandı (en iyi ve en kötü durum). Eşit puanda averaj bilinmediği için iki ihtimal de aralığa dahil. ${I.k == "uecl" ? "Konferans Ligi'nde son hafta: tüm maçlar aynı saatte oynanıyor, bu yüzden aralık sezonu nerede bitireceklerini gösterir." : "Ligde sezon sürdüğü için bu yalnızca bu haftanın sonundaki tablo içindir."}</p></div>
 <div class="sec"><h3>${esc(I.S.n)} · puan durumu</h3><div class="zl">${Z.filter((z) => z[3] != "z0")
       .map((z) => `<span class="${z[3]}"><i></i>${esc(z[2])}</span>`)
