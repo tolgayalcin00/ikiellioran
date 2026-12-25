@@ -1223,14 +1223,14 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
       if ((m.g || DAY.today) != ref) return;
       /* kart sinyalleri ayrı sayılır (25 Aralık) */
       const ks = kartSig(m);
-      if (ks && (ks.r == "W" || ks.r == "L")) (kn++, ks.r == "W" && kw++);
-      sigItems(m).forEach((x) => {
+      if (ks && ks.o && (ks.r == "W" || ks.r == "L")) (kn++, ks.r == "W" && kw++);
+      listSigs(m).forEach((x) => {
         const r = evalBet(x.k, stOf(m)),
           o = iddO(m, x.k);
         if (r == "W" || r == "L") (n++, r == "W" && w++);
-        if (o) (os += o, on++);
-        /* 23 Aralık: tutan sinyallerin oranları çarpılır (oranı olmayan atlanır) */
-        if (r == "W" && o) (wp *= o, wn++);
+        (os += o, on++);
+        /* 23 Aralık: tutan sinyallerin oranları çarpılır */
+        if (r == "W") (wp *= o, wn++);
       });
     });
     if (!n && !on && !kn) return "";
@@ -1463,6 +1463,8 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
     /* 23 Aralık: maçta iki sinyal varsa yalnızca olasılığı yüksek olan gösterilir (eşitlikte gol) */
     return o.length > 1 ? [o.reduce((a, b) => (b.p > a.p ? b : a))] : o;
   }
+  /* 25 Aralık: ana sayfadaki sinyal listesi ve karnesi yalnızca iddaa oranı olan sinyalleri gösterir */
+  const listSigs = (m) => sigItems(m).filter((x) => iddO(m, x.k));
   /* ===== Kart (25 Aralık): tahmin, oran ve sinyal sunucudan gelir (kart.php); maç başlayınca donar ===== */
   const kartP = (m, k) => {
     const x = krt(m),
@@ -1511,13 +1513,13 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
     if (!DM.length) return "";
     const BM = new Map(),
       add = (m, it) => (BM.has(m.id) ? BM.get(m.id) : BM.set(m.id, { m, it: [] }).get(m.id)).it.push(it);
-    DM.forEach((m) => sigItems(m).forEach((x) => add(m, { ...x, o: iddO(m, x.k), r: evalBet(x.k, stOf(m)) })));
-    const KS = DM.map((m) => ({ m, x: kartSig(m) })).filter((z) => z.x).map((z) => ({ m: z.m, it: [z.x] })),
+    DM.forEach((m) => listSigs(m).forEach((x) => add(m, { ...x, o: iddO(m, x.k), r: evalBet(x.k, stOf(m)) })));
+    const KS = DM.map((m) => ({ m, x: kartSig(m) })).filter((z) => z.x && z.x.o).map((z) => ({ m: z.m, it: [z.x] })),
       nM = new Set([...BM.keys(), ...KS.map((z) => z.m.id)]).size,
       all = [...BM.values(), ...KS],
       nG = all.filter((x) => x.it.some((i) => i.t == "g")).length,
       nS = all.filter((x) => x.it.some((i) => i.t == "s")).length;
-    const head = `<div class="bnh"><h2>${day == DAY.today ? "Günün sinyalleri" : esc(dayShort(day)) + " · sinyaller"}</h2><span>${all.length ? `${nM}/${DM.length} maçta sinyal · ${nG} gol, ${nS} taraf${KS.length ? `, <em class="ktx">${KS.length} kart</em>` : ""}` : "Bu gün sinyal yok."}</span></div>`;
+    const head = `<div class="bnh"><h2>${day == DAY.today ? "Günün sinyalleri" : esc(dayShort(day)) + " · sinyaller"}</h2><span>${all.length ? `${nM}/${DM.length} maçta sinyal · ${nG} gol, ${nS} taraf${KS.length ? `, <em class="ktx">${KS.length} kart</em>` : ""}` : "Bu gün oranı açık sinyal yok."}</span></div>`;
     const kar = karne(day);
     if (!all.length) return `<section class="bnk">${head}${kar}</section>`;
     /* 24 Aralık: filtre çubuğu yok; sıralama sütun başlıklarından */
