@@ -5,12 +5,12 @@
 if (!defined('IKO')) { http_response_code(403); exit; }
 const KART_KT = 35, KART_KL = 40, KART_B = 0.3, KART_F = 0.05; /* 25 Aralık kör testinde (son 20 günden önceki maçlarla) seçildi */
 const KART_MIN = 0.70;   /* toplam kart sinyali: 3,5 ya da 4,5 çizgisinde en olası seçenek */
-const KART_TMIN = 0.50;  /* taraf kart: yalnızca testte izlenir, sinyal verilmez */
 const KART_LINES = ['2.5', '3.5', '4.5', '5.5'];
+const KART_KEYS = ['Kart Üst 2.5' => 1, 'Kart Alt 2.5' => 1, 'Kart Üst 3.5' => 1, 'Kart Alt 3.5' => 1, 'Kart Üst 4.5' => 1, 'Kart Alt 4.5' => 1, 'Kart Üst 5.5' => 1, 'Kart Alt 5.5' => 1];
 
 function migrate8() {
   if ((int)meta('schema8') === 1) return;
-  db()->exec("CREATE TABLE IF NOT EXISTS kart (id VARCHAR(24) PRIMARY KEY, ts INT NOT NULL, mh DECIMAL(6,3), ma DECIMAL(6,3), p TEXT, o TEXT NULL, sk VARCHAR(16) NULL, sp DECIMAL(5,3) NULL, so DECIMAL(6,2) NULL, tk VARCHAR(8) NULL, tp DECIMAL(5,3) NULL, tod DECIMAL(6,2) NULL, iid INT NULL, chk INT NOT NULL DEFAULT 0, rh TINYINT NULL, ra TINYINT NULL, upd INT, KEY(ts)) CHARSET=utf8mb4");
+  db()->exec("CREATE TABLE IF NOT EXISTS kart (id VARCHAR(24) PRIMARY KEY, ts INT NOT NULL, mh DECIMAL(6,3), ma DECIMAL(6,3), p TEXT, o TEXT NULL, sk VARCHAR(16) NULL, sp DECIMAL(5,3) NULL, so DECIMAL(6,2) NULL, iid INT NULL, chk INT NOT NULL DEFAULT 0, rh TINYINT NULL, ra TINYINT NULL, upd INT, KEY(ts)) CHARSET=utf8mb4");
   meta('schema8', 1);
 }
 /* ortak maç sertliği g ~ Gamma(ortalama 1, varyans KART_F): [g, ağırlık] */
@@ -23,15 +23,15 @@ function kart_gam() {
   return $G;
 }
 function kart_dist($mh, $ma) {
-  $K = 16; $T = array_fill(0, 2 * $K + 1, 0.0); $w = ['1' => 0.0, 'X' => 0.0, '2' => 0.0];
+  $K = 16; $T = array_fill(0, 2 * $K + 1, 0.0);
   foreach (kart_gam() as $q) {
     $a = [exp(-$mh * $q[0])]; $b = [exp(-$ma * $q[0])];
     for ($i = 1; $i <= $K; $i++) { $a[$i] = $a[$i - 1] * $mh * $q[0] / $i; $b[$i] = $b[$i - 1] * $ma * $q[0] / $i; }
-    for ($i = 0; $i <= $K; $i++) for ($j = 0; $j <= $K; $j++) { $z = $q[1] * $a[$i] * $b[$j]; $T[$i + $j] += $z; $w[$i > $j ? '1' : ($i === $j ? 'X' : '2')] += $z; }
+    for ($i = 0; $i <= $K; $i++) for ($j = 0; $j <= $K; $j++) $T[$i + $j] += $q[1] * $a[$i] * $b[$j];
   }
   $o = [];
   foreach (KART_LINES as $l) { $s = 0; foreach ($T as $n => $z) if ($n > (float)$l) $s += $z; $o[$l] = round($s, 4); }
-  return ['u' => $o, 'w' => array_map(function ($x) { return round($x, 4); }, $w)];
+  return ['u' => $o];
 }
 /* sezonun kartlı maçlarıyla takım, lig ve güç durumu; gün gün işlenir (aynı günün maçları birbirini görmez) */
 function kart_state($rows) {
@@ -73,18 +73,14 @@ function kart_mu($S, $lg, $h, $a) {
   $df = (($S['E'][$h] ?? 0) - ($S['E'][$a] ?? 0) + 60) / 400;
   return [$l[0] * $own($H) * $opp($A) * exp(-KART_B * ($df - 0.15)), $l[1] * $own($A) * $opp($H) * exp(KART_B * ($df - 0.15))];
 }
-/* iddaa maç ayrıntısındaki kart pazarları: 658 toplam kart Alt/Üst, 824 kim daha çok kart görür */
+/* iddaa maç ayrıntısındaki toplam kart Alt/Üst pazarı (st 658); taraf kart 25 Aralık'ta kaldırıldı */
 function kart_odds_parse($M) {
   $o = [];
   foreach ($M as $m) {
-    $st = (int)($m['st'] ?? 0); $oo = $m['o'] ?? [];
-    if ($st === 658) {
-      $l = number_format((float)($m['sov'] ?? 0), 1, '.', '');
-      if (!in_array($l, KART_LINES, true)) continue;
-      foreach ($oo as $c) { $od = (float)($c['odd'] ?? 0); $n = trim($c['n'] ?? ''); if ($od > 1.0 && ($n === 'Alt' || $n === 'Üst')) $o["Kart $n $l"] = $od; }
-    } elseif ($st === 824) {
-      foreach ($oo as $c) { $od = (float)($c['odd'] ?? 0); $n = trim($c['n'] ?? ''); if ($n === '0') $n = 'X'; if ($od > 1.0 && in_array($n, ['1', 'X', '2'], true)) $o["Kart $n"] = $od; }
-    }
+    if ((int)($m['st'] ?? 0) !== 658) continue;
+    $l = number_format((float)($m['sov'] ?? 0), 1, '.', '');
+    if (!in_array($l, KART_LINES, true)) continue;
+    foreach (($m['o'] ?? []) as $c) { $od = (float)($c['odd'] ?? 0); $n = trim($c['n'] ?? ''); if ($od > 1.0 && ($n === 'Alt' || $n === 'Üst')) $o["Kart $n $l"] = $od; }
   }
   return $o;
 }
@@ -94,10 +90,6 @@ function kart_pick($p, $o) {
   foreach (['3.5', '4.5'] as $l) foreach (['Üst' => $p['u'][$l], 'Alt' => 1 - $p['u'][$l]] as $n => $q)
     if ($q >= KART_MIN - 1e-9 && isset($o["Kart $n $l"]) && (!$b || $q > $b[1])) $b = ["Kart $n $l", round($q, 3), $o["Kart $n $l"]];
   return $b;
-}
-function kart_side($p, $o) {
-  $k = $p['w']['1'] >= $p['w']['2'] ? '1' : '2';
-  return $p['w'][$k] >= KART_TMIN && isset($o["Kart $k"]) ? ["Kart $k", round($p['w'][$k], 3), $o["Kart $k"]] : null;
 }
 function job_kart() {
   migrate7(); migrate8(); @set_time_limit(300);
@@ -130,13 +122,13 @@ function job_kart() {
     $q->execute([$o ? json_encode($o, JSON_UNESCAPED_UNICODE) : null, time(), $g['id']]);
     if (!defined('IKO_MOCK')) usleep(150000);
   }
-  /* 4) sinyal ve taraf testi: yalnızca başlamamış maçlarda güncellenir, başlayınca donar */
+  /* 4) sinyal: yalnızca başlamamış maçlarda güncellenir, başlayınca donar */
   $s = db()->prepare('SELECT id,p,o FROM kart WHERE ts>? AND o IS NOT NULL'); $s->execute([time()]);
-  $q = db()->prepare('UPDATE kart SET sk=?,sp=?,so=?,tk=?,tp=?,tod=? WHERE id=?'); $sn = 0;
+  $q = db()->prepare('UPDATE kart SET sk=?,sp=?,so=? WHERE id=?'); $sn = 0;
   foreach ($s->fetchAll() as $g) {
     $p = json_decode($g['p'], true); $o = json_decode($g['o'], true) ?: [];
-    $a = kart_pick($p, $o) ?: [null, null, null]; $b = kart_side($p, $o) ?: [null, null, null]; if ($a[0]) $sn++;
-    $q->execute([$a[0], $a[1], $a[2], $b[0], $b[1], $b[2], $g['id']]);
+    $a = kart_pick($p, $o) ?: [null, null, null]; if ($a[0]) $sn++;
+    $q->execute([$a[0], $a[1], $a[2], $g['id']]);
   }
   $m = "kart sinyal: $n tahmin, $r maçın oranı okundu ($ok maçta kart bahsi), $sn sinyal" . ($fail ? ", iddaa $fail kez yanıt vermedi" : '');
   logm($m);
@@ -149,7 +141,8 @@ function kart_out($ids) {
     $s = db()->prepare('SELECT id,mh,ma,p,o,sk,sp,rh,ra FROM kart WHERE id IN (' . implode(',', array_fill(0, count($c), '?')) . ')'); $s->execute($c);
     foreach ($s as $r) {
       $x = ['m' => [(float)$r['mh'], (float)$r['ma']]] + (json_decode($r['p'], true) ?: []);
-      if ($r['o']) $x['o'] = json_decode($r['o'], true);
+      unset($x['w']);
+      if ($r['o']) $x['o'] = array_intersect_key(json_decode($r['o'], true) ?: [], KART_KEYS);
       if ($r['sk']) $x['s'] = [$r['sk'], (float)$r['sp']];
       if ($r['rh'] !== null) $x['r'] = [(int)$r['rh'], (int)$r['ra']];
       $R[$r['id']] = $x;
@@ -157,26 +150,22 @@ function kart_out($ids) {
   }
   return $R;
 }
-function kart_won($k, $h, $a) {
-  if (preg_match('/^Kart (Üst|Alt) (\d\.\d)$/u', $k, $m)) return $m[1] === 'Üst' ? $h + $a > (float)$m[2] : $h + $a < (float)$m[2];
-  return $k === 'Kart 1' ? $h > $a : ($k === 'Kart 2' ? $a > $h : $h === $a);
+function kart_won($k, $t) {
+  return preg_match('/^Kart (Üst|Alt) (\d\.\d)$/u', $k, $m) && ($m[1] === 'Üst' ? $t > (float)$m[2] : $t < (float)$m[2]);
 }
 /* canlı test özeti: donmuş sinyaller gerçek sonuç ve gerçek iddaa oranıyla; kâr her sinyale 1 birim varsayımıyla */
 function kart_ozet() {
   migrate8();
   $Z = function () { return ['n' => 0, 'w' => 0, 'p' => 0.0, 'o' => 0.0, 'k' => 0.0]; };
-  $S = ['t' => $Z(), 't75' => $Z(), 's' => $Z()]; $L = []; $pend = 0; $first = null;
-  $s = db()->prepare('SELECT k.*,g.lg,g.home,g.away FROM kart k JOIN games g ON g.id=k.id WHERE k.ts<=? AND (k.sk IS NOT NULL OR k.tk IS NOT NULL) ORDER BY k.ts DESC'); $s->execute([time()]);
+  $S = ['t' => $Z(), 't75' => $Z()]; $L = []; $pend = 0; $first = null;
+  $s = db()->prepare('SELECT k.*,g.lg,g.home,g.away FROM kart k JOIN games g ON g.id=k.id WHERE k.ts<=? AND k.sk IS NOT NULL ORDER BY k.ts DESC'); $s->execute([time()]);
   foreach ($s as $r) {
     $first = (int)$r['ts'];
-    if ($r['rh'] === null) { if ($r['sk']) $pend++; continue; }
+    if ($r['rh'] === null) { $pend++; continue; }
     $h = (int)$r['rh']; $a = (int)$r['ra'];
-    foreach ([['sk', 'sp', 'so', 't'], ['tk', 'tp', 'tod', 's']] as [$k, $p, $o, $n]) {
-      if (!$r[$k]) continue;
-      $w = kart_won($r[$k], $h, $a);
-      foreach ($n === 't' && $r[$p] >= 0.75 ? ['t', 't75'] : [$n] as $b) { $S[$b]['n']++; $S[$b]['w'] += $w ? 1 : 0; $S[$b]['p'] += (float)$r[$p]; $S[$b]['o'] += (float)$r[$o]; $S[$b]['k'] += $w ? (float)$r[$o] - 1 : -1; }
-      if ($n === 't' && count($L) < 40) $L[] = ['g' => date('Y-m-d', $r['ts']), 't' => date('H:i', $r['ts']), 'c' => comp_name($r['lg']), 'h' => $r['home'], 'a' => $r['away'], 'k' => $r[$k], 'p' => (float)$r[$p], 'o' => (float)$r[$o], 'r' => [$h, $a], 'w' => $w];
-    }
+    $w = kart_won($r['sk'], $h + $a); $p = (float)$r['sp']; $o = (float)$r['so'];
+    foreach ($p >= 0.75 ? ['t', 't75'] : ['t'] as $b) { $S[$b]['n']++; $S[$b]['w'] += $w ? 1 : 0; $S[$b]['p'] += $p; $S[$b]['o'] += $o; $S[$b]['k'] += $w ? $o - 1 : -1; }
+    if (count($L) < 40) $L[] = ['g' => date('Y-m-d', $r['ts']), 't' => date('H:i', $r['ts']), 'c' => comp_name($r['lg']), 'h' => $r['home'], 'a' => $r['away'], 'k' => $r['sk'], 'p' => $p, 'o' => $o, 'r' => [$h, $a], 'w' => $w];
   }
   foreach ($S as &$z) { $z['p'] = round($z['p'], 3); $z['o'] = round($z['o'], 2); $z['k'] = round($z['k'], 2); } unset($z);
   return ['from' => $first ? date('Y-m-d', $first) : null, 'bek' => $pend, 'o' => $S, 'l' => $L];
