@@ -1483,6 +1483,11 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
     const f = Math.round((h[4] - 1) * 100);
     return `<p class="krh"><b>${esc(h[0])}</b><span>${h[1]} maçta ortalama ${f1(h[2])} kart puanı · lig ortalaması ${f1(h[3])} · tahmine etkisi ${f ? (f > 0 ? "+" : "−") + "%" + Math.abs(f) : "yok"}</span></p>`;
   }
+  /* maç başlığında hakem adı (belliyse) */
+  const refLine = (m) => {
+    const x = krt(m);
+    return x && x.h ? `<div class="mhr">Hakem <b>${esc(x.h[0])}</b></div>` : "";
+  };
   function kartCard(m) {
     const x = krt(m);
     if (!x || !x.u) return "";
@@ -3194,7 +3199,7 @@ ${
       return st && st.s && st.st != "pre"
         ? `<div class="kscore"><b class="num">${st.s[0]} - ${st.s[1]}</b><span class="lsc${st.st == "in" ? " on" : ""}">${st.st == "in" ? "<i></i>" + esc(st.min || "canlı") : "MS"}${st.ht ? ` · İY ${st.ht[0]}-${st.ht[1]}` : ""}</span></div>`
         : "";
-    })()}${stOf(m) && stOf(m).s && stOf(m).st != "pre" ? "" : `<div class="kick num">${m.t ? esc(m.t) : "vs"}<small>${m.t ? ((m.g || DAY.today) == DAY.today ? "bugün" : esc(dayShort(m.g))) : ""}</small></div>`}<div class="club" style="--k1:${tcol(m.a, 1)[0]};--k2:${tcol(m.a, 1)[1]};--kt:${txt(tcol(m.a, 1)[0])}"><i>${esc(ini(m.a))}</i><b>${esc(m.a)}</b></div></div>${evList(m)}</section>${custom ? "" : tipBox(m)}
+    })()}${stOf(m) && stOf(m).s && stOf(m).st != "pre" ? "" : `<div class="kick num">${m.t ? esc(m.t) : "vs"}<small>${m.t ? ((m.g || DAY.today) == DAY.today ? "bugün" : esc(dayShort(m.g))) : ""}</small></div>`}<div class="club" style="--k1:${tcol(m.a, 1)[0]};--k2:${tcol(m.a, 1)[1]};--kt:${txt(tcol(m.a, 1)[0])}"><i>${esc(ini(m.a))}</i><b>${esc(m.a)}</b></div></div>${evList(m)}${custom ? "" : refLine(m)}</section>${custom ? "" : tipBox(m)}
 ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${esc(C.h)}"></label><label>Deplasman<input id="c_a" value="${esc(C.a)}"></label><label>Ev sahibi attığı / maç<input id="c_hS" class="num" type="number" step="0.05" min="0" inputmode="decimal" value="${C.hS}"></label><label>Deplasman attığı / maç<input id="c_aS" class="num" type="number" step="0.05" min="0" inputmode="decimal" value="${C.aS}"></label><label>Ev sahibi yediği / maç<input id="c_hC" class="num" type="number" step="0.05" min="0" inputmode="decimal" value="${C.hC}"></label><label>Deplasman yediği / maç<input id="c_aC" class="num" type="number" step="0.05" min="0" inputmode="decimal" value="${C.aC}"></label></form>` : ""}
 <nav class="tabs" role="tablist">${tabs.map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="${tab == k}">${n}</button>`).join("")}</nav>
 <section class="pane">${paneX}</section>${hintBtn()}${footHTML()}</div>`;

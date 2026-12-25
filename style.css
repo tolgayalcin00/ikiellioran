@@ -4231,3 +4231,5 @@ html .bnk li.kt .srw .sk { flex-wrap: nowrap; white-space: nowrap; }
 .krh { margin: 8px 0 0; font-size: 13px; line-height: 1.4; }
 .krh b { display: block; font-size: 14px; }
 .krh span { color: var(--mut); }
+.mhr { margin-top: 10px; text-align: center; font-size: 13px; color: var(--mut); }
+.mhr b { color: var(--ink, inherit); font-weight: 600; }
