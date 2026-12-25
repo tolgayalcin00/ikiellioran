@@ -23,7 +23,7 @@ DirectoryIndex index.php index.html
   <FilesMatch "\.(js|css)$">
     Header set Cache-Control "public, max-age=2592000"
   </FilesMatch>
-  <FilesMatch "\.(svg|png)$">
+  <FilesMatch "\.(svg|png|webp)$">
     Header set Cache-Control "public, max-age=86400"
   </FilesMatch>
   <FilesMatch "^(index\.html|manifest\.webmanifest)$">
