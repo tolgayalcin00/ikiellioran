@@ -36,6 +36,14 @@ try {
     out(['espn_mac' => (int)$q->fetchColumn(), 'kalan' => $kalan, 'okunan' => (int)$r['n'], 'kartli' => (int)$r['v'], 'hakemli' => (int)$r['h'], 'ilk' => $r['a'] ? date('Y-m-d', $r['a']) : null, 'son' => $r['b'] ? date('Y-m-d', $r['b']) : null, 'ort_sari' => $r['y'] !== null ? round((float)$r['y'], 2) : null, 'ort_kirmizi' => $r['k'] !== null ? round((float)$r['k'], 3) : null, 'son_calisma' => json_decode(meta('cards_last') ?: 'null', true)]);
     exit;
   }
+  /* kart bahsi testi (25 Aralık, geçici): bu sezonun biten maçlarında skor, kart, faul ve hakem; yalnızca okur, üye verisi içermez */
+  if ($a === 'kartveri') {
+    header('Cache-Control: public, max-age=600');
+    $s = db()->prepare("SELECT c.ts,c.lg,g.home,g.away,g.hs,g.as_,c.yh,c.ya,c.rh,c.ra,c.fh,c.fa,c.ref FROM cards c JOIN games g ON g.id=c.id WHERE c.ok=1 AND c.ts>=? ORDER BY c.ts");
+    $s->execute([season_start()]);
+    out($s->fetchAll(PDO::FETCH_NUM));
+    exit;
+  }
   /* Geçmiş sayfası (23 Aralık): son 20 günün kör yeniden hesaplanmış maçları; dosya yoksa bir kez burada üretilir */
   if ($a === 'gecmis') {
     $f = __DIR__ . '/cache/gecmis.json';
