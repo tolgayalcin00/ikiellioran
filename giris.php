@@ -27,7 +27,7 @@ try{if(localStorage.getItem("iko-tok")&&!sessionStorage.getItem("iko-gir"))d.cla
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=120">
+<link rel="stylesheet" href="style.css?v=121">
 <style>
 body { color: var(--ink); overflow-x: hidden; }
 .bek main { visibility: hidden; }
@@ -93,7 +93,7 @@ ikiellioran</span></div><div class="rgt"><button type="button" class="dg" data-a
 <div class="w gust"><div class="l"><h1>Maça bakmadan önce buraya bak.</h1><p>Gol ve taraf tahmini, iddaa oranı, form ve puan durumu tek ekranda.</p><button type="button" class="dg k" data-ac="register">Ücretsiz üye ol</button><small>Örnek ekranlar 17 Aralık 2026 maçlarından. Sonuçlar gerçek, oranlar temsilî.</small></div>
 <div class="gtel"><div class="a"><img src="tanitim-liste.webp?v=2" width="640" height="1385" alt="Bitmiş günün maç listesi: tutan tahminler yeşil, tutmayanlar kırmızı"></div><div class="b"><img src="tanitim-mac.webp?v=2" width="640" height="1385" alt="Maç sayfası: Real Ávila 1, Real Madrid 3 ve gol tahminleri"></div></div></div>
 <section class="gson"><div class="w"><div><img class="ac" src="tanitim-sonuc.webp?v=2" width="708" height="618" loading="lazy" alt="Bitmiş maçın gol tahminleri, yanlarında Kazandı ve Kaybetti"><img class="ko" src="tanitim-sonuc-koyu.webp?v=2" width="708" height="618" loading="lazy" alt=""></div>
-<div><h2>Tutan da tutmayan da yazılı</h2><p>Maç bitince her seçeneğin yanına kazandı ya da kaybetti yazılır.</p></div></div></section>
+<div><h2>Dün ne dedik, ne oldu?</h2><p>Biten maçı aç, tahminle skoru yan yana gör.</p></div></div></section>
 <div class="w"><footer class="ft ft3"><p class="ft-small"><b>18+</b> Tahminler garanti değildir; kaybetmeyi göze alamayacağın parayla oynama. Türkiye'de yalnızca lisanslı kanallar yasaldır.</p><p class="ft-small">© <?= date('Y') ?> ikiellioran</p></footer></div>
 </main>
 <dialog id="gp" aria-labelledby="gpt"><div class="bs"><h2 id="gpt">Giriş yap</h2><button type="button" class="x" id="gpx" aria-label="Kapat">×</button></div>

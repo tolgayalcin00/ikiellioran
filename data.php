@@ -85,7 +85,11 @@ try {
     foreach ($s as $r) $TP[$r['id']] = ['k' => $r['k'], 'n' => $r['note'], 'by' => $r['by_'], 'at' => (int)$r['upd']]; } catch (Throwable $e) { }
   $BT = json_decode(@file_get_contents(__DIR__ . '/backtest.json'), true);
   $KC = []; foreach (all_sources() as $k => $src) if (!ext_src($src) && comp_name($k) !== '') $KC[comp_name($k)] = $src;
-  $P = ['bt' => $BT, 'day' => $day, 'iddsrc' => $ir ? 'iddaa.com bülteni · ' . gunay($ir) . ' ' . date('H:i', $ir) : '', 'm' => $B['m'], 'f' => (object)$B['f'], 'nm' => (object)$B['nm'], 'gs' => (object)$B['gs'], 'ha' => (object)$B['ha'], 'st' => (object)$B['st'], 'stk' => (object)$B['stk'], 'stsrc' => (object)$B['stsrc'], 'xg' => (object)($B['xg'] ?? []), 'xgavg' => (object)($B['xgavg'] ?? []), 'sh' => (object)($B['sh'] ?? []), 'cal' => $B['cal'] ?? null, 'lu' => (object)($B['lu'] ?? []), 'ab' => (object)($B['ab'] ?? []), 'live' => (object)$live, 'idd' => (object)$idd, 'ie' => $IE, 'mk' => $MK, 'tips' => (object)$TP, 'ix' => $IX, 'lz' => $LZ, 'kc' => $KC, 'kr' => (object)$KR];
+  /* takım logoları: ad → ESPN takım numarası (listelerde görünebilecek yakın günlerin maçları) */
+  $LO = [];
+  try { $s = db()->prepare("SELECT hid,home,aid,away FROM games WHERE ts BETWEEN ? AND ? AND id LIKE 'e%'"); $s->execute([time() - 25 * 86400, time() + 7 * 86400]);
+    foreach ($s as $r) foreach ([['home', 'hid'], ['away', 'aid']] as $c) if (preg_match('/^e(\d+)$/', (string)$r[$c[1]], $mm)) $LO[$r[$c[0]]] = (int)$mm[1]; } catch (Throwable $e) { }
+  $P = ['lo' => (object)$LO, 'bt' => $BT, 'day' => $day, 'iddsrc' => $ir ? 'iddaa.com bülteni · ' . gunay($ir) . ' ' . date('H:i', $ir) : '', 'm' => $B['m'], 'f' => (object)$B['f'], 'nm' => (object)$B['nm'], 'gs' => (object)$B['gs'], 'ha' => (object)$B['ha'], 'st' => (object)$B['st'], 'stk' => (object)$B['stk'], 'stsrc' => (object)$B['stsrc'], 'xg' => (object)($B['xg'] ?? []), 'xgavg' => (object)($B['xgavg'] ?? []), 'sh' => (object)($B['sh'] ?? []), 'cal' => $B['cal'] ?? null, 'lu' => (object)($B['lu'] ?? []), 'ab' => (object)($B['ab'] ?? []), 'live' => (object)$live, 'idd' => (object)$idd, 'ie' => $IE, 'mk' => $MK, 'tips' => (object)$TP, 'ix' => $IX, 'lz' => $LZ, 'kc' => $KC, 'kr' => (object)$KR];
   $json = json_encode($P, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
 } catch (Throwable $e) {
   $cacheOk = false;
@@ -96,6 +100,7 @@ try {
 /* ikiellioran · otomatik veri (data.php) */
 (function (B) {
   window.KRT = {};
+  window.LOGO = B.lo || {};
   if (typeof DAY == "undefined") return;
   Object.assign(DAY, B.day);
   DAY.today = B.day.today;

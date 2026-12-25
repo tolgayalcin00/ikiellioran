@@ -295,6 +295,27 @@
     return i < 0 ? -1 : i;
   };
   const tcol = (n, i) => TC[n] || (i ? ["#e4572e", "#ffffff"] : ["#1240e0", "#ffffff"]);
+  /* takım logosu (26 Aralık): ESPN'in görsel adresinden; LOGO ad → ESPN takım numarası (data.php). Logo yoksa ya da açılmazsa takım renginde nokta / baş harfler kalır */
+  const lgSrc = (n, px) => {
+    const id = (window.LOGO || {})[n];
+    return id ? `<img src="https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/500/${+id}.png&amp;w=${px}&amp;h=${px}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : "";
+  };
+  const tlg = (n) => {
+    const g = lgSrc(n, 48);
+    return `<i class="tlg${g ? " lgo" : ""}" aria-hidden="true"${TC[n] ? ` style="--tk:${TC[n][0]}"` : ""}>${g}</i>`;
+  };
+  const clg = (n) => {
+    const g = lgSrc(n, 128);
+    return `<i${g ? ' class="lgo"' : ""}>${g}<span>${esc(ini(n))}</span></i>`;
+  };
+  document.addEventListener(
+    "error",
+    (e) => {
+      const p = e.target.tagName == "IMG" && e.target.closest(".lgo");
+      if (p) p.classList.remove("lgo"), e.target.remove();
+    },
+    true,
+  );
   const txt = (c) => {
     const h = c.replace("#", "");
     const r = parseInt(h.slice(0, 2), 16),
@@ -373,7 +394,7 @@
       const s = stOf(m),
         sc = s && s.s && s.st != "pre" ? `${s.s[0]}-${s.s[1]}` : "",
         tot = m.lh + m.la;
-      return `<li><button type="button" class="xgr" data-id="${m.id}" style="--c1:${barCol(m)}"><span class="xgn num">${i + 1}</span><span class="xgm"><small>${esc(dayShort(m.g || DAY.today))} ${esc(m.t || "")} · ${esc(comp(m))}${sc ? ` · <em>${sc}</em>` : ""}</small><b>${esc(m.h)} – ${esc(m.a)}</b><i class="xgb"><i style="width:${Math.round((tot / mx) * 100)}%"></i></i></span><span class="xgv"><b class="num">${f1(tot)}</b><small class="num">${f1(m.lh)} – ${f1(m.la)}</small><small class="num">2,5 Üst ${pc(u25(m))}</small></span></button></li>`;
+      return `<li><button type="button" class="xgr" data-id="${m.id}" style="--c1:${barCol(m)}"><span class="xgn num">${i + 1}</span><span class="xgm"><small>${esc(dayShort(m.g || DAY.today))} ${esc(m.t || "")} · ${esc(comp(m))}${sc ? ` · <em>${sc}</em>` : ""}</small><b>${tlg(m.h)}${esc(m.h)} – ${tlg(m.a)}${esc(m.a)}</b><i class="xgb"><i style="width:${Math.round((tot / mx) * 100)}%"></i></i></span><span class="xgv"><b class="num">${f1(tot)}</b><small class="num">${f1(m.lh)} – ${f1(m.la)}</small><small class="num">2,5 Üst ${pc(u25(m))}</small></span></button></li>`;
     }).join("")}</ol>${L.length ? "" : '<p class="emptyp">Bu filtreye uyan maç yok.</p>'}${footHTML()}</div>`;
     document.getElementById("bk").onclick = () => goBack();
     app.querySelectorAll(".xgr[data-id]").forEach((b) => (b.onclick = () => go("mac-" + b.dataset.id)));
@@ -424,7 +445,7 @@
 <ol class="xgl">${L.map((x, i) => {
       const m = M.find((z) => z.id == x.id),
         p = x.u[ln] || 0;
-      return `<li><button type="button" class="xgr"${m ? ` data-id="${esc(x.id)}"` : ""} style="--c1:${m ? barCol(m) : "#8e8e93"}"><span class="xgn num">${i + 1}</span><span class="xgm"><small>${esc(dayShort(x.g))} ${esc(x.t)} · ${esc(x.c)}${x.s != null ? ` · <em>maçta ${x.s}</em>` : ""}</small><b>${esc(x.h)} – ${esc(x.a)}</b><small>${x.r ? `Hakem ${esc(x.r[0])}${x.r[1] ? ` · ort. ${f1(x.r[2])}` : ""}` : "Hakem henüz belli değil"}</small><i class="xgb"><i style="width:${Math.round(p * 100)}%"></i></i></span><span class="xgv"><b class="num">${pc(p)}</b><small class="num">${nl(ln)} Üst${x.o[ln] ? ` · ${oddf(x.o[ln])}` : ""}</small><small class="num">beklenen ${f1(x.m)}</small></span></button></li>`;
+      return `<li><button type="button" class="xgr"${m ? ` data-id="${esc(x.id)}"` : ""} style="--c1:${m ? barCol(m) : "#8e8e93"}"><span class="xgn num">${i + 1}</span><span class="xgm"><small>${esc(dayShort(x.g))} ${esc(x.t)} · ${esc(x.c)}${x.s != null ? ` · <em>maçta ${x.s}</em>` : ""}</small><b>${tlg(x.h)}${esc(x.h)} – ${tlg(x.a)}${esc(x.a)}</b><small>${x.r ? `Hakem ${esc(x.r[0])}${x.r[1] ? ` · ort. ${f1(x.r[2])}` : ""}` : "Hakem henüz belli değil"}</small><i class="xgb"><i style="width:${Math.round(p * 100)}%"></i></i></span><span class="xgv"><b class="num">${pc(p)}</b><small class="num">${nl(ln)} Üst${x.o[ln] ? ` · ${oddf(x.o[ln])}` : ""}</small><small class="num">beklenen ${f1(x.m)}</small></span></button></li>`;
     }).join("")}</ol>${L.length ? `<p class="hint">Yüzde, maçtaki toplam kart puanının seçilen çizgiyi geçme olasılığıdır; yanında varsa iddaa oranı yazar. Tahmin takımların ve belliyse hakemin kart ortalamasından hesaplanır. Hakemin yanındaki sayı, bu ve geçen sezon yönettiği maçların kart puanı ortalamasıdır. Liste en çok 3 gün sonrasını kapsar.</p>` : '<p class="emptyp">Bu filtreye uyan maç yok.</p>'}${footHTML()}</div>`;
     document.getElementById("bk").onclick = () => goBack();
     app.querySelectorAll(".xgr[data-id]").forEach((b) => (b.onclick = () => go("mac-" + b.dataset.id, false, "kart")));
@@ -451,7 +472,7 @@
     const row = ({ m, t, r, p, o }) => {
       const s = stOf(m),
         sc = s && s.s && s.st != "pre" ? s.s : null,
-        tm = (n, i) => `<b><span>${esc(n)}</span>${sc ? `<em>${sc[i]}</em>` : ""}</b>`;
+        tm = (n, i) => `<b>${tlg(n)}<span>${esc(n)}</span>${sc ? `<em>${sc[i]}</em>` : ""}</b>`;
       return `<li class="sgr${r ? " b" + r : ""}"><button type="button" class="srw" data-id="${m.id}"${SIDEK.has(t.k) ? ' data-oz="taraf"' : ""} style="--c1:${barCol(m, r == "W" || r == "L" ? r : null)}" aria-label="${esc(tipName(t.k))}, ${esc(m.h)} – ${esc(m.a)}${r ? ", " + BST[r][0] : ""} analizini aç"><span class="stm"><small>${esc(dayShort(m.g || DAY.today).replace(/^\S+ (?=\d)/, ""))}</small>${esc(m.t || "")}</span><span class="sk">${esc(tipName(t.k))}</span><span class="sm" title="${esc(comp(m))}">${tm(m.h, 0)}${tm(m.a, 1)}</span><span class="sp num">${p != null ? pc(p) : "—"}</span><span class="so num">${sgKup(m, t.k, o)}</span>${t.n ? `<span class="snt">${esc(t.n)}</span>` : ""}</button>${bfavBtn(m.id, t.k)}</li>`;
     };
     const box = (id, h, X) => {
@@ -500,9 +521,9 @@ ${L.length ? box("tip", "Bekleyen", L.filter((x) => !done.includes(x))) + box("t
     const when = (m) => `${esc(dayShort(m.g || DAY.today))} ${esc(m.t || "")} · ${esc(comp(m))}`;
     app.innerHTML = `<div class="w"><button class="back" id="bk">← Bülten</button><h1 class="pgt">Seriler</h1>
 <section class="bnk srbx"><div class="bnh"><h2>Bahse yarayan seriler</h2><span>${B.length ? B.length + " maç · " : ""}iki takım da aynı yönde</span></div>
-${B.length ? `<ol class="srl">${B.slice(0, 60).map((x) => `<li><button type="button" class="srr" data-id="${x.m.id}"><span class="srm"><small>${when(x.m)}</small><b>${esc(x.m.h)} – ${esc(x.m.a)}</b><span class="srk"><em>${esc(x.n)}</em> ${esc(x.m.h)} <b class="num">${x.h}</b> · ${esc(x.m.a)} <b class="num">${x.a}</b> maçtır</span></span><span class="srv"><b class="num">${x.sum}</b><small>toplam</small><small class="num ${x.p >= 0.6 ? "vgood" : x.p < 0.45 ? "vbad" : ""}">model ${pc(x.p)}</small>${x.o ? `<small class="num">oran ${oddf(x.o)}</small>` : ""}</span></button></li>`).join("")}</ol>` : '<p class="emptyp">Şu an böyle bir maç yok.</p>'}</section>
+${B.length ? `<ol class="srl">${B.slice(0, 60).map((x) => `<li><button type="button" class="srr" data-id="${x.m.id}"><span class="srm"><small>${when(x.m)}</small><b>${tlg(x.m.h)}${esc(x.m.h)} – ${tlg(x.m.a)}${esc(x.m.a)}</b><span class="srk"><em>${esc(x.n)}</em> ${esc(x.m.h)} <b class="num">${x.h}</b> · ${esc(x.m.a)} <b class="num">${x.a}</b> maçtır</span></span><span class="srv"><b class="num">${x.sum}</b><small>toplam</small><small class="num ${x.p >= 0.6 ? "vgood" : x.p < 0.45 ? "vbad" : ""}">model ${pc(x.p)}</small>${x.o ? `<small class="num">oran ${oddf(x.o)}</small>` : ""}</span></button></li>`).join("")}</ol>` : '<p class="emptyp">Şu an böyle bir maç yok.</p>'}</section>
 <section class="bnk srbx"><div class="bnh"><h2>En uzun seriler</h2><span>${T.length ? T.length + " seri · " : ""}en az 3 maçtır süren</span></div>
-${T.length ? `<ol class="srl">${T.slice(0, 80).map((x) => `<li><button type="button" class="srr sr-${x.c}" data-id="${x.m.id}"><span class="srn num">${x.k}</span><span class="srm"><small>${when(x.m)}</small><b>${esc(x.t)} <em>${esc(x.n)}</em></b><span class="srk">${x.all ? "son " + x.k + " maçın hepsi" : x.k + " maçtır"} · sıradaki: ${esc(x.op)} (${x.ven})</span></span></button></li>`).join("")}</ol>` : '<p class="emptyp">Şu an böyle bir seri yok.</p>'}</section>${footHTML()}</div>`;
+${T.length ? `<ol class="srl">${T.slice(0, 80).map((x) => `<li><button type="button" class="srr sr-${x.c}" data-id="${x.m.id}"><span class="srn num">${x.k}</span><span class="srm"><small>${when(x.m)}</small><b>${tlg(x.t)}${esc(x.t)} <em>${esc(x.n)}</em></b><span class="srk">${x.all ? "son " + x.k + " maçın hepsi" : x.k + " maçtır"} · sıradaki: ${esc(x.op)} (${x.ven})</span></span></button></li>`).join("")}</ol>` : '<p class="emptyp">Şu an böyle bir seri yok.</p>'}</section>${footHTML()}</div>`;
     document.getElementById("bk").onclick = () => goBack();
     app.querySelectorAll(".srr[data-id]").forEach((b) => (b.onclick = () => go("mac-" + b.dataset.id)));
   }
@@ -743,7 +764,7 @@ ${lbN(bar, rows.length, "takım")}
             ? `<ol class="glist">${it
                 .map(
                   (e) =>
-                    `<li class="${e.won ? "w" : "l"}"><span class="gxt num">${esc(e.m.t)}</span><span class="gxm"><b>${esc(e.m.h)} <em class="num">${e.r.s[0]}–${e.r.s[1]}</em> ${esc(e.m.a)}</b><small>${esc(comp(e.m))} · ${esc(mkName(e.x.k))} · ${pc(e.x.p)}${e.o ? " · oran " + oddf(e.o) : ""}</small></span><span class="gxr">${e.won ? "✓" : "✗"}</span></li>`,
+                    `<li class="${e.won ? "w" : "l"}"><span class="gxt num">${esc(e.m.t)}</span><span class="gxm"><b>${tlg(e.m.h)}${esc(e.m.h)} <em class="num">${e.r.s[0]}–${e.r.s[1]}</em> ${tlg(e.m.a)}${esc(e.m.a)}</b><small>${esc(comp(e.m))} · ${esc(mkName(e.x.k))} · ${pc(e.x.p)}${e.o ? " · oran " + oddf(e.o) : ""}</small></span><span class="gxr">${e.won ? "✓" : "✗"}</span></li>`,
                 )
                 .join("")}</ol>`
             : `<p class="emptyp">Bu gün sinyal çıkmadı.</p>`
@@ -1370,7 +1391,7 @@ ${hpSec}${tpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}$
   function sigRow(m, k, p, o, r, H, BD) {
     const st = stOf(m),
       sc = st && st.s && st.st != "pre" ? `${st.s[0]}-${st.s[1]}` : "";
-    return `<li class="sgr${r ? " b" + r : ""}${SIDEK.has(k) ? " tf" : ""}" style="--p:${Math.round(Math.min(1, Math.max(0, p)) * 100)}%"><button class="srw" data-id="${m.id}" style="--c1:${barCol(m, r == "W" || r == "L" ? r : null)}" aria-label="${esc(mkName(k))}, ${esc(m.h)} – ${esc(m.a)}${r ? ", " + BST[r][0] : ""} analizini aç"><span class="stm">${m.t ? esc(m.t) : ""}</span><span class="sk">${esc(mkName(k))}<small><span class="skt">${m.t ? esc(m.t) : ""}</span>${BD != null ? BD : lgBadge(m)}</small></span><span class="sm" title="${esc(comp(m))}"><b><span>${esc(m.h)}</span>${sc ? `<em>${st.s[0]}</em>` : ""}</b><b><span>${esc(m.a)}</span>${sc ? `<em>${st.s[1]}</em>` : ""}</b></span><span class="sp num">${pc(p)}</span><span class="so num">${sgKup(m, k, o)}</span><span class="sr${r ? " r" + r : ""}">${r ? BST[r][1] : ""}</span></button>${bfavBtn(m.id, k)}<span class="pbar" aria-hidden="true"><i style="width:${Math.round(Math.min(1, Math.max(0, p)) * 100)}%"></i></span></li>`;
+    return `<li class="sgr${r ? " b" + r : ""}${SIDEK.has(k) ? " tf" : ""}" style="--p:${Math.round(Math.min(1, Math.max(0, p)) * 100)}%"><button class="srw" data-id="${m.id}" style="--c1:${barCol(m, r == "W" || r == "L" ? r : null)}" aria-label="${esc(mkName(k))}, ${esc(m.h)} – ${esc(m.a)}${r ? ", " + BST[r][0] : ""} analizini aç"><span class="stm">${m.t ? esc(m.t) : ""}</span><span class="sk">${esc(mkName(k))}<small><span class="skt">${m.t ? esc(m.t) : ""}</span>${BD != null ? BD : lgBadge(m)}</small></span><span class="sm" title="${esc(comp(m))}"><b>${tlg(m.h)}<span>${esc(m.h)}</span>${sc ? `<em>${st.s[0]}</em>` : ""}</b><b>${tlg(m.a)}<span>${esc(m.a)}</span>${sc ? `<em>${st.s[1]}</em>` : ""}</b></span><span class="sp num">${pc(p)}</span><span class="so num">${sgKup(m, k, o)}</span><span class="sr${r ? " r" + r : ""}">${r ? BST[r][1] : ""}</span></button>${bfavBtn(m.id, k)}<span class="pbar" aria-hidden="true"><i style="width:${Math.round(Math.min(1, Math.max(0, p)) * 100)}%"></i></span></li>`;
   }
   /* aynı maçın birden çok sinyali tek satırda (20 Aralık) */
   function sigRowG(m, IT) {
@@ -1380,7 +1401,7 @@ ${hpSec}${tpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}$
       R = IT.map((x) => x.r),
       r = R.some((x) => x == "L") ? "L" : R.every((x) => x == "W") ? "W" : R.some((x) => x == "l") ? "l" : R.some((x) => x == "w") ? "w" : null,
       ln = (f) => IT.map((x) => `<span>${f(x)}</span>`).join("");
-    return `<li class="sgr sgm${r ? " b" + r : ""}${SIDEK.has(IT[0].k) ? " tf" : ""}" style="--p:${Math.round(Math.min(1, Math.max(...IT.map((x) => x.p))) * 100)}%"><button class="srw" data-id="${m.id}" style="--c1:${barCol(m, r == "W" || r == "L" ? r : null)}" aria-label="${IT.map((x) => esc(mkName(x.k))).join(" ve ")}, ${esc(m.h)} – ${esc(m.a)}${r ? ", " + BST[r][0] : ""} analizini aç"><span class="stm">${m.t ? esc(m.t) : ""}</span><span class="sk">${ln((x) => esc(mkName(x.k)) + (x.r == "W" ? " ✓" : x.r == "L" ? " ✗" : ""))}<small><span class="skt">${m.t ? esc(m.t) : ""}</span></small></span><span class="sm" title="${esc(comp(m))}"><b><span>${esc(m.h)}</span>${sc ? `<em>${st.s[0]}</em>` : ""}</b><b><span>${esc(m.a)}</span>${sc ? `<em>${st.s[1]}</em>` : ""}</b></span><span class="sp num">${ln((x) => pc(x.p))}</span><span class="so num">${ln((x) => sgKup(m, x.k, x.o))}</span><span class="sr${r ? " r" + r : ""}">${r ? BST[r][1] : ""}</span></button>${bfavBtn(m.id, IT[0].k)}<span class="pbar" aria-hidden="true"><i style="width:${Math.round(Math.min(1, Math.max(...IT.map((x) => x.p))) * 100)}%"></i></span></li>`;
+    return `<li class="sgr sgm${r ? " b" + r : ""}${SIDEK.has(IT[0].k) ? " tf" : ""}" style="--p:${Math.round(Math.min(1, Math.max(...IT.map((x) => x.p))) * 100)}%"><button class="srw" data-id="${m.id}" style="--c1:${barCol(m, r == "W" || r == "L" ? r : null)}" aria-label="${IT.map((x) => esc(mkName(x.k))).join(" ve ")}, ${esc(m.h)} – ${esc(m.a)}${r ? ", " + BST[r][0] : ""} analizini aç"><span class="stm">${m.t ? esc(m.t) : ""}</span><span class="sk">${ln((x) => esc(mkName(x.k)) + (x.r == "W" ? " ✓" : x.r == "L" ? " ✗" : ""))}<small><span class="skt">${m.t ? esc(m.t) : ""}</span></small></span><span class="sm" title="${esc(comp(m))}"><b>${tlg(m.h)}<span>${esc(m.h)}</span>${sc ? `<em>${st.s[0]}</em>` : ""}</b><b>${tlg(m.a)}<span>${esc(m.a)}</span>${sc ? `<em>${st.s[1]}</em>` : ""}</b></span><span class="sp num">${ln((x) => pc(x.p))}</span><span class="so num">${ln((x) => sgKup(m, x.k, x.o))}</span><span class="sr${r ? " r" + r : ""}">${r ? BST[r][1] : ""}</span></button>${bfavBtn(m.id, IT[0].k)}<span class="pbar" aria-hidden="true"><i style="width:${Math.round(Math.min(1, Math.max(...IT.map((x) => x.p))) * 100)}%"></i></span></li>`;
   }
   const HOMEMIN = 0.7; /* 24 Aralık: gol sinyalleri %70 ve üstü (önce %67; Geçmiş analizinde %67–70 aralığı %64 tuttu) */
   /* eski kural (karşılaştırma için Geçmiş sayfasında): gol %67, maç sonucu %60 */
@@ -1841,7 +1862,7 @@ ${(() => {
     if (!pk) {
       const st = stOf(m),
         sc = st && st.s && st.st != "pre";
-      const tm = (n, i) => `<b><span>${esc(n)}</span>${sc ? `<em>${st.s[i]}</em>` : ""}</b>`;
+      const tm = (n, i) => `<b>${tlg(n)}<span>${esc(n)}</span>${sc ? `<em>${st.s[i]}</em>` : ""}</b>`;
       return `<li class="sgr np"><button class="srw" data-id="${m.id}" style="--c1:${barCol(m, null)}" aria-label="${esc(m.h)} – ${esc(m.a)} analizini aç"><span class="stm">${m.t ? esc(m.t) : ""}</span><span class="sm" title="${esc(comp(m))}">${tm(m.h, 0)}${tm(m.a, 1)}</span></button></li>`;
     }
     return sigRow(m, pk.k, pk.p, iddO(m, pk.k), evalBet(pk.k, stOf(m)));
@@ -1854,7 +1875,7 @@ ${(() => {
     return `<div class="rw"><button class="row" style="--c1:${rc || H[0]};--c2:${rc || A[0]}" data-id="${m.id}" aria-label="${esc(m.h)} – ${esc(m.a)} analizini aç"><div class="tm">${scoreTag(m)}<span class="t">${sd ? esc(dayShort(m.g || DAY.today)) + " · " : ""}${esc(m.t)} · ${esc(FLAT ? comp(m) : m.c.split(" · ")[1] || "")}${tipChip(m)}</span>${(() => {
       /* 22 Aralık: beklenen skor takım adlarının yanında */
       const sp = scorePred(m)[0];
-      return `<span class="n"><i class="dot" style="background:${H[0]}"></i><span class="nm">${esc(m.h)}</span><em class="xg num" title="Beklenen skor ${sp[1]}-${sp[2]}" aria-label="beklenen gol ${sp[1]}">${sp[1]}</em></span><span class="n"><i class="dot" style="background:${A[0]}"></i><span class="nm">${esc(m.a)}</span><em class="xg num" title="Beklenen skor ${sp[1]}-${sp[2]}" aria-label="beklenen gol ${sp[2]}">${sp[2]}</em></span>`;
+      return `<span class="n">${tlg(m.h)}<span class="nm">${esc(m.h)}</span><em class="xg num" title="Beklenen skor ${sp[1]}-${sp[2]}" aria-label="beklenen gol ${sp[1]}">${sp[1]}</em></span><span class="n">${tlg(m.a)}<span class="nm">${esc(m.a)}</span><em class="xg num" title="Beklenen skor ${sp[1]}-${sp[2]}" aria-label="beklenen gol ${sp[2]}">${sp[2]}</em></span>`;
     })()}${typeof OZ != "undefined" && OZ[m.id] && (OZ[m.id].tag || OZ[m.id].d) ? `<span class="ozc${OZ[m.id].d ? " d" : ""}">${OZ[m.id].d ? "Derbi" : ""}${OZ[m.id].d && OZ[m.id].tag ? " · " : ""}${esc(OZ[m.id].tag || "")}</span>` : ""}</div><div class="od">${(() => {
       /* 20 Aralık: en yüksek yüzdeli kutu seçili; maç bitince tuttuysa yeşil, tutmadıysa kırmızı */
       const G = goalPred(m),
@@ -3322,12 +3343,12 @@ ${
                     : "";
     const paneX = pane && pane.replace(/<[^>]+>/g, "").trim() ? pane : emptyPane({ ozel: "Özel durumlar", dakika: "Dakika · Canlı", puan: "Puan durumu", analiz: "Analiz" }[tab] || "Bilgi", tab == "ozel" ? "Bu maç için öne çıkan bir seri, rekor ya da özel durum yok." : tab == "dakika" ? "Bu maç için gol dakikası dağılımı verisi yok; maç başlayınca canlı olaylar burada görünür." : "Bu bölüm için veri yok.");
     app.innerHTML = `<div class="w"><button class="back" id="bk">← Bülten</button>
-<section class="mh" style="--t1:${tcol(m.h, 0)[0]}22;--t2:${tcol(m.a, 1)[0]}22">${custom ? "" : favBtn(m.id)}<div class="c">${esc(m.c)}</div><div class="vs"><div class="club" style="--k1:${tcol(m.h, 0)[0]};--k2:${tcol(m.h, 0)[1]};--kt:${txt(tcol(m.h, 0)[0])}"><i>${esc(ini(m.h))}</i><b>${esc(m.h)}</b></div>${(() => {
+<section class="mh" style="--t1:${tcol(m.h, 0)[0]}22;--t2:${tcol(m.a, 1)[0]}22">${custom ? "" : favBtn(m.id)}<div class="c">${esc(m.c)}</div><div class="vs"><div class="club" style="--k1:${tcol(m.h, 0)[0]};--k2:${tcol(m.h, 0)[1]};--kt:${txt(tcol(m.h, 0)[0])}">${clg(m.h)}<b>${esc(m.h)}</b></div>${(() => {
       const st = stOf(m);
       return st && st.s && st.st != "pre"
         ? `<div class="kscore"><b class="num">${st.s[0]} - ${st.s[1]}</b><span class="lsc${st.st == "in" ? " on" : ""}">${st.st == "in" ? "<i></i>" + esc(st.min || "canlı") : "MS"}${st.ht ? ` · İY ${st.ht[0]}-${st.ht[1]}` : ""}</span></div>`
         : "";
-    })()}${stOf(m) && stOf(m).s && stOf(m).st != "pre" ? "" : `<div class="kick num">${m.t ? esc(m.t) : "vs"}<small>${m.t ? ((m.g || DAY.today) == DAY.today ? "bugün" : esc(dayShort(m.g))) : ""}</small></div>`}<div class="club" style="--k1:${tcol(m.a, 1)[0]};--k2:${tcol(m.a, 1)[1]};--kt:${txt(tcol(m.a, 1)[0])}"><i>${esc(ini(m.a))}</i><b>${esc(m.a)}</b></div></div>${evList(m)}${custom ? "" : refLine(m)}</section>${custom ? "" : tipBox(m)}
+    })()}${stOf(m) && stOf(m).s && stOf(m).st != "pre" ? "" : `<div class="kick num">${m.t ? esc(m.t) : "vs"}<small>${m.t ? ((m.g || DAY.today) == DAY.today ? "bugün" : esc(dayShort(m.g))) : ""}</small></div>`}<div class="club" style="--k1:${tcol(m.a, 1)[0]};--k2:${tcol(m.a, 1)[1]};--kt:${txt(tcol(m.a, 1)[0])}">${clg(m.a)}<b>${esc(m.a)}</b></div></div>${evList(m)}${custom ? "" : refLine(m)}</section>${custom ? "" : tipBox(m)}
 ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${esc(C.h)}"></label><label>Deplasman<input id="c_a" value="${esc(C.a)}"></label><label>Ev sahibi attığı / maç<input id="c_hS" class="num" type="number" step="0.05" min="0" inputmode="decimal" value="${C.hS}"></label><label>Deplasman attığı / maç<input id="c_aS" class="num" type="number" step="0.05" min="0" inputmode="decimal" value="${C.aS}"></label><label>Ev sahibi yediği / maç<input id="c_hC" class="num" type="number" step="0.05" min="0" inputmode="decimal" value="${C.hC}"></label><label>Deplasman yediği / maç<input id="c_aC" class="num" type="number" step="0.05" min="0" inputmode="decimal" value="${C.aC}"></label></form>` : ""}
 <nav class="tabs" role="tablist">${tabs.map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="${tab == k}">${n}</button>`).join("")}</nav>
 <section class="pane">${paneX}</section>${hintBtn()}${footHTML()}</div>`;
@@ -4191,7 +4212,7 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
     bar.hidden = false;
     document.body.classList.add("kupon");
     const rows = C.L.map(
-      (x) => `<li><div class="kl"><small>${esc(dayShort(x.m.g || DAY.today))} · ${esc(x.m.t || "")} · ${esc(comp(x.m))}</small><b>${esc(x.m.h)} – ${esc(x.m.a)}</b><span>${esc(mkName(x.k))}${x.pp != null ? ` · model %${Math.round(x.pp * 100)}` : ""}</span></div>
+      (x) => `<li><div class="kl"><small>${esc(dayShort(x.m.g || DAY.today))} · ${esc(x.m.t || "")} · ${esc(comp(x.m))}</small><b>${tlg(x.m.h)}${esc(x.m.h)} – ${tlg(x.m.a)}${esc(x.m.a)}</b><span>${esc(mkName(x.k))}${x.pp != null ? ` · model %${Math.round(x.pp * 100)}` : ""}</span></div>
 <label class="ko"><span>Oran</span><input type="text" inputmode="decimal" value="${x.o > 1 ? oddf(x.o) : ""}" placeholder="—" data-ko="${esc(x.id)}" aria-label="${esc(x.m.h)} – ${esc(x.m.a)} oranı"></label><button type="button" class="kx" data-kx="${esc(x.id)}" aria-label="${esc(x.m.h)} – ${esc(x.m.a)} kupondan çıkar">×</button></li>`,
     ).join("");
     bar.innerHTML = `<button type="button" class="kbtn" aria-expanded="${kupOpen}" aria-controls="ksheet"><span class="kn num">${C.L.length}</span><span><b class="kt">${esc(KUP.n || "Kuponum")}</b><small>${KUP.eid ? "düzenleniyor · " : ""}${C.L.length} maç · oran ${oddf(C.o)}</small></span><span class="kw num">${tl(C.win)}</span><i aria-hidden="true"></i></button>
@@ -4313,7 +4334,7 @@ ${C.miss ? `<p class="kmiss">${C.miss} maçın oranı yok; oranı kendin yazabil
               LR = RLBL[l.r || (m ? legState(l) : null)],
               s = m && stOf(m),
               sc = l.s || (s && s.st == "in" && s.s ? s.s.join("-") : "");
-            return `<li class="${LR ? "b" + LR[1] : ""}"><button class="pli" type="button" ${m ? `data-open="${esc(l.id)}"` : "disabled"}><small>${esc(dayShort(l.g))}${l.t ? " " + esc(l.t) : ""} · ${esc(l.c || "")}${sc ? " · " + esc(sc) : ""}</small><b>${esc(l.h)} – ${esc(l.a)}</b></button><span class="po">${esc(mkName(l.k))}<small>${l.o ? "oran " + oddf(l.o) : "oran yok"}</small></span><span class="pr">${LR ? LR[0] : "bekliyor"}</span></li>`;
+            return `<li class="${LR ? "b" + LR[1] : ""}"><button class="pli" type="button" ${m ? `data-open="${esc(l.id)}"` : "disabled"}><small>${esc(dayShort(l.g))}${l.t ? " " + esc(l.t) : ""} · ${esc(l.c || "")}${sc ? " · " + esc(sc) : ""}</small><b>${tlg(l.h)}${esc(l.h)} – ${tlg(l.a)}${esc(l.a)}</b></button><span class="po">${esc(mkName(l.k))}<small>${l.o ? "oran " + oddf(l.o) : "oran yok"}</small></span><span class="pr">${LR ? LR[0] : "bekliyor"}</span></li>`;
           })
           .join("")}</ul>${ROLE && TOK ? `<div class="pka"><button type="button" class="pka-del" data-ush="${esc(c.id)}">Paylaşımı kaldır</button></div>` : ""}</li>`;
       };
@@ -4848,7 +4869,7 @@ ${PEND ? '<p class="pnote">Profil oluşunca seçtiğin favori hemen eklenecek.</
           const r = l.r || (M.some((m) => m.id == l.id) ? legState(l) : null),
             LR = RLBL[r],
             ex = M.some((m) => m.id == l.id);
-          return `<li class="${LR ? "b" + LR[1] : ""}"><button class="pli" type="button" ${ex ? `data-open="${esc(l.id)}"` : "disabled"}><small>${l.t ? esc(l.t) + " · " : ""}${esc(l.c || "")}${l.s ? " · " + esc(l.s) : ""}</small><b>${esc(l.h)} – ${esc(l.a)}</b></button><span class="po">${esc(mkName(l.k))}<small>${l.o ? `${esc(l.src || "oran")} ${oddf(l.o)}` : "oran yok"}</small></span><span class="pr">${LR ? LR[0] : ex ? "bekliyor" : "—"}</span><span></span></li>`;
+          return `<li class="${LR ? "b" + LR[1] : ""}"><button class="pli" type="button" ${ex ? `data-open="${esc(l.id)}"` : "disabled"}><small>${l.t ? esc(l.t) + " · " : ""}${esc(l.c || "")}${l.s ? " · " + esc(l.s) : ""}</small><b>${tlg(l.h)}${esc(l.h)} – ${tlg(l.a)}${esc(l.a)}</b></button><span class="po">${esc(mkName(l.k))}<small>${l.o ? `${esc(l.src || "oran")} ${oddf(l.o)}` : "oran yok"}</small></span><span class="pr">${LR ? LR[0] : ex ? "bekliyor" : "—"}</span><span></span></li>`;
         })
         .join("")}</ul><div class="pka">${ROLE && TOK && c.u ? (c.sh ? `<button type="button" data-ush="${esc(c.sh)}">Paylaşımı kaldır</button>` : !x.r ? `<button type="button" data-shk="${esc(x.id)}">Paylaş</button>` : "") : ""}${c.u ? `<button type="button" data-edk="${esc(x.id)}">Düzenle</button>` : ""}<button type="button" class="pka-del" data-delk="${esc(x.id)}">Sil</button></div></li>`;
     }).join("");
@@ -4856,7 +4877,7 @@ ${PEND ? '<p class="pnote">Profil oluşunca seçtiğin favori hemen eklenecek.</
       const o = x.o,
         R = RLBL[x.r],
         ex = M.some((m) => m.id == o.id);
-      return `<li class="${R ? "b" + R[1] : ""}"><button class="pli" type="button" ${ex ? `data-open="${esc(o.id)}"` : "disabled"}><small>${esc(fdate(o.g))}${o.t ? " · " + esc(o.t) : ""}${o.s ? " · " + esc(o.s) : ""}</small><b>${esc(o.h)} – ${esc(o.a)}</b>${catSel("b", x.id, o)}</button><span class="po">${esc(mkName(o.k))}<small>${o.p != null ? "model " + pc(o.p) : ""}${o.o ? " · " + esc(o.src || "oran") + " " + oddf(o.o) : ""}</small></span><span class="pr">${R ? R[0] : ex ? "bekliyor" : "—"}</span><button class="pdel" type="button" data-delb="${esc(x.id)}" aria-label="Bahsi favorilerden çıkar">×</button>${catEdit("b", x.id, o)}</li>`;
+      return `<li class="${R ? "b" + R[1] : ""}"><button class="pli" type="button" ${ex ? `data-open="${esc(o.id)}"` : "disabled"}><small>${esc(fdate(o.g))}${o.t ? " · " + esc(o.t) : ""}${o.s ? " · " + esc(o.s) : ""}</small><b>${tlg(o.h)}${esc(o.h)} – ${tlg(o.a)}${esc(o.a)}</b>${catSel("b", x.id, o)}</button><span class="po">${esc(mkName(o.k))}<small>${o.p != null ? "model " + pc(o.p) : ""}${o.o ? " · " + esc(o.src || "oran") + " " + oddf(o.o) : ""}</small></span><span class="pr">${R ? R[0] : ex ? "bekliyor" : "—"}</span><button class="pdel" type="button" data-delb="${esc(x.id)}" aria-label="Bahsi favorilerden çıkar">×</button>${catEdit("b", x.id, o)}</li>`;
     }).join("");
     const mts = ML.map((x) => {
       const o = x.o,
