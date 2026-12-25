@@ -3,7 +3,7 @@
    Kaynak: Mackolik. Maç sayfasından hakem, hakemin maç listesinden (bu ve geçen sezon) maç maç kartlar okunur.
    Site hızlı istekleri 429 ile keser; bu yüzden her çalışmada az sayıda sayfa aralıklı okunur, 429 gelirse yarım saat beklenir. */
 if (!defined('IKO')) { http_response_code(403); exit; }
-const HAKEM_KR = 12;     /* hakem etkisi bu kadar maçlık ağırlıkla lig ortalamasına çekilir */
+const HAKEM_KR = 60;     /* hakem etkisi bu kadar maçlık ağırlıkla lig ortalamasına çekilir; 2025/26 maçlarıyla seçildi, 2026/27'de (555 maç) kör denendi */
 const HAKEM_PER = 10;    /* çalışma başına en çok sayfa */
 
 function migrate9() {
