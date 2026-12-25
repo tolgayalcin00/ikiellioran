@@ -3441,8 +3441,7 @@ ${
                       : emptyPane("Aralarındaki maçlar", F[m.id] ? "Bu iki takım bu sezon ve geçen sezon programın kapsadığı turnuvalarda karşılaşmadı." : "Bu maç için aralarındaki maç verisi yok.")
                     : "";
     const paneX = pane && pane.replace(/<[^>]+>/g, "").trim() ? pane : emptyPane({ ozel: "Özel durumlar", dakika: "Dakika · Canlı", puan: "Puan durumu", analiz: "Analiz" }[tab] || "Bilgi", tab == "ozel" ? "Bu maç için öne çıkan bir seri, rekor ya da özel durum yok." : tab == "dakika" ? "Bu maç için gol dakikası dağılımı verisi yok; maç başlayınca canlı olaylar burada görünür." : "Bu bölüm için veri yok.");
-    app.innerHTML = `<div class="w"><button class="back" id="bk">← Bülten</button>
-<section class="mh" style="--t1:${tcol(m.h, 0)[0]}22;--t2:${tcol(m.a, 1)[0]}22">${custom ? "" : favBtn(m.id)}<div class="c">${esc(m.c)}</div><div class="vs"><div class="club" style="--k1:${tcol(m.h, 0)[0]};--k2:${tcol(m.h, 0)[1]};--kt:${txt(tcol(m.h, 0)[0])}">${clg(m.h)}<b>${esc(m.h)}</b></div>${(() => {
+    app.innerHTML = `<div class="w"><section class="mh" style="--t1:${tcol(m.h, 0)[0]}22;--t2:${tcol(m.a, 1)[0]}22"><button class="back" id="bk">← Bülten</button>${custom ? "" : favBtn(m.id)}<div class="c">${esc(m.c)}</div><div class="vs"><div class="club" style="--k1:${tcol(m.h, 0)[0]};--k2:${tcol(m.h, 0)[1]};--kt:${txt(tcol(m.h, 0)[0])}">${clg(m.h)}<b>${esc(m.h)}</b></div>${(() => {
       const st = stOf(m);
       return st && st.s && st.st != "pre"
         ? `<div class="kscore"><b class="num">${st.s[0]} - ${st.s[1]}</b><span class="lsc${st.st == "in" ? " on" : ""}">${st.st == "in" ? "<i></i>" + esc(st.min || "canlı") : "MS"}${st.ht ? ` · İY ${st.ht[0]}-${st.ht[1]}` : ""}</span></div>`
@@ -4689,7 +4688,7 @@ ${bos.length ? `<p class="pnote"><b>Bu sezon hiç maç gelmeyen turnuvalar:</b> 
   function adminPage() {
     if (!window.TIPS) window.TIPS = {};
     if (!ROLE || !TOK) {
-      app.innerHTML = `<div class="w"><button class="back" onclick="location.hash=''">← Bülten</button><section class="pcard"><h1>Yönetim paneli</h1><p class="pnote">Bu sayfa yalnızca yönetici hesabıyla açılır. Profil sayfasından yönetici hesabınla giriş yap.</p></section>${footHTML()}</div>`;
+      app.innerHTML = `<div class="w"><button class="back" onclick="location.hash=''">← Bülten</button><h1 class="pgt">Yönetim paneli</h1><section class="pcard"><p class="pnote">Bu sayfa yalnızca yönetici hesabıyla açılır. Profil sayfasından yönetici hesabınla giriş yap.</p></section>${footHTML()}</div>`;
       return;
     }
     if (!ADD) ADD = DAY.today;
@@ -4784,7 +4783,7 @@ ${TP.length ? `<details class="aold"><summary>Tüm öneriler (${TP.length})</sum
           )
           .join("")}</tbody></table></div><p class="pnote">Gün: siteye giriş yaptığı farklı gün sayısı (bu özellik eklendikten sonra sayılır). Bahis: profiline eklediği favori bahisler; satıra dokununca bahisleri açılır. Birim, her bahse 1 birim yatırılmış gibi hesaplanan kâr ya da zarardır.</p>`;
       }
-      app.innerHTML = `<div class="w"><button class="back" onclick="location.hash=''">← Bülten</button><section class="pcard adm"><div class="ahd"><h1>Yönetim paneli</h1><button type="button" class="atgl" id="adr">Yenile</button></div><div class="seg atabs">${tabs}</div>${ADM ? body : '<p class="pnote">Yükleniyor…</p>'}</section>${footHTML()}</div>`;
+      app.innerHTML = `<div class="w"><section class="pcard adm"><div class="ahd"><button class="back" onclick="location.hash=''">← Bülten</button><h1>Yönetim paneli</h1><button type="button" class="atgl" id="adr">Yenile</button></div><div class="seg atabs">${tabs}</div>${ADM ? body : '<p class="pnote">Yükleniyor…</p>'}</section>${footHTML()}</div>`;
       app.querySelectorAll("[data-adt]").forEach((b) => (b.onclick = () => ((ADT = b.dataset.adt), draw())));
       app.querySelectorAll("[data-add]").forEach((b) => (b.onclick = () => ((ADD = b.dataset.add), (window.__tipFocus = null), draw())));
       app.querySelectorAll("[data-tgl]").forEach(
@@ -4881,7 +4880,7 @@ ${TP.length ? `<details class="aold"><summary>Tüm öneriler (${TP.length})</sum
     const H = PBACK && PBACK != "profil" ? PBACK : "";
     const backTxt = H.startsWith("mac-") ? "Maça dön" : "Bülten";
     if (!PS.name) {
-      app.innerHTML = `<div class="w"><button class="back" id="bk">← ${backTxt}</button>
+      app.innerHTML = `<div class="w"><button class="back" id="bk">← ${backTxt}</button><h1 class="pgt">Profil</h1>
 <section class="pcard pnew"><div class="pav">${PICON}</div>
 <h1>Profil</h1><p>Favori kuponların ve favori maçların profilinde toplanır; hangilerinin tuttuğunu burada izlersin. Hesabın sunucuda saklanır; aynı ad ve şifreyle her cihazdan girebilirsin.</p>
 <form id="pform" autocomplete="on"><label for="pname">Kullanıcı adı</label><input id="pname" maxlength="24" placeholder="Örn. Kartal" autocomplete="username" required><label for="ppass" style="margin-top:10px">Şifre</label><input id="ppass" type="password" minlength="6" maxlength="72" placeholder="En az 6 karakter" autocomplete="current-password" required><p class="pnote" id="perr" hidden></p><button class="pgo" type="submit" data-mode="login">Giriş yap</button><button class="pgo pgo2" type="submit" data-mode="register" style="margin-top:8px;background:transparent;border:1px solid currentColor;color:inherit">Yeni hesap oluştur</button></form>
@@ -4994,8 +4993,8 @@ ${PEND ? '<p class="pnote">Profil oluşunca seçtiğin favori hemen eklenecek.</
 <form id="cnew" class="pcn"><input id="cnm" maxlength="20" placeholder="Yeni kategori adı"><button class="pgo" type="submit">Ekle</button></form>
 <div class="pbulk"><button type="button" class="pedit" data-clr="done">Sonuçlanmış favorileri sil</button><button type="button" class="pedit" data-clr="all">${PCF == "all" ? "Tüm favorileri sil" : "Bu kategorideki favorileri sil"}</button></div></section>`
       : "";
-    app.innerHTML = `<div class="w"><button class="back" id="bk">← ${backTxt}</button>
-<section class="pcard"><div class="phd"><div class="pav"><i>${esc(PS.name.charAt(0).toLocaleUpperCase("tr"))}</i></div><div><h1 id="pnm">${esc(PS.name)}</h1><small>${since ? "Üye: " + esc(since) + " · " : ""}${TOK ? "hesabında saklanıyor" : "bu tarayıcıda saklanıyor"}</small></div><button class="pedit" id="pedit" type="button">Adı değiştir</button></div>
+    app.innerHTML = `<div class="w"><button class="back" id="bk">← ${backTxt}</button><h1 class="pgt">Profil</h1>
+<section class="pcard"><div class="phd"><div class="pav"><i>${esc(PS.name.charAt(0).toLocaleUpperCase("tr"))}</i></div><div><h2 id="pnm">${esc(PS.name)}</h2><small>${since ? "Üye: " + esc(since) + " · " : ""}${TOK ? "hesabında saklanıyor" : "bu tarayıcıda saklanıyor"}</small></div><button class="pedit" id="pedit" type="button">Adı değiştir</button></div>
 ${chips}
 <div class="ptiles">${tile(KL.length, "kupon")}${tile(kd.length ? `${kw.length}/${kd.length}` : "–", "kupon tuttu", kd.length ? (kw.length * 2 >= kd.length ? "g" : "r") : "")}${tile(BL.length, "favori bahis")}${tile(bd.length ? `${bw.length}/${bd.length}` : "–", "bahis tuttu", bd.length ? (bw.length * 2 >= bd.length ? "g" : "r") : "")}${tile(ML.length, "favori maç")}${tile(md.length ? `${mw}/${md.length}` : "–", "maç sinyali tuttu", md.length ? (mw * 2 >= md.length ? "g" : "r") : "")}${tile(KL.filter((x) => !x.r || x.r == "w" || x.r == "l").length + BL.filter((x) => !x.r || x.r == "w" || x.r == "l").length, "bekleyen")}</div>
 ${PCF != "all" ? `<p class="pnote">İstatistikler seçili kategoriye göre.</p>` : ""}</section>

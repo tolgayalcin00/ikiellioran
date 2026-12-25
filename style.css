@@ -4576,3 +4576,16 @@ html .pick > .stt .kadd, html .pick > .stt .kyok { box-sizing: border-box; width
 html .pick > .stt .kyok { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border: 1.5px solid transparent; font-weight: 800; }
 @media (max-width: 385px) { html .pick > .stt .kadd, html .pick > .stt .kyok { width: 66px; } }
 html .srw .sm b span.dar, html .rw .nm.dar { font-size: 12.5px; letter-spacing: -.02em; }
+/* 26 Aralık: geri düğmesi başlığın solunda, aynı satırda; maç sayfasında üst kutunun içinde */
+html .w > .back { float: left; margin: 10px 12px 0 0; white-space: nowrap; }
+html .w > .back + .pgt { overflow: hidden; margin: 10px 0 6px; padding: 0; min-height: 38px; line-height: 38px; font-size: 25px; white-space: nowrap; text-overflow: ellipsis; }
+html .w > .back + .pgt + * { clear: both; }
+html .mh .back { position: absolute; z-index: 1; left: 8px; top: 3px; min-height: 26px; margin: 0; padding: 0 4px; border: 0; background: none; box-shadow: none; font-size: 13px; }
+html .mh .back::after { content: ""; position: absolute; inset: -4px -8px -10px; }
+html .mh .c { padding: 0 72px; }
+html .ahd .back { flex: none; margin: 0; }
+html .ahd h1 { flex: 1 1 auto; min-width: 0; }
+@media (max-width: 385px) { html .w > .back + .pgt { font-size: 22px; } html .ahd h1 { font-size: 18px; } }
+html .w:has(> .back) { display: flow-root; }
+html .mh .back { background: none !important; border: 0 !important; }
+@media (max-width: 385px) { html .mh .c { padding: 0 34px 0 70px; font-size: 11.5px; } }
