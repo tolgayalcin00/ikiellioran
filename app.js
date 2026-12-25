@@ -1380,6 +1380,7 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
   const bulRes = (L) => {
     let w = 0, f = 0, os = 0, on = 0;
     L.forEach((m) => {
+      if (!bulPick(m)) return;
       const r = rowRes(m);
       if (!r) return;
       f++;
@@ -1775,8 +1776,19 @@ ${(() => {
   }
   let FLAT = false; /* düz (lige göre gruplanmamış) listede satırda lig adı yazılır */
   /* 22 Aralık: bülten satırı sinyal satırıyla aynı görünümde — maçın en olası gol seçeneği */
-  function bulRow(m) {
+  /* 26 Aralık: sinyal listesinde duran tercih günün maçlarında tekrar yazılmaz; maç tercihsiz satır olarak kalır */
+  function bulPick(m) {
     const pk = rowPick(m);
+    return listSigs(m).some((x) => x.k == pk.k) ? null : pk;
+  }
+  function bulRow(m) {
+    const pk = bulPick(m);
+    if (!pk) {
+      const st = stOf(m),
+        sc = st && st.s && st.st != "pre";
+      const tm = (n, i) => `<b><span>${esc(n)}</span>${sc ? `<em>${st.s[i]}</em>` : ""}</b>`;
+      return `<li class="sgr np"><button class="srw" data-id="${m.id}" style="--c1:${barCol(m, null)}" aria-label="${esc(m.h)} – ${esc(m.a)} analizini aç"><span class="stm">${m.t ? esc(m.t) : ""}</span><span class="sm" title="${esc(comp(m))}">${tm(m.h, 0)}${tm(m.a, 1)}</span></button></li>`;
+    }
     return sigRow(m, pk.k, pk.p, iddO(m, pk.k), evalBet(pk.k, stOf(m)));
   }
   function rowHTML(m, sd) {
@@ -1962,8 +1974,8 @@ ${(() => {
     const bs = sgState("bul");
     FLAT = true;
     const BL = sgSort(DM, bs, (m) => {
-      const pk = rowPick(m);
-      return { m, p: pk.p, o: iddO(m, pk.k) };
+      const pk = bulPick(m);
+      return pk ? { m, p: pk.p, o: iddO(m, pk.k) } : { m };
     });
     app.innerHTML = `<div class="w">${dayStrip()}<div class="sbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="q" type="search" placeholder="Takım ya da lig ara" autocomplete="off" aria-label="Maç ara" value="${esc(Q)}"><button type="button" id="qx" aria-label="Aramayı temizle" ${Q ? "" : "hidden"}>×</button></div><div id="sr">${searchHTML(Q)}</div><div id="bl" ${Q.trim() ? "hidden" : ""}><div id="favw">${favHTML()}</div>
 ${banko(DM)}
