@@ -1,7 +1,34 @@
 <?php
 /* ikiellioran · tanıtım ve giriş sayfası (26 Aralık). index.php, oturum yokken bunu gösterir; doğrudan açılmaz.
-   Burada maç, tahmin ya da oran verisi yoktur. */
+   Takım, tahmin ya da oran gösterilmez; yalnızca günün maç sayısı ve başlama saatleri. */
 if (!defined('IKO')) { http_response_code(403); exit; }
+
+/* başlamamış maçı olan ilk gün: ['g' => gün, 'h' => [saat => [başladı mı, …]], 'n' => maç sayısı]; yoksa null */
+function giris_gun() {
+  $f = __DIR__ . '/cache/giris.json'; $b = __DIR__ . '/cache/base.json';
+  /* base.json büyük: gün ve saatler ayrı küçük dosyada tutulur */
+  $L = is_file($f) && filemtime($f) >= (int)@filemtime($b) ? json_decode((string)@file_get_contents($f), true) : null;
+  if (!is_array($L)) {
+    $B = json_decode((string)@file_get_contents($b), true) ?: []; $L = [];
+    foreach ($B['m'] ?? [] as $m) if (preg_match('/^\d{2}:\d{2}$/', (string)($m['t'] ?? ''))) $L[$m['g']][] = $m['t'];
+    @file_put_contents($f, json_encode($L), LOCK_EX);
+  }
+  $t0 = today(); $now = date('H:i');
+  for ($i = 0; $i <= 4; $i++) {
+    $g = addday($t0, $i); $T = $L[$g] ?? []; sort($T);
+    if (!$T || ($i === 0 && end($T) <= $now)) continue;
+    $H = [];
+    foreach ($T as $t) $H[(int)substr($t, 0, 2)][] = $i === 0 && $t <= $now;
+    return ['g' => $g, 'i' => $i, 'h' => $H, 'n' => count($T)];
+  }
+  return null;
+}
+$GN = giris_gun();
+if ($GN) {
+  $ts = strtotime($GN['g'] . ' 12:00');
+  $gunAdi = $GN['i'] === 0 ? 'Bugün' : ($GN['i'] === 1 ? 'Yarın' : GUNLER[(int)date('w', $ts)] . ' günü');
+  $enCok = max(array_map('count', $GN['h'])); $ilk = min(array_keys($GN['h'])); $son = max(array_keys($GN['h']));
+}
 ?>
 <!DOCTYPE html>
 <html lang="tr">
@@ -36,18 +63,15 @@ body { color: var(--ink); }
 .g h1 span { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .gl { grid-column: 1; }
 .gf { grid-column: 2; grid-row: 1 / span 2; }
-.or { display: grid; grid-template-columns: 176px minmax(0, 1fr); gap: 28px; align-items: center; margin-top: 30px; }
-.or svg { display: block; width: 100%; }
-.or .iz { fill: none; stroke: var(--line); stroke-width: 11; }
-.or .dl { fill: none; stroke: #ff8a3d; stroke-width: 11; stroke-linecap: round; }
-.or text { fill: var(--ink); font-size: 38px; font-weight: 800; letter-spacing: -.02em; text-anchor: middle; }
-.or label { display: block; font-size: 15px; font-weight: 700; }
-.or input { width: 100%; height: 44px; margin: 0; background: none; -webkit-appearance: none; appearance: none; cursor: pointer; }
-.or input::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: var(--line); }
-.or input::-moz-range-track { height: 6px; border-radius: 6px; background: var(--line); }
-.or input::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -10px; border: 0; border-radius: 50%; background: #ff8a3d; }
-.or input::-moz-range-thumb { width: 26px; height: 26px; border: 0; border-radius: 50%; background: #ff8a3d; }
-.or p { margin: 0; font-size: 15px; color: var(--mut); font-variant-numeric: tabular-nums; }
+.gun { margin: 32px 0 0; }
+.gun .cz { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: end; }
+.gun .sy { display: flex; flex-wrap: wrap-reverse; justify-content: center; align-content: flex-start; gap: 3px; max-width: 25px; margin: 0 auto; padding-bottom: 8px; }
+.gun .sy i { width: 10px; height: 10px; border-radius: 50%; background: #ff8a3d; }
+.gun .cok .sy { gap: 2px; }
+.gun .cok .sy i { width: 7px; height: 7px; }
+.gun .sy i.b { background: none; box-shadow: inset 0 0 0 1.5px var(--soft); }
+.gun .cz b { display: block; padding-top: 6px; border-top: 2px solid var(--ink); font-size: 12.5px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+.gun figcaption { margin-top: 10px; font-size: 14px; color: var(--mut); }
 .ac { margin: 26px 0 0; max-width: 46ch; font-size: 17px; color: var(--mut); }
 .gf .pcard { margin: 0; padding: 20px; background: var(--card); }
 .gf h2 { display: block; margin: 0 0 14px; font-size: 20px; }
@@ -71,7 +95,7 @@ body { color: var(--ink); }
   .g { grid-template-columns: minmax(0, 1fr); gap: 26px; padding-top: 24px; }
   .gl, .gf { grid-column: 1; grid-row: auto; }
   .g h1 { font-size: 33px; }
-  .or { grid-template-columns: 112px minmax(0, 1fr); gap: 18px; margin-top: 18px; }
+  .gun { margin-top: 20px; }
   .ac { margin: 0; font-size: 16px; }
   .ic { margin-top: 34px; }
   .ic dl { grid-template-columns: minmax(0, 1fr); }
@@ -84,11 +108,16 @@ ikiellioran</span></div></div></header>
 <main><div class="w">
 <div class="g">
 <section class="gl">
-<h1>Oran <span id="ho">2,50</span> ise başa&nbsp;baş kalmak için <span id="hy">%40</span> tutması gerekir.</h1>
-<div class="or">
-<svg viewBox="0 0 120 120" aria-hidden="true"><circle class="iz" cx="60" cy="60" r="50"/><circle class="dl" id="dl" cx="60" cy="60" r="50" pathLength="100" stroke-dasharray="40 100" transform="rotate(-90 60 60)"/><text x="60" y="73" id="yz">%40</text></svg>
-<div><label for="orn">Oranı değiştir</label><input id="orn" type="range" min="1.2" max="5" step="0.05" value="2.5"><p id="hs">100 ÷ 2,50 = 40</p></div>
-</div>
+<?php if ($GN) { ?>
+<h1><?= $gunAdi ?> <span><?= $GN['n'] ?> maç</span> var. Tahminleri içeride.</h1>
+<figure class="gun"><div class="cz<?= $enCok > 20 || count($GN['h']) > 13 ? ' cok' : '' ?>" role="img" aria-label="<?= $gunAdi . ' ' . $GN['n'] . ' maç, saat ' . $ilk . ' ile ' . $son . ' arasında başlıyor' ?>">
+<?php foreach ($GN['h'] as $h => $BS) { ?>
+<div><span class="sy"><?php foreach ($BS as $bs) echo $bs ? '<i class="b"></i>' : '<i></i>'; ?></span><b><?= sprintf('%02d', $h) ?></b></div>
+<?php } ?>
+</div><figcaption><?= GUNLER[(int)date('w', $ts)] . ', ' . gunay($ts) ?>. Her nokta bir maç, altındaki sayı başladığı saat.<?= $GN['i'] === 0 && in_array(true, array_merge(...array_values($GN['h'])), true) ? ' İçi boş olanlar başladı.' : '' ?></figcaption></figure>
+<?php } else { ?>
+<h1>Maç tahminleri içeride.</h1>
+<?php } ?>
 </section>
 <section class="gf" aria-label="Giriş"><div class="pcard">
 <h2>Maçları görmek için giriş yap</h2>
@@ -114,16 +143,6 @@ ikiellioran</span></div></div></header>
   var oku = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
   var yaz = function (k, v) { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
   $("bulb").onclick = function () { yaz("ma-theme", D.classList.toggle("dark") ? "dark" : "light"); };
-
-  /* oran → başa baş yüzdesi */
-  $("orn").oninput = function () {
-    var o = +this.value, y = 100 / o, t = o.toFixed(2).replace(".", ","), r = Math.round(y);
-    $("ho").textContent = t;
-    $("hy").textContent = $("yz").textContent = "%" + r;
-    $("dl").setAttribute("stroke-dasharray", y.toFixed(1) + " 100");
-    $("hs").textContent = "100 ÷ " + t + (Math.abs(y - r) < 1e-9 ? " = " : " ≈ ") + r;
-    this.setAttribute("aria-valuetext", "Oran " + t + ", yüzde " + r);
-  };
 
   var api = function (a, body, tok) {
     var h = { "Content-Type": "application/json" };
