@@ -560,16 +560,19 @@ ${T.length ? `<ol class="srl">${T.slice(0, 80).map((x) => `<li><button type="but
     let bar = lbar(
         "trd",
         [
-          { k: "d", l: "Gün", o: [["", "Tüm takımlar"], ...days.map((d) => [d, (d == DAY.today ? "Bugün · " : "") + dayShort(d)])] },
+          { k: "d", l: "Gün", o: [["", "Tüm takımlar"], ...days.map((d) => [d, d == DAY.today ? "Bugün" : dayShort(d)])] },
           { k: "lg", l: "Lig", o: [["", "Tüm ligler"], ...ks.map((k) => [k, T[k].n])] },
           { k: "v", l: "Maçlar", o: [["", "Tüm maçlar"], ...VS.slice(1)] },
         ],
         TRMS.map((x) => [x[0], x[1], -1]),
       );
     const ts = lbs("trd");
-    /* gün seçimi panel kapalıyken de görünsün: çubuğun üstünde iki düğme (diğer günler Filtrele içinde) */
-    if (days.length)
-      bar = bar.replace(/^<div[^>]*>/, (x) => `${x}<div class="lbc" role="group" aria-label="Görünüm">${[["", "Tüm takımlar"], [days[0], days[0] == DAY.today ? "Bugünün maçları" : dayShort(days[0]) + " maçları"]].map(([v, l]) => `<button type="button" data-lbc="d" data-v="${v}" aria-pressed="${(ts.f.d || "") == v}">${esc(l)}</button>`).join("")}</div>`);
+    /* 26 Aralık: kapalıyken tek satır (görünüm düğmeleri + Filtrele); sıralama ve filtreler tıklayınca açılır */
+    const d2 = ts.f.d || days[0],
+      vw = days.length ? [["", "Takımlar"], [d2, d2 == DAY.today ? "Bugün" : dayShort(d2)]] : [];
+    bar = bar
+      .replace('class="lbar', 'class="lbar lbk')
+      .replace('<div class="lbh">', (x) => `${x}<div class="lbc" role="group" aria-label="Görünüm">${vw.map(([v, l]) => `<button type="button" data-lbc="d" data-v="${v}" aria-pressed="${(ts.f.d || "") == v}">${esc(l)}</button>`).join("")}</div>`);
     TRL = ts.f.lg || (ks.length > 1 ? "__all" : ks[0]);
     TRM = ts.s;
     TRV = ts.f.v || "all";
@@ -599,7 +602,7 @@ ${T.length ? `<ol class="srl">${T.slice(0, 80).map((x) => `<li><button type="but
         ln = (n, r) => `<span class="trd2"><b>${esc(n)}</b><em class="num">${r ? val(r[Mx[2]]) : "—"}</em><small>${r ? `${r[1]} maç` : "veri yok"}</small></span>`;
       return `<p class="sint">Seçilen günün maçları, iki takımın bu sezonki lig eğilimine göre. Bir maça dokununca maç sayfası açılır.</p>
 ${lbN(bar, R.length, "maç")}
-<section class="pane"><div class="sec"><h3>${esc(dayShort(ts.f.d))} · ${esc(Mx[1])} · ${esc(VS.find((x) => x[0] == TRV)[1])}</h3>
+<section class="pane"><div class="sec"><h3>${esc(dayShort(ts.f.d))} · ${esc(Mx[1])} · ${esc(VS.find((x) => x[0] == TRV)[1])}${ts.f.lg ? " · " + esc(L.n) : ""} <small class="trc">${R.length} maç</small></h3>
 ${R.length ? `<ol class="trl">${R.map((x, i) => {
         const s = stOf(x.m),
           sc = s && s.s && s.st != "pre" ? ` · ${s.s[0]}-${s.s[1]}` : "";
@@ -612,7 +615,7 @@ ${R.length ? `<ol class="trl">${R.map((x, i) => {
       head +
       `<p class="sint">Takımların bu sezonki lig maçlarında gol eğilimleri. Bir takıma dokununca sıradaki maçı açılır.</p>
 ${lbN(bar, rows.length, "takım")}
-<section class="pane"><div class="sec"><h3>${esc(L.n)} · ${esc(Mx[1])} · ${esc(TRVS.find((x) => x[0] == TRV)[1])}</h3>
+<section class="pane"><div class="sec"><h3>${esc(L.n)} · ${esc(Mx[1])} · ${esc(TRVS.find((x) => x[0] == TRV)[1])} <small class="trc">${rows.length} takım</small></h3>
 <p class="hint" style="margin:0 0 8px">Lig ortalaması: <b class="num">${val(lgAvg)}</b></p>
 <ol class="trl">${rows
         .map((r, i) => {

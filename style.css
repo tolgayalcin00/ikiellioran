@@ -3333,7 +3333,7 @@ html .vl.vn {
 .trd2 { display: grid; grid-template-columns: minmax(0, 1fr) 40px 56px; gap: 6px; align-items: baseline; }
 .trd2 b { overflow-wrap: anywhere; }
 .trd2 em { font-style: normal; font-weight: 700; font-size: 13.5px; text-align: right; }
-.trd2 small { text-align: right; }
+.trd2 small { text-align: right; white-space: nowrap; }
 @media (max-width: 480px) {
   .tri.trm { grid-template-columns: 16px minmax(0, 1fr) 46px; gap: 8px; }
   .trm .trd2 { grid-template-columns: minmax(0, 1fr) 34px 40px; gap: 4px; }
@@ -4303,3 +4303,11 @@ html .adm .agx .pt span { font-size: 12px; line-height: 1.25; }
 .alg .e { color: var(--ltx); }
 .aus td.num:not(:first-child), .adn td { white-space: nowrap; }
 .adn td, .adn th { padding-left: 3px; padding-right: 3px; }
+
+/* 26 Aralık: Trendler filtresi kapalıyken tek satır */
+html .lbar.lbk { gap: 8px; padding: 6px 8px; }
+.lbk .lbh { order: -1; }
+.lbk .lbh .lbn { display: none; }
+.lbk .lbh .lbc { flex-wrap: nowrap; }
+.lbk:not(.lbopen) .lbt, .lbk .lbps { display: none; }
+.trc { font-weight: 500; color: var(--soft); white-space: nowrap; }
