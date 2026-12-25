@@ -4233,3 +4233,15 @@ html .bnk li.kt .srw .sk { flex-wrap: nowrap; white-space: nowrap; }
 .krh span { color: var(--mut); }
 .mhr { margin-top: 10px; text-align: center; font-size: 13px; color: var(--mut); }
 .mhr b { color: var(--ink, inherit); font-weight: 600; }
+
+/* Maç sayfası bölümleri (25 Aralık): içerik kutunun köşelerine yapışmasın, iç kutuların kenarı her yanda aynı olsun; takım rengi başlıktaki noktada */
+html .pane .sec { padding: 14px; }
+html .pane .sec .xgc, html .pane .sec .hc { border: 1px solid var(--line) !important; border-radius: 10px; }
+html .pane .sec .xm { border-radius: 10px; }
+html .pane .sec .xgc h4::before, html .pane .sec .hc h4::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; background: var(--tc); box-shadow: inset 0 0 0 1px var(--line2); }
+html .pane .sec .iy div { padding: 0; }
+html .pane .sec > :last-child { margin-bottom: 0; }
+html .pane .sec .kc { border-radius: 10px; }
+html .pane .sec .kc:only-child { grid-column: 1 / -1; }
+html .pane .sec .ref span .nv { display: inline; font-size: inherit; }
+html .pane .sec .ref i { flex: none; color: #2A2621; }
