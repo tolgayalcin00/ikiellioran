@@ -19,7 +19,7 @@ html {
 body {
   margin: 0;
   font:
-    16px/1.5 "Plus Jakarta Sans",
+    16px/1.5 "Roboto Condensed",
     system-ui,
     sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -3992,7 +3992,7 @@ html.dark .pick { border-color: var(--line); }
   --wbg: #E3E9D2; --lbg: #F4DDD7; --wtx: #4F6A2B; --ltx: #9C4234;
   --tf: #7B5E7B; --kt: #2F6283; --kin: #EDF0E1; --kinb: #B9C29A; --kinf: #4A5726;
   --kbar: #2A2621; --kacc: #E6DCC6;
-  --bf: "Plus Jakarta Sans", system-ui, sans-serif;
+  --bf: "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
 }
 html.dark {
   --bg: #1C1A17; --card: #23201C; --zone: #23201C; --chip: #2E2A25; --hover: #28251F;
