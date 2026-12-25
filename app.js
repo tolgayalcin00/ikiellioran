@@ -1639,7 +1639,7 @@ ${hpSec}${tpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}$
       pu = 1 - Math.exp(-it) * (1 + it),
       ht = st && st.ht,
       rs = ht ? (ht[0] + ht[1] >= 2 ? "W" : "L") : "";
-    return `<tr class="${rs ? "b" + rs : ""}"><td><span class="opt"><span class="fav bfav" aria-hidden="true" style="visibility:hidden">${STAR}</span>İY 1,5 Üst</span></td><td class="num">${pc(pu)}</td><td class="num">—</td><td>${admStar(m, "İY Üst 1.5") || "—"}${rs ? ` <span class="rs r${rs}">${rs == "W" ? "Kazandı" : "Kaybetti"}</span>` : ""}${ht ? `<small style="display:block;color:var(--mut)">İY ${ht[0]}-${ht[1]}</small>` : ""}</td></tr>`;
+    return `<tr class="${rs ? "b" + rs : ""}"><td><span class="opt"><span class="fav bfav" aria-hidden="true" style="visibility:hidden">${STAR}</span>İY 1,5 Üst</span></td><td class="num">${pc(pu)}</td><td class="num">${stK(m) == "pre" ? '<span class="kyok">—</span>' : "—"}</td><td>${admStar(m, "İY Üst 1.5") || "—"}${rs ? ` <span class="rs r${rs}">${rs == "W" ? "Kazandı" : "Kaybetti"}</span>` : ""}${ht ? `<small style="display:block;color:var(--mut)">İY ${ht[0]}-${ht[1]}</small>` : ""}</td></tr>`;
   }
   /* geçmiş testteki isabet: tek kısa satır */
   const tstS = (bt) => (bt ? `<small class="tst">testte %${Math.round(bt[2] * 100)} <i>(${bt[1]} maç)</i></small>` : "");
@@ -1762,13 +1762,29 @@ ${(() => {
 
   function dayStrip() {
     const ds = DAY.days || [DAY.today];
-    return `<nav class="days${ds.length > 5 ? " d7" : ""}" aria-label="Gün seç">${ds
+    return `<div class="dsr"><div class="dsw"><button type="button" class="dok" data-dk="-1" aria-label="Önceki günler">‹</button><nav class="days${ds.length > 5 ? " d7" : ""}" aria-label="Gün seç">${ds
       .map((k) => {
         const n = M.filter((m) => (m.g || DAY.today) == k).length,
           p = dP(k);
         return `<button data-day="${k}" class="${k < DAY.today ? "past" : ""}" aria-pressed="${k == day}" aria-label="${esc(dayLong(k))}, ${n} maç"><small>${k == DAY.today ? "Bugün" : k == yday() ? "Dün" : GK[p.w]}</small><b class="num">${p.d}</b><em class="num ${n ? "" : "z"}">${n}</em></button>`;
       })
-      .join("")}</nav>`;
+      .join("")}</nav><button type="button" class="dok" data-dk="1" aria-label="Sonraki günler">›</button></div>${editorBant()}</div>`;
+  }
+  /* editörün seçtiği, henüz bitmemiş maçlar kayan yazıda; öneri yoksa alan boş kalır */
+  function editorBant() {
+    const L = Object.entries(typeof TIPS != "undefined" ? TIPS : {})
+      .map(([id, t]) => ({ m: M.find((x) => x.id == id), t }))
+      .filter(({ m, t }) => m && t && t.k && (m.g || DAY.today) >= DAY.today && stK(m) != "post")
+      .sort((a, b) => ((a.m.g || DAY.today) + (a.m.t || "")).localeCompare((b.m.g || DAY.today) + (b.m.t || "")));
+    if (!L.length) return "";
+    const it = ({ m, t }, x) => {
+      const g = m.g || DAY.today,
+        o = iddO(m, t.k);
+      return `<button type="button" data-id="${esc(m.id)}"${SIDEK.has(t.k) ? ' data-oz="taraf"' : ""}${x ? ' tabindex="-1"' : ""}><small>${g == DAY.today ? "" : esc(dayShort(g)) + " "}${esc(m.t || "")}</small> <b>${esc(m.h)} – ${esc(m.a)}</b> <span>${esc(tipName(t.k))}${o && o > 1.001 ? " · " + oddf(o) : ""}</span></button>`;
+    };
+    /* süre yazının uzunluğuna göre; sayfa yenilenince kaldığı yerden sürer */
+    const sn = Math.max(14, Math.round(L.reduce((n, { m }) => n + m.h.length + m.a.length + 24, 0) / 5));
+    return `<section class="ebt" aria-label="Editörün seçtiği maçlar"><h2>Editörün seçtikleri</h2><div class="ebw"><div class="ebk" style="animation-duration:${sn}s;animation-delay:-${((Date.now() / 1000) % sn).toFixed(1)}s"><div>${L.map((x) => it(x)).join("")}</div><div aria-hidden="true">${L.map((x) => it(x, 1)).join("")}</div></div></div></section>`;
   }
 
   let FAV = []; /* profil yüklenince doldurulur (bkz. Profil bölümü) */
@@ -1833,6 +1849,83 @@ ${(() => {
       b.dataset.w = 1;
       b.addEventListener("click", () => go(b.dataset.id == "ozel" ? "ozel" : "mac-" + b.dataset.id, false, b.dataset.oz || (b.closest("li.tf") ? "taraf" : "gol")));
     });
+  }
+  /* ===== Tek kelimelik takım adı (26 Aralık): listede tek satıra sığmayan ad kısalır.
+     Aynı kelimeye düşen takımlar baş harfle ayrılır (M.City, M.United); tam ad title'da kalır. ===== */
+  const KISA = {
+    "Manchester City": "Man.City", "Manchester United": "Man.United", "Melbourne City FC": "Mel.City", "Newcastle United": "Newcastle", "Newcastle Jets": "Jets", "Lincoln City": "Lincoln",
+    "FC Den Bosch": "Bosch", "JEF United Ichihara-Chiba": "JEF", "Red Star FC 93": "R.Star", "Racing Club de France": "Racing",
+    "Real Madrid": "R.Madrid", "Deportivo La Coruña": "Deportivo", "Atlético Madrid": "Atlético", "Aston Villa": "Villa", "Crystal Palace": "Palace", "Nottingham Forest": "Forest", "West Ham United": "W.Ham", "West Ham": "W.Ham",
+    "West Bromwich Albion": "W.Bromwich", "Queens Park Rangers": "QPR", "Queen's Park": "Q.Park", "ADO Den Haag": "Haag", "Go Ahead Eagles": "Eagles", "Club Brugge": "Brugge", "Cercle Brugge KSV": "Cercle",
+    "Union Berlin": "U.Berlin", "Milton Keynes Dons": "MK.Dons", "Adana Demirspor": "Demirspor", "Fatih Karagümrük": "Karagümrük", "Borussia Dortmund": "Dortmund", "Borussia Mönchengladbach": "Gladbach",
+  };
+  const KEK = new Set("fc sc afc cf ac as rc cd cp fk sk sv us kv kvc ksv mvv vfl vfb tsv tsg spvgg jk if bk ff raal kulübü futbol spor belediyespor 1".split(" "));
+  const KGEN = new Set("real racing sporting stade union royal club new west de la le go saint st st. rayo standard inter eintracht hellas athletic atletico red gil greuther deportivo universitatea estrela santa sant juve pays al central western olympique".split(" "));
+  let KAD = null, KADn = 0;
+  function kisaAd(n) {
+    if (!KAD || KADn != M.length) {
+      KADn = M.length;
+      KAD = {};
+      const all = [...new Set(M.flatMap((m) => [m.h, m.a]))],
+        lo = (x) => x.toLocaleLowerCase("tr"),
+        parts = (x) => {
+          const w = x.split(/\s+/),
+            y = w.filter((z) => !KEK.has(lo(z).replace(/\.$/, "")) && !/^['’]?\d+$/.test(z));
+          return y.length ? y : w;
+        },
+        first = (x) => {
+          const w = parts(x);
+          return KISA[x] || (w.length > 1 && KGEN.has(lo(w[0])) ? w[w.length - 1] : w[0]);
+        },
+        cnt = {};
+      /* tek kelimelik tam adlar (Inter, Dundee) sahibinindir */
+      const own = new Set(all.filter((x) => !/\s/.test(x)).map(lo));
+      all.forEach((x) => (cnt[lo(first(x))] = (cnt[lo(first(x))] || 0) + 1));
+      all.forEach((x) => {
+        const f = first(x),
+          w = parts(x);
+        KAD[x] = !/\s/.test(x) || KISA[x] || (cnt[lo(f)] == 1 && !own.has(lo(f))) ? (/\s/.test(x) ? f : x) : w.length > 1 ? w[0][0] + "." + w[w.length - 1] : x;
+      });
+      /* kısaltma da çakışırsa tam ad kalır */
+      const c2 = {};
+      all.forEach((x) => (c2[lo(KAD[x])] = (c2[lo(KAD[x])] || 0) + 1));
+      all.forEach((x) => c2[lo(KAD[x])] > 1 && (KAD[x] = x));
+    }
+    return KAD[n] || n;
+  }
+  /* önce hepsi tam adla ölçülür, sonra yalnızca taşanlar kısalır */
+  function adSigdir() {
+    const L = [...app.querySelectorAll(".srw .sm > b > span, .rw .tm .n > .nm")];
+    if (!L.length) return;
+    L.forEach((e) => {
+      e.classList.remove("dar");
+      if (e.dataset.ad == null) e.dataset.ad = e.textContent;
+      else if (e.textContent != e.dataset.ad) e.textContent = e.dataset.ad;
+    });
+    /* scrollWidth yuvarlanır, yarım piksellik taşmayı kaçırır; yazının kendisi ölçülür */
+    const R = document.createRange(),
+      tasar = (e) => {
+        const b = e.classList.contains("nm") ? e : e.parentElement;
+        R.selectNodeContents(b);
+        return b.clientWidth && R.getBoundingClientRect().right > b.getBoundingClientRect().right + 0.1;
+      };
+    const T = L.filter(tasar);
+    T.forEach((e) => {
+      const k = kisaAd(e.dataset.ad);
+      if (k != e.dataset.ad) (e.textContent = k), (e.title = e.dataset.ad);
+    });
+    /* tek kelimeyken de sığmayan ad (dar telefonda Gençlerbirliği) küçük harfle yazılır */
+    const D = T.filter(tasar);
+    D.forEach((e) => e.classList.add("dar"));
+  }
+  {
+    let w = 0,
+      f = 0;
+    const plan = () => f || (f = requestAnimationFrame(() => ((f = 0), adSigdir(), (w = innerWidth), mo.takeRecords())));
+    const mo = new MutationObserver(plan);
+    mo.observe(app, { childList: true, subtree: true });
+    addEventListener("resize", () => innerWidth != w && plan());
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(plan);
   }
   /* biten maçın bahis sonucu: sinyal varsa sinyaller (hepsi kazandıysa W, biri kaybettiyse L), yoksa 2,5 Üst */
   /* bültende KG Var: başlamış maçta sonuç ve oran (olasılık zaten sağdaki kutuda) */
@@ -2123,6 +2216,7 @@ ${DM.length ? "" : `<section class="empty"><b>${esc(dayLong(day))}</b><p>Kapsad�
       const ds = app.querySelector(".days"),
         on = ds && ds.querySelector("[aria-pressed=true]");
       if (on) ds.scrollLeft = Math.max(0, on.offsetLeft - (ds.clientWidth - on.offsetWidth) / 2);
+      app.querySelectorAll("[data-dk]").forEach((b) => (b.onclick = () => ds.scrollBy({ left: b.dataset.dk * ds.clientWidth, behavior: "smooth" })));
     }
   }
 
