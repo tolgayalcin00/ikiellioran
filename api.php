@@ -151,7 +151,9 @@ try {
           'bets' => array_values($d['bets'] ?? []), 'nm' => count($d['matches'] ?? []), 'nk' => count($d['coupons'] ?? []), 'os' => $SS[(int)$r['id']] ?? 0, 'mi' => array_slice(array_map('strval', array_keys($d['matches'] ?? [])), -100)];
       }
       $T = db()->query('SELECT id,g,k,note,h,a,t,c,by_,upd,r,s FROM tips ORDER BY g DESC, t DESC LIMIT 500')->fetchAll();
-      out(['ok' => true, 'users' => $L, 'tips' => $T, 'x' => panel_info()]);
+      /* ayrıntılar okunamazsa üyeler ve öneriler yine açılsın */
+      try { $X = panel_info(); } catch (Throwable $e) { $X = null; logm('panel: hata ' . $e->getMessage()); }
+      out(['ok' => true, 'users' => $L, 'tips' => $T, 'x' => $X]);
       break;
     }
     case 'save': {
