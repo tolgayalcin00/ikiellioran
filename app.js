@@ -3658,6 +3658,8 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
       adminPage();
     } else if (h == "oneriler") {
       tipsPage();
+    } else if (h == "kuponlar") {
+      kuponPage();
     } else if (h == "seri") {
       seriPage();
     } else if (h == "gol") {
@@ -3815,7 +3817,8 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
     if (n == ROLE) return;
     ROLE = n;
     n ? lsS("iko-role", "1") : lsD("iko-role");
-    if (view == "" || view.startsWith("mac-") || view == "profil") route();
+    if (view == "" || view.startsWith("mac-") || view == "profil" || view == "kuponlar") route();
+    kupPaint();
   }
   let svT = null;
   const saveLocal = () => {
@@ -4161,7 +4164,7 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
 ${C.miss ? `<p class="kmiss">${C.miss} maçın oranı yok; oranı kendin yazabilirsin, yazmazsan hesaba 1,00 olarak girer.</p>` : ""}
 <div class="kcalc"><label><span>Yatırım</span><span class="kin2"><input type="text" inputmode="decimal" id="kst" value="${String(KUP.st).replace(".", ",")}" aria-label="Yatırım tutarı (TL)"><em>TL</em></span></label>
 <div><span>Toplam oran</span><b class="num">${oddf(C.o)}</b></div><div><span>Olası kazanç</span><b class="num kwin">${tl(C.win)}</b></div>${C.p != null ? `<div><span>Modelin olasılığı</span><b class="num">%${(C.p * 100).toFixed(C.p < 0.1 ? 1 : 0).replace(".", ",")}</b></div>` : ""}</div>
-<div class="kact"><button type="button" class="pgo" id="ksave">${KUP.eid ? "Değişiklikleri kaydet" : "Kuponu kaydet"}</button><button type="button" class="lbd" id="kclr">${KUP.eid ? "Vazgeç" : "Temizle"}</button></div></div>`;
+<div class="kact"><button type="button" class="pgo" id="ksave">${ROLE && TOK ? "Kaydet" : KUP.eid ? "Değişiklikleri kaydet" : "Kuponu kaydet"}</button>${ROLE && TOK ? `<button type="button" class="kshr" id="kshr" title="Kaydeder ve Kuponlar sayfasında herkese gösterir">Paylaş</button>` : ""}<button type="button" class="lbd" id="kclr">${KUP.eid ? "Vazgeç" : "Temizle"}</button></div></div>`;
     const nm = bar.querySelector("#knm");
     nm.oninput = () => {
       KUP.n = nm.value.replace(/\s+/g, " ").slice(0, 40);
@@ -4212,6 +4215,80 @@ ${C.miss ? `<p class="kmiss">${C.miss} maçın oranı yok; oranı kendin yazabil
       if (needProfile({ t: "ku" })) return;
       kupStore();
     };
+    const sh = bar.querySelector("#kshr");
+    if (sh)
+      sh.onclick = () => {
+        sh.disabled = true;
+        const id = kupStore();
+        if (id) kupShare(id);
+      };
+  }
+  /* ===== Paylaşılan kuponlar (26 Aralık): yönetici paylaşır, Kuponlar sayfasında herkes görür ===== */
+  let KPL = null;
+  async function kupShare(id) {
+    const c = PS.coupons[id];
+    if (!c) return;
+    /* yatırım tutarı paylaşılmaz */
+    const j = await api("kupon_set", { cid: id, c: { n: c.n || "", legs: c.legs.map((l) => ({ id: l.id, g: l.g, t: l.t, h: l.h, a: l.a, c: l.c, k: l.k, o: l.o, p: l.p })) } }).catch(() => null);
+    if (!j || !j.ok) return kupToast("Paylaşılamadı. " + ((j && (j.msg || (j.err == "yetki" ? "Yeniden giriş yap." : ""))) || "Bağlantıyı kontrol et."));
+    c.sh = j.id;
+    KPL = null;
+    saveLocal();
+    kupToast("Kupon paylaşıldı");
+    if (view == "profil" || view == "kuponlar") route();
+  }
+  async function kupUnshare(sid) {
+    const j = await api("kupon_del", { id: sid }).catch(() => null);
+    if (!j || !j.ok) return kupToast("Paylaşım kaldırılamadı, yeniden dene");
+    Object.values(PS.coupons).forEach((c) => c.sh == sid && delete c.sh);
+    KPL = null;
+    saveLocal();
+    kupToast("Paylaşım kaldırıldı");
+    if (view == "profil" || view == "kuponlar") route();
+  }
+  function kuponPage() {
+    const head = `<div class="w"><button class="back" id="bk">← Bülten</button><h1 class="pgt">Kuponlar</h1>`,
+      msg = (t) => {
+        app.innerHTML = `${head}<p class="emptyp">${t}</p>${footHTML()}</div>`;
+        document.getElementById("bk").onclick = () => goBack();
+      };
+    /* her açılışta yenilenir; eldeki liste varsa beklerken o gösterilir */
+    const get = () =>
+      fetch("api.php?a=kuponlar", { cache: "no-store" })
+        .then((r) => r.json())
+        .then((j) => {
+          if (!Array.isArray(j.l)) throw 0;
+          KPL = j.l;
+          if (view == "kuponlar") draw();
+        })
+        .catch(() => view == "kuponlar" && !KPL && msg("Kuponlar yüklenemedi. Biraz sonra yeniden dene."));
+    const draw = () => {
+      if (!KPL.length) return msg(ROLE ? "Henüz paylaşılan kupon yok. Kuponunu hazırlayıp kupon kutusundaki “Paylaş” düğmesine bas." : "Henüz paylaşılan kupon yok.");
+      const L = KPL.map((c) => ({ c, r: couponState(c) })),
+        done = L.filter((x) => x.r == "W" || x.r == "L"),
+        won = done.filter((x) => x.r == "W").length;
+      const card = ({ c, r }) => {
+        const R = KLBL[r];
+        return `<li class="pkc ${R ? "b" + R[1] : ""}"><div class="pkh"><div><b>${esc(c.n || fdate(c.g) + " kuponu")}</b><small>${esc(fdate(c.g))} · ${c.legs.length} maç · toplam oran <b class="num">${oddf(c.o)}</b>${c.p != null ? ` · model ${pc(c.p)}` : ""}</small><small>Paylaşıldı: ${esc(new Date(c.at * 1000).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" }))}</small></div><span class="pr">${R ? R[0] : "bekliyor"}</span></div>
+<ul class="plst">${c.legs
+          .map((l) => {
+            const m = M.find((z) => z.id == l.id),
+              LR = RLBL[l.r || (m ? legState(l) : null)],
+              s = m && stOf(m),
+              sc = l.s || (s && s.st == "in" && s.s ? s.s.join("-") : "");
+            return `<li class="${LR ? "b" + LR[1] : ""}"><button class="pli" type="button" ${m ? `data-open="${esc(l.id)}"` : "disabled"}><small>${esc(dayShort(l.g))}${l.t ? " " + esc(l.t) : ""} · ${esc(l.c || "")}${sc ? " · " + esc(sc) : ""}</small><b>${esc(l.h)} – ${esc(l.a)}</b></button><span class="po">${esc(mkName(l.k))}<small>${l.o ? "oran " + oddf(l.o) : "oran yok"}</small></span><span class="pr">${LR ? LR[0] : "bekliyor"}</span></li>`;
+          })
+          .join("")}</ul>${ROLE && TOK ? `<div class="pka"><button type="button" class="pka-del" data-ush="${esc(c.id)}">Paylaşımı kaldır</button></div>` : ""}</li>`;
+      };
+      app.innerHTML = `${head}<p class="sint">Editörün paylaştığı kuponlar. Kuponlar maçlar başlamadan paylaşılır, sonuçlar maç bitince yazılır. Toplam oran, paylaşıldığı andaki oranlarla hesaplanır.</p>
+<div class="agrid">${[[L.length, "kupon"], [done.length ? won + "/" + done.length : "—", "tutan"], [L.length - done.length, "bekleyen"]].map(([v, l]) => `<div class="pt"><b class="num">${v}</b><span>${l}</span></div>`).join("")}</div>
+<ul class="pkl kpl">${L.map(card).join("")}</ul>${footHTML()}</div>`;
+      document.getElementById("bk").onclick = () => goBack();
+      app.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => go("mac-" + b.dataset.open)));
+      app.querySelectorAll("[data-ush]").forEach((b) => (b.onclick = () => confirm("Kupon paylaşımdan kaldırılsın mı? Profilindeki kupon silinmez.") && kupUnshare(b.dataset.ush)));
+    };
+    KPL ? draw() : msg("Kuponlar yükleniyor…");
+    get();
   }
   /* profildeki kuponu düzenlemek için kupon çubuğuna yükle */
   function kupEdit(id) {
@@ -4236,7 +4313,7 @@ ${C.miss ? `<p class="kmiss">${C.miss} maçın oranı yok; oranı kendin yazabil
   /* kaydet: profildeki kuponlara eklenir, taslak temizlenir */
   function kupStore() {
     const C = kupCalc();
-    if (!C.L.length) return;
+    if (!C.L.length) return null;
     const old = KUP.eid && PS.coupons[KUP.eid],
       id = old ? KUP.eid : "u" + Date.now().toString(36),
       prev = (l) => (old ? (old.legs || []).find((z) => z.id == l.id && z.k == l.k) : null);
@@ -4258,6 +4335,7 @@ ${C.miss ? `<p class="kmiss">${C.miss} maçın oranı yok; oranı kendin yazabil
     };
     if (!PS.coupons[id].n) delete PS.coupons[id].n;
     if (PS.coupons[id].cat === undefined) delete PS.coupons[id].cat;
+    if (old && old.sh) PS.coupons[id].sh = old.sh;
     saveLocal();
     pbtnPaint();
     KUP = { legs: [], st: KUP.st, n: "", eid: "" };
@@ -4265,6 +4343,7 @@ ${C.miss ? `<p class="kmiss">${C.miss} maçın oranı yok; oranı kendin yazabil
     kupPaint();
     kupToast(old ? "Kupon güncellendi" : "Kupon profiline kaydedildi");
     if (location.hash == "#profil") profilePage();
+    return id;
   }
   document.addEventListener(
     "click",
@@ -4383,7 +4462,7 @@ ${C.miss ? `<p class="kmiss">${C.miss} maçın oranı yok; oranı kendin yazabil
       .sort((a, b) => b[1] - a[1] || aStart(b[0]) - aStart(a[0]))
       .slice(0, 8);
   }
-  const PGN = { ana: "Ana sayfa", oneriler: "Öneriler", gol: "Beklenen gol", kart: "Kart", seri: "Seriler", trend: "Trendler", gecmis: "Geçmiş", dogruluk: "Doğruluk", profil: "Profil", mac: "Maç sayfası" };
+  const PGN = { ana: "Ana sayfa", oneriler: "Öneriler", kuponlar: "Kuponlar", gol: "Beklenen gol", kart: "Kart", seri: "Seriler", trend: "Trendler", gecmis: "Geçmiş", dogruluk: "Doğruluk", profil: "Profil", mac: "Maç sayfası" };
   function admGenel(U, X) {
     const DM = M.filter((m) => (m.g || DAY.today) == DAY.today),
       sg = aSig(DM),
@@ -4733,7 +4812,7 @@ ${PEND ? '<p class="pnote">Profil oluşunca seçtiğin favori hemen eklenecek.</
             ex = M.some((m) => m.id == l.id);
           return `<li class="${LR ? "b" + LR[1] : ""}"><button class="pli" type="button" ${ex ? `data-open="${esc(l.id)}"` : "disabled"}><small>${l.t ? esc(l.t) + " · " : ""}${esc(l.c || "")}${l.s ? " · " + esc(l.s) : ""}</small><b>${esc(l.h)} – ${esc(l.a)}</b></button><span class="po">${esc(mkName(l.k))}<small>${l.o ? `${esc(l.src || "oran")} ${oddf(l.o)}` : "oran yok"}</small></span><span class="pr">${LR ? LR[0] : ex ? "bekliyor" : "—"}</span><span></span></li>`;
         })
-        .join("")}</ul><div class="pka">${c.u ? `<button type="button" data-edk="${esc(x.id)}">Düzenle</button>` : ""}<button type="button" class="pka-del" data-delk="${esc(x.id)}">Sil</button></div></li>`;
+        .join("")}</ul><div class="pka">${ROLE && TOK && c.u ? (c.sh ? `<button type="button" data-ush="${esc(c.sh)}">Paylaşımı kaldır</button>` : !x.r ? `<button type="button" data-shk="${esc(x.id)}">Paylaş</button>` : "") : ""}${c.u ? `<button type="button" data-edk="${esc(x.id)}">Düzenle</button>` : ""}<button type="button" class="pka-del" data-delk="${esc(x.id)}">Sil</button></div></li>`;
     }).join("");
     const bts = BL.map((x) => {
       const o = x.o,
@@ -4901,6 +4980,8 @@ ${KL.length ? `<section class="pcard"><h2>Kuponlarım <span>${KL.length}</span><
     };
     app.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => go("mac-" + b.dataset.open)));
     app.querySelectorAll("[data-edk]").forEach((b) => (b.onclick = () => kupEdit(b.dataset.edk)));
+    app.querySelectorAll("[data-shk]").forEach((b) => (b.onclick = () => ((b.disabled = true), kupShare(b.dataset.shk).finally(() => (b.disabled = false)))));
+    app.querySelectorAll("[data-ush]").forEach((b) => (b.onclick = () => confirm("Kupon paylaşımdan kaldırılsın mı? Profilindeki kupon silinmez.") && kupUnshare(b.dataset.ush)));
     app.querySelectorAll("[data-delk]").forEach(
       (b) =>
         (b.onclick = () => {

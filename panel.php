@@ -2,7 +2,7 @@
 /* ikiellioran · yönetim panelinin verisi ve ziyaret sayacı (25 Aralık). Doğrudan açılmaz.
    Sayaç yalnızca günlük toplam tutar: ad, IP ya da tarayıcı kimliği kaydedilmez. */
 if (!defined('IKO')) { http_response_code(403); exit; }
-const SAY_PG = ['ana', 'oneriler', 'gol', 'kart', 'seri', 'trend', 'gecmis', 'dogruluk', 'profil', 'mac'];
+const SAY_PG = ['ana', 'oneriler', 'kuponlar', 'gol', 'kart', 'seri', 'trend', 'gecmis', 'dogruluk', 'profil', 'mac'];
 
 function migrate10() {
   if ((int)meta('schema10') === 1) return;

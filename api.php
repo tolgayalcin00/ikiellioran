@@ -3,6 +3,7 @@
 define('IKO', 1);
 require __DIR__ . '/jobs.php';
 require __DIR__ . '/panel.php';
+require __DIR__ . '/kupon.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
@@ -30,6 +31,8 @@ try {
     if (is_array($in)) say_add($in);
     out(['ok' => true]); exit;
   }
+  /* paylaşılan kuponlar (26 Aralık) */
+  if ($a === 'kuponlar') { out(['l' => kupon_liste()]); exit; }
   /* Kart sayfasının listesi (25 Aralık) */
   if ($a === 'kart') { header('Cache-Control: public, max-age=120'); out(['l' => kart_liste()]); exit; }
   if ($a === 'kartmac') { $x = kart_mac(substr((string)($_GET['id'] ?? ''), 0, 24)); header('Cache-Control: public, max-age=120'); out(['x' => $x]); exit; }
@@ -131,6 +134,18 @@ try {
       $u = $admin(); if (!$u) { out(['ok' => false, 'err' => 'yetki'], 403); break; }
       db()->prepare('DELETE FROM tips WHERE id=?')->execute([(string)($in['id'] ?? '')]);
       @unlink(__DIR__ . '/cache/out.js');
+      out(['ok' => true]);
+      break;
+    }
+    case 'kupon_set': {
+      $u = $admin(); if (!$u) { out(['ok' => false, 'err' => 'yetki'], 403); break; }
+      out(kupon_paylas((int)$u['id'], (string)($in['cid'] ?? ''), $in['c'] ?? null));
+      break;
+    }
+    case 'kupon_del': {
+      $u = $admin(); if (!$u) { out(['ok' => false, 'err' => 'yetki'], 403); break; }
+      migrate_kupon();
+      db()->prepare('DELETE FROM kuponlar WHERE id=?')->execute([(string)($in['id'] ?? '')]);
       out(['ok' => true]);
       break;
     }

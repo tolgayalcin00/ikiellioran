@@ -1,0 +1,100 @@
+<?php
+/* ikiellioran · yöneticinin paylaştığı kuponlar (26 Aralık). Doğrudan açılmaz.
+   Sonuçlar sunucuda, games tablosundaki skorla kalıcı yazılır; maç bültenden düşse de kupon sonuçlu kalır. */
+if (!defined('IKO')) { http_response_code(403); exit; }
+
+function migrate_kupon() {
+  if ((int)meta('schema_kupon') === 1) return;
+  db()->exec("CREATE TABLE IF NOT EXISTS kuponlar (id VARCHAR(40) PRIMARY KEY, uid INT NOT NULL, g DATE NOT NULL, created INT NOT NULL, j MEDIUMTEXT NOT NULL, r CHAR(1) NULL, KEY created (created)) CHARSET=utf8mb4");
+  meta('schema_kupon', 1);
+}
+/* biten maçta seçenek tuttu mu: true/false; bilinmiyorsa null (app.js evalBet ile aynı kurallar) */
+function kupon_tuttu($k, $h, $a, $ht) {
+  if (strpos($k, 'İY ') === 0) { if (!$ht) return null; $k = substr($k, strlen('İY ')); $h = (int)$ht[0]; $a = (int)$ht[1]; }
+  if (preg_match('/^(Üst|Alt) (\d+\.5)$/u', $k, $m)) return $m[1] === 'Üst' ? $h + $a > (float)$m[2] : $h + $a < (float)$m[2];
+  switch ($k) {
+    case 'KG Var': return $h > 0 && $a > 0;
+    case 'KG Yok': return !($h > 0 && $a > 0);
+    case '1': return $h > $a;
+    case 'X': return $h === $a;
+    case '2': return $a > $h;
+    case '1X': return $h >= $a;
+    case 'X2': return $a >= $h;
+    case '12': return $h !== $a;
+  }
+  return null;
+}
+/* paylaşılacak kuponu denetler; hata metni ya da temiz kayıt döner */
+function kupon_temiz($d) {
+  if (!is_array($d) || !is_array($d['legs'] ?? null)) return 'Kupon okunamadı.';
+  $cut = function ($v, $n) { return mb_substr(trim(is_scalar($v) ? (string)$v : ''), 0, $n); };
+  $L = []; $o = 1.0; $ids = [];
+  foreach (array_slice($d['legs'], 0, 20) as $x) {
+    if (!is_array($x)) return 'Kupon okunamadı.';
+    $id = $cut($x['id'] ?? '', 40); $g = $cut($x['g'] ?? '', 10); $t = $cut($x['t'] ?? '', 5); $k = $cut($x['k'] ?? '', 30);
+    if (!preg_match('/^[a-z0-9\-]{2,40}$/', $id) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $g) || $k === '' || isset($ids[$id])) return 'Kupondaki bir maç okunamadı.';
+    $ids[$id] = 1;
+    $or = is_numeric($x['o'] ?? null) && $x['o'] > 1 && $x['o'] < 1000 ? round((float)$x['o'], 2) : null;
+    if ($or) $o *= $or;
+    $p = is_numeric($x['p'] ?? null) && $x['p'] >= 0 && $x['p'] <= 1 ? round((float)$x['p'], 3) : null;
+    $L[] = ['id' => $id, 'g' => $g, 't' => $t, 'h' => $cut($x['h'] ?? '', 60), 'a' => $cut($x['a'] ?? '', 60), 'c' => $cut($x['c'] ?? '', 80), 'k' => $k, 'o' => $or, 'p' => $p];
+  }
+  if (!$L) return 'Kuponda maç yok.';
+  /* paylaşılan kupon sonradan yazılmış görünmesin: başlamış maç kabul edilmez */
+  $s = db()->prepare('SELECT id,ts,st FROM games WHERE id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')'); $s->execute(array_map('strval', array_keys($ids)));
+  $G = []; foreach ($s as $r) $G[$r['id']] = $r;
+  foreach ($L as $x) {
+    $r = $G[$x['id']] ?? null;
+    $ts = $r ? (int)$r['ts'] : strtotime($x['g'] . ' ' . ($x['t'] ?: '00:00'));
+    if ($ts <= time() || ($r && $r['st'] !== 'pre')) return 'Başlamış maç olduğu için paylaşılamaz: ' . $x['h'] . ' – ' . $x['a'];
+  }
+  $pp = array_column($L, 'p');
+  return ['n' => $cut($d['n'] ?? '', 40), 'g' => min(array_column($L, 'g')), 'o' => round($o, 2), 'p' => in_array(null, $pp, true) ? null : round(array_product($pp), 4), 'legs' => $L];
+}
+/* herkese açık liste: son 60 kupon; biten maçların sonucu burada yazılır */
+function kupon_liste() {
+  migrate_kupon();
+  $R = db()->query('SELECT id,created,j,r FROM kuponlar ORDER BY created DESC LIMIT 60')->fetchAll();
+  $K = []; $ids = [];
+  foreach ($R as $r) {
+    $j = json_decode($r['j'], true); if (!$j) continue;
+    $K[] = ['id' => $r['id'], 'at' => (int)$r['created'], 'r' => $r['r']] + $j;
+    foreach ($j['legs'] as $l) if (empty($l['r'])) $ids[(string)$l['id']] = 1;
+  }
+  $G = [];
+  foreach (array_chunk(array_map('strval', array_keys($ids)), 400) as $C) {
+    $s = db()->prepare("SELECT id,hs,as_,x FROM games WHERE st='post' AND hs IS NOT NULL AND as_ IS NOT NULL AND id IN (" . implode(',', array_fill(0, count($C), '?')) . ')'); $s->execute($C);
+    foreach ($s as $g) $G[$g['id']] = $g;
+  }
+  foreach ($K as &$c) {
+    $new = false;
+    foreach ($c['legs'] as &$l) {
+      if (!empty($l['r']) || !isset($G[$l['id']])) continue;
+      $g = $G[$l['id']]; $x = json_decode($g['x'] ?: '{}', true) ?: [];
+      $w = kupon_tuttu($l['k'], (int)$g['hs'], (int)$g['as_'], $x['ht'] ?? null);
+      if ($w === null) continue;
+      $l['r'] = $w ? 'W' : 'L'; $l['s'] = $g['hs'] . '-' . $g['as_']; $new = true;
+    }
+    unset($l);
+    if (!$new) continue;
+    $rs = array_map(function ($l) { return $l['r'] ?? null; }, $c['legs']);
+    $c['r'] = in_array('L', $rs, true) ? 'L' : (in_array(null, $rs, true) ? null : 'W');
+    $j = $c; unset($j['id'], $j['at'], $j['r']);
+    db()->prepare('UPDATE kuponlar SET j=?, r=? WHERE id=?')->execute([json_encode($j, JSON_UNESCAPED_UNICODE), $c['r'], $c['id']]);
+  }
+  unset($c);
+  return $K;
+}
+/* yönetici: paylaş ya da paylaşılmış kuponu güncelle (aynı kupon aynı kayda yazılır) */
+function kupon_paylas($uid, $cid, $d) {
+  migrate_kupon();
+  if (!preg_match('/^[a-z0-9]{3,20}$/', $cid)) return ['ok' => false, 'msg' => 'Kupon okunamadı.'];
+  $c = kupon_temiz($d); if (is_string($c)) return ['ok' => false, 'msg' => $c];
+  $id = $uid . '-' . $cid;
+  /* maçları başlamış bir paylaşım sonradan değiştirilemez */
+  $s = db()->prepare('SELECT j FROM kuponlar WHERE id=?'); $s->execute([$id]); $old = $s->fetchColumn();
+  if ($old && is_string($e = kupon_temiz(json_decode($old, true)))) return ['ok' => false, 'msg' => 'Paylaşılan kuponda maç başladı, artık değiştirilemez.'];
+  db()->prepare('INSERT INTO kuponlar(id,uid,g,created,j) VALUES(?,?,?,?,?) ON DUPLICATE KEY UPDATE g=VALUES(g),created=VALUES(created),j=VALUES(j),r=NULL')
+    ->execute([$id, $uid, $c['g'], time(), json_encode($c, JSON_UNESCAPED_UNICODE)]);
+  return ['ok' => true, 'id' => $id];
+}

@@ -2,7 +2,7 @@ Options -Indexes
 DirectoryIndex index.html
 
 # Ayar ve kütüphane dosyalarına dışarıdan erişimi kapat
-<FilesMatch "^(config|config\.sample|lib|jobs|kart|golge|hakem|panel)\.php$|\.json$">
+<FilesMatch "^(config|config\.sample|lib|jobs|kart|golge|hakem|panel|kupon)\.php$|\.json$">
   <IfModule mod_authz_core.c>
     Require all denied
   </IfModule>
