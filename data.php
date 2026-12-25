@@ -135,6 +135,9 @@ try {
       M.find(function (s) { return !s.auto && s.g == m.g && s.t == m.t && (same(s.h, m.h) || same(s.a, m.a)); });
     if (d) {
       ALI[m.id] = d.id;
+      /* elle yazılmış ad farklıysa (Ajax / AFC Ajax) logo o adla da bulunsun */
+      if (!LOGO[d.h] && LOGO[m.h]) LOGO[d.h] = LOGO[m.h];
+      if (!LOGO[d.a] && LOGO[m.a]) LOGO[d.a] = LOGO[m.a];
       /* elle hazırlanmış maçta eksik olan bölümleri otomatik veriden doldur (sekmeler tüm maçlarda aynı olsun) */
       if (B.f[m.id] && !F[d.id]) F[d.id] = B.f[m.id];
       if (B.nm[m.id] && !NM[d.id]) NM[d.id] = B.nm[m.id];

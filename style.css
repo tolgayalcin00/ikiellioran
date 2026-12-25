@@ -4376,3 +4376,4 @@ html .srw .sm b:has(> .tlg) { position: relative; padding-left: 22px; }
 .srw .sm b > .tlg { position: absolute; left: 3px; top: 4.5px; margin: 0; }
 .srw .sm b > .tlg.lgo { left: 0; top: 1px; width: 17px; height: 17px; }
 html .club i.lgo { width: 52px; height: 52px; }
+html .srw .sm b:has(> .tlg) { overflow: visible; padding-left: 21px; }
