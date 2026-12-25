@@ -1082,6 +1082,11 @@ ${hpSec}${tpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}$
     c: "Özel analiz",
     lh: Math.min(4, Math.max(0.2, (+C.hS + +C.aC) / 2 || 1)),
     la: Math.min(4, Math.max(0.2, (+C.aS + +C.hC) / 2 || 1)),
+    /* ilk yarı payı: verisi olmayan maçlardaki gibi %44; kaydırıcıyla değişen beklentiyi izler */
+    get ih() { return this.lh * 0.44; },
+    set ih(v) {},
+    get ia() { return this.la * 0.44; },
+    set ia(v) {},
   });
 
   /* ===== Gol çizgileri ve geriye dönük test =====

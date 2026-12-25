@@ -4537,3 +4537,10 @@ html .adm h2 { margin: 12px 0 5px; }
 html .adm .agx .pt { padding: 5px 6px; }
 @media (max-width: 480px) { html .mh .fav { top: -1px; right: 3px; transform: none; } }
 html .atb0 { padding: 3px 5px; margin: 6px 0; }
+/* canlı gol dakikası kutusu: yazı ve düğmeler temanın renginden; açık temada okunmuyordu */
+html .live { color: var(--ink); }
+html .live h3 { color: var(--ink) !important; }
+html .live .sub, html .live .st2 span, html .live .lres small, html .live .lres em, html .live .hint, html .live .lg2, html .live .lg2 * { color: var(--mut) !important; }
+html .live .lg2 b { color: var(--ink) !important; }
+html .live .st2 button { border-color: var(--line2); background: var(--chip); color: var(--ink); }
+html .live .lw2 .tr { background: var(--chip); }

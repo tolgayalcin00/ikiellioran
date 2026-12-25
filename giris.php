@@ -27,7 +27,7 @@ try{if(localStorage.getItem("iko-tok")&&!sessionStorage.getItem("iko-gir"))d.cla
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=125">
+<link rel="stylesheet" href="style.css?v=126">
 <style>
 body { color: var(--ink); overflow-x: hidden; }
 .bek main { visibility: hidden; }
