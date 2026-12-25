@@ -7,7 +7,6 @@ require_once __DIR__ . '/hakem.php';
 const KART_KT = 35, KART_KL = 40, KART_B = 0.3, KART_F = 0.05; /* 25 Aralık kör testinde (son 20 günden önceki maçlarla) seçildi */
 const KART_MIN = 0.70;   /* toplam kart sinyali: 3,5 ya da 4,5 çizgisinde en olası seçenek */
 const KART_LINES = ['2.5', '3.5', '4.5', '5.5'];
-const KART_KEYS = ['Kart Üst 2.5' => 1, 'Kart Alt 2.5' => 1, 'Kart Üst 3.5' => 1, 'Kart Alt 3.5' => 1, 'Kart Üst 4.5' => 1, 'Kart Alt 4.5' => 1, 'Kart Üst 5.5' => 1, 'Kart Alt 5.5' => 1];
 
 function migrate8() {
   if ((int)meta('schema8') === 1) return;
@@ -137,20 +136,18 @@ function job_kart() {
   logm($m);
   return $m;
 }
-/* data.php için: verilen maçların tahmini, oranı, sinyali ve sonucu */
+/* data.php için: yalnızca hakem adı ve biten maçın kart puanı. Kart tahmini, oranı ve sinyali 25 Aralık'ta siteden kaldırıldı;
+   ayrı kart sitesi için arka planda toplanmaya devam eder. */
 function kart_out($ids) {
   migrate9();
   $R = [];
   foreach (array_chunk($ids, 400) as $c) {
-    $s = db()->prepare('SELECT k.id,k.mh,k.ma,k.p,k.o,k.sk,k.sp,k.rh,k.ra,k.rid,k.rf,h.n FROM kart k LEFT JOIN hakem h ON h.rid=k.rid WHERE k.id IN (' . implode(',', array_fill(0, count($c), '?')) . ')'); $s->execute($c);
+    $s = db()->prepare('SELECT k.id,k.rh,k.ra,h.n FROM kart k LEFT JOIN hakem h ON h.rid=k.rid WHERE k.id IN (' . implode(',', array_fill(0, count($c), '?')) . ')'); $s->execute($c);
     foreach ($s as $r) {
-      $x = ['m' => [(float)$r['mh'], (float)$r['ma']]] + (json_decode($r['p'], true) ?: []);
-      unset($x['w']);
-      if ($r['o']) $x['o'] = array_intersect_key(json_decode($r['o'], true) ?: [], KART_KEYS);
-      if ($r['sk']) $x['s'] = [$r['sk'], (float)$r['sp']];
+      $x = [];
       if ($r['rh'] !== null) $x['r'] = [(int)$r['rh'], (int)$r['ra']];
-      if ($h = hakem_out($r)) $x['h'] = $h;
-      $R[$r['id']] = $x;
+      if ($r['n'] !== null) $x['h'] = $r['n'];
+      if ($x) $R[$r['id']] = $x;
     }
   }
   return $R;

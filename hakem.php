@@ -110,5 +110,3 @@ function job_hakem() {
   $m = "hakem: $fr maçın hakemi, $fs hakemin istatistiği okundu" . ($lim ? ' · Mackolik istek sınırı, yarım saat ara' : '');
   logm($m); return $m;
 }
-/* kart_out için: maçların hakem özeti [ad, maç, kart ort., lig ort., çarpan] */
-function hakem_out($r) { $x = $r['rid'] ? hakem_stat((int)$r['rid']) : null; return $r['rid'] ? array_merge([$r['n']], $x ?: []) : null; }

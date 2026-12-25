@@ -1477,31 +1477,6 @@ button {
 .kr b {
   font-size: 17px;
 }
-.ref {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 8px 0 4px;
-}
-.ref i {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: #ffd2b0;
-  display: grid;
-  place-items: center;
-  font-style: normal;
-  font-weight: 800;
-  font-size: 12px;
-}
-.ref b {
-  font-size: 15px;
-}
-.ref span {
-  display: block;
-  font-size: 12px;
-  color: var(--mut);
-}
 .seg {
   display: inline-flex;
   border: 1px solid var(--line);
@@ -3990,7 +3965,7 @@ html.dark .pick { border-color: var(--line); }
   --pb: transparent; --pt: #5E6E33; --sum: #2A2621; --sum2: #3A352E;
   --mint: #DDE3C8; --pink: #F2DAD4;
   --wbg: #E3E9D2; --lbg: #F4DDD7; --wtx: #4F6A2B; --ltx: #9C4234;
-  --tf: #7B5E7B; --kt: #2F6283; --kin: #EDF0E1; --kinb: #B9C29A; --kinf: #4A5726;
+  --tf: #7B5E7B; --kin: #EDF0E1; --kinb: #B9C29A; --kinf: #4A5726;
   --kbar: #2A2621; --kacc: #E6DCC6;
   --bf: "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
 }
@@ -4002,7 +3977,7 @@ html.dark {
   --pb: transparent; --pt: #B4C283; --sum: #2E2A25; --sum2: #38332D;
   --wbg: #2B3320; --lbg: #3B2622; --wtx: #A9C57D; --ltx: #E7A193;
   --tg: #A9C57D; --tr: #E7A193;
-  --tf: #C7A9C7; --kt: #8DBBD8; --kin: #313826; --kinb: #4E5A33; --kinf: #CFDBA6;
+  --tf: #C7A9C7; --kin: #313826; --kinb: #4E5A33; --kinf: #CFDBA6;
   --kbar: #2E2A25; --kacc: #D8C9A6;
 }
 html body { background: var(--bg); }
@@ -4219,18 +4194,7 @@ html .bnk .karne.k3.kln span { display: inline; font-size: 12px; line-height: 1.
 html .bnk .srw .stm small { display: block; margin-bottom: 1px; font-size: 11.5px; font-weight: 600; color: var(--soft); white-space: nowrap; }
 html .bnk.tipb .sgs + ol.sgo2 .srw { grid-template-areas: "st sm sp so" "st sk sp so" "st nt nt nt"; }
 .tipb .snt { grid-area: nt; margin-top: 3px; font-size: 12.5px; line-height: 1.45; color: var(--soft); }
-/* 25 Aralık: kart sinyalleri mavi tonda */
-html .bnk li.kt .srw .sk { color: var(--kt); font-weight: 600; }
-html .bnk li.kt .srw .sk::before { background: var(--kt); }
-html .bnk li.kt .srw .sp { color: var(--kt); }
-.ktx, html .bnk .karne.k3.kln .ktx b, html .bnk .karne.k3.kln .ktx span { color: var(--kt); font-style: normal; }
-.ktb td small, .gcmp td small { display: block; }
-.ktb .kts { display: flex; justify-content: space-between; }
-html .bnk li.kt .srw .sk { flex-wrap: nowrap; white-space: nowrap; }
-@media (max-width: 380px) { .krc .stt td, .krc .stt th { padding-left: 3px !important; padding-right: 3px !important; } }
-.krh { margin: 8px 0 0; font-size: 13px; line-height: 1.4; }
-.krh b { display: block; font-size: 14px; }
-.krh span { color: var(--mut); }
+.gcmp td small { display: block; }
 .mhr { margin-top: 10px; text-align: center; font-size: 13px; color: var(--mut); }
 .mhr b { color: var(--ink, inherit); font-weight: 600; }
 
@@ -4243,13 +4207,10 @@ html .pane .sec .iy div { padding: 0; }
 html .pane .sec > :last-child { margin-bottom: 0; }
 html .pane .sec .kc { border-radius: 10px; }
 html .pane .sec .kc:only-child { grid-column: 1 / -1; }
-html .pane .sec .ref span .nv { display: inline; font-size: inherit; }
-html .pane .sec .ref i { flex: none; color: #2A2621; }
 
 /* Özet alt sekmeleri (25 Aralık) */
 html .seg.ozs { display: flex; gap: 2px; border-radius: 14px; background: var(--card); }
 html .seg.ozs button { position: relative; flex: 1 1 0; min-width: 0; min-height: 44px; padding: 6px 4px; border-radius: 11px; line-height: 1.15; }
 html .seg.ozs i { position: absolute; top: 6px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--ac); }
-html .seg.ozs i.kt { background: var(--kt); }
 html .seg.ozs button[aria-pressed="true"] i { background: currentColor; }
 .pane [data-ozp][hidden] { display: none; }

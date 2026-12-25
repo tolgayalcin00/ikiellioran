@@ -179,8 +179,6 @@ try {
       if (r && r[4]) { IDD[s.id] = r[4]; IDDS[s.id] = "iddaa"; }
     });
   }
-  /* kart oranları (kupon ve maç sayfası için) aynı oran listesine eklenir */
-  Object.keys(KRT).forEach(function (id) { if (KRT[id].o && typeof IDD != "undefined") { IDD[id] = Object.assign({}, IDD[id], KRT[id].o); IDDS[id] = IDDS[id] || "iddaa"; } });
   Object.assign(HA, B.ha);
   Object.assign(ST, B.st);
   Object.assign(STK, B.stk);
