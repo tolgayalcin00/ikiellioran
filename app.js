@@ -542,15 +542,34 @@ ${T.length ? `<ol class="srl">${T.slice(0, 80).map((x) => `<li><button type="but
     }
     /* 21 Aralık: ortak filtre/sırala çubuğu; ölçü = sıralama ölçütü */
     if (!LB.trd) LB.trd = { f: { lg: ks.includes("tur") ? "tur" : "" }, s: "o25", d: -1 };
-    const bar = lbar(
+    /* 26 Aralık: "Gün" seçilince o günün maçları, iki takımın eğilimiyle birlikte listelenir */
+    const TA = T.__all || T[ks[0]],
+      hasT = new Set((TA.all || []).map((r) => r[0])),
+      DML = M.filter((m) => !m.custom && (m.g || DAY.today) >= DAY.today && (hasT.has(m.h) || hasT.has(m.a))),
+      days = [...new Set(DML.map((m) => m.g || DAY.today))].sort(),
+      tf = LB.trd.f || (LB.trd.f = {});
+    if (tf.d && !days.includes(tf.d)) tf.d = "";
+    if (LB.trd.pd === undefined) LB.trd.pd = !!tf.d; /* kayıtlı seçimle açılış: sıfırlama yok */
+    if (!!tf.d != !!LB.trd.pd) {
+      /* güne geçince bütün ligler; saha seçenekleri iki görünümde farklı olduğu için sıfırlanır */
+      if (tf.d) tf.lg = "";
+      if (tf.v != "l6") tf.v = "";
+      LB.trd.pd = !!tf.d;
+    }
+    const VS = tf.d ? [["all", "Tüm maçlar"], ["l6", "Son 6 maç"], ["own", "Sahasına göre"]] : TRVS;
+    let bar = lbar(
         "trd",
         [
+          { k: "d", l: "Gün", o: [["", "Tüm takımlar"], ...days.map((d) => [d, (d == DAY.today ? "Bugün · " : "") + dayShort(d)])] },
           { k: "lg", l: "Lig", o: [["", "Tüm ligler"], ...ks.map((k) => [k, T[k].n])] },
-          { k: "v", l: "Maçlar", o: [["", "Tüm maçlar"], ...TRVS.slice(1)] },
+          { k: "v", l: "Maçlar", o: [["", "Tüm maçlar"], ...VS.slice(1)] },
         ],
         TRMS.map((x) => [x[0], x[1], -1]),
-      ),
-      ts = lbs("trd");
+      );
+    const ts = lbs("trd");
+    /* gün seçimi panel kapalıyken de görünsün: çubuğun üstünde iki düğme (diğer günler Filtrele içinde) */
+    if (days.length)
+      bar = bar.replace(/^<div[^>]*>/, (x) => `${x}<div class="lbc" role="group" aria-label="Görünüm">${[["", "Tüm takımlar"], [days[0], days[0] == DAY.today ? "Bugünün maçları" : dayShort(days[0]) + " maçları"]].map(([v, l]) => `<button type="button" data-lbc="d" data-v="${v}" aria-pressed="${(ts.f.d || "") == v}">${esc(l)}</button>`).join("")}</div>`);
     TRL = ts.f.lg || (ks.length > 1 ? "__all" : ks[0]);
     TRM = ts.s;
     TRV = ts.f.v || "all";
@@ -561,8 +580,35 @@ ${T.length ? `<ol class="srl">${T.slice(0, 80).map((x) => `<li><button type="but
     const all = L.all || [],
       lgAvg = all.length ? all.reduce((s, r) => s + (r[Mx[2]] || 0) * r[1], 0) / all.reduce((s, r) => s + r[1], 0) : 0;
     const val = (v) => (Mx[3] ? "%" + Math.round(v * 100) : f1(v));
-    
-    app.innerHTML =
+    /* günün maçları: iki takımın ortalamasına göre sıralı; tek takımın verisi varsa en altta */
+    const dayRows = () => {
+      const V = (n, v) => (TA[v] || []).find((r) => r[0] == n && r[Mx[2]] != null),
+        inL = new Set(all.map((r) => r[0]));
+      return DML.filter((m) => (m.g || DAY.today) == ts.f.d && (inL.has(m.h) || inL.has(m.a)))
+        .map((m) => {
+          const h = V(m.h, TRV == "own" ? "home" : TRV),
+            a = V(m.a, TRV == "own" ? "away" : TRV),
+            X = [h, a].filter(Boolean);
+          return { m, h, a, n: X.length, v: X.reduce((t, r) => t + r[Mx[2]], 0) / (X.length || 1) };
+        })
+        .filter((x) => x.n)
+        .sort((x, y) => y.n - x.n || (y.v - x.v) * (ts.d > 0 ? -1 : 1) || (x.m.t || "").localeCompare(y.m.t || ""));
+    };
+    const dayHTML = () => {
+      const R = dayRows(),
+        ln = (n, r) => `<span class="trd2"><b>${esc(n)}</b><em class="num">${r ? val(r[Mx[2]]) : "—"}</em><small>${r ? `${r[1]} maç` : "veri yok"}</small></span>`;
+      return `<p class="sint">Seçilen günün maçları, iki takımın bu sezonki lig eğilimine göre. Bir maça dokununca maç sayfası açılır.</p>
+${lbN(bar, R.length, "maç")}
+<section class="pane"><div class="sec"><h3>${esc(dayShort(ts.f.d))} · ${esc(Mx[1])} · ${esc(VS.find((x) => x[0] == TRV)[1])}</h3>
+${R.length ? `<ol class="trl">${R.map((x, i) => {
+        const s = stOf(x.m),
+          sc = s && s.s && s.st != "pre" ? ` · ${s.s[0]}-${s.s[1]}` : "";
+        return `<li><button type="button" class="tri trm" data-id="${x.m.id}"><span class="trn num">${i + 1}</span><span class="trt"><small>${esc(x.m.t || "")} · ${esc(comp(x.m))}${sc}</small>${ln(x.m.h, x.h)}${ln(x.m.a, x.a)}</span><span class="trv"><b class="num">${val(x.v)}</b><i><u style="width:${(Mx[3] ? x.v * 100 : Math.min(100, (x.v / 4.5) * 100)).toFixed(0)}%"></u></i></span></button></li>`;
+      }).join("")}</ol>` : '<p class="emptyp">Bu filtreye uyan maç yok.</p>'}
+<p class="hint">Sağdaki sayı iki takımın ortalamasıdır; maçın olasılığı değildir. Tek takımın verisi varsa o takımın değeri yazar ve maç listenin sonunda durur. Sahasına göre: ev sahibinin iç saha, konuğun deplasman maçları. Az maçlı oranlar şansa açıktır. Kaynak: ESPN maç sonuçları.</p></div></section>${footHTML()}</div>`;
+    };
+    if (ts.f.d) app.innerHTML = head + dayHTML();
+    else app.innerHTML =
       head +
       `<p class="sint">Takımların bu sezonki lig maçlarında gol eğilimleri. Bir takıma dokununca sıradaki maçı açılır.</p>
 ${lbN(bar, rows.length, "takım")}
