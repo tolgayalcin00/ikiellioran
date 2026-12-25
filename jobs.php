@@ -3,6 +3,7 @@
 if (!defined('IKO')) { http_response_code(403); exit; }
 require_once __DIR__ . '/lib.php';
 require_once __DIR__ . '/kart.php';
+require_once __DIR__ . '/golge.php';
 
 /* ================= Zamanı gelen işler ================= */
 function run_due($force = '') {
@@ -590,7 +591,7 @@ function m3_index($G) {
   }
   return $I;
 }
-function model_dom3($G, $g, $HH = [], $byT = []) {
+function model_dom3($G, $g, $HH = [], $byT = [], $useXg = true) {
   $lg = $g['lg']; $I = m3_index($G); $ts = $g['ts']; $h = $g['home']; $a = $g['away']; $P = M3P;
   if (empty($I[$lg])) return null;
   $n = 0; $ft = 0; $hn = 0; $htg = 0; $hft = 0;
@@ -615,7 +616,7 @@ function model_dom3($G, $g, $HH = [], $byT = []) {
   $lh = ($sx[0] + $sx[3]) / 2; $la = ($sx[2] + $sx[1]) / 2; $c10 = [$lh, $la];
   /* xG: maç başı ürettiği ve rakibe izin verdiği xG (yalnızca oynanmamış maçta, güncel sezon verisi) */
   $XD = xg_data(); $XH = $XD['x'][$h] ?? null; $XA = $XD['x'][$a] ?? null; $cx = null;
-  if ($ts > time() && $XH && $XA && $XH['k'] === $lg && $XA['k'] === $lg && $XH['m'] > 0 && $XA['m'] > 0) {
+  if ($useXg && $ts > time() && $XH && $XA && $XH['k'] === $lg && $XA['k'] === $lg && $XH['m'] > 0 && $XA['m'] > 0) {
     $cx = [($XH['xg'] / $XH['m'] + $XA['xga'] / $XA['m']) / 2, ($XA['xg'] / $XA['m'] + $XH['xga'] / $XH['m']) / 2];
     $lh = (1 - $P['xg']) * $lh + $P['xg'] * $cx[0]; $la = (1 - $P['xg']) * $la + $P['xg'] * $cx[1];
   }
@@ -834,6 +835,8 @@ function build_base() {
   @unlink(__DIR__ . '/cache/out.js');
   // eski kayıtları temizle (40 günden eski tahmin ve oranlar)
   db()->prepare('DELETE FROM preds WHERE ts<?')->execute([$now - 400 * 86400]);
+  /* gizli deneme (25 Aralık): yeni modelin tahminleri kaydedilir; hata verirse site etkilenmez */
+  try { golge_yaz($G, $GP, $HHM, $byT, $pk); } catch (Throwable $e) { logm('golge: ' . $e->getMessage()); }
   return count($out['m']);
 }
 
