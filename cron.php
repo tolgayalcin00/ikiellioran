@@ -32,5 +32,6 @@ if (!empty($_GET['diag'])) { // sunucudan dış kaynaklara erişim testi
   exit;
 }
 $force = $cli ? ($argv[1] ?? '') : (string)($_GET['force'] ?? '');
+meta('cron_last', time());
 foreach (run_due($force) as $l) echo $l, "\n";
 echo "tamam\n";

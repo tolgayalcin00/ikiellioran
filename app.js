@@ -3550,8 +3550,38 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
     addEventListener("touchend", (e) => end(e, false), { passive: true });
     addEventListener("touchcancel", (e) => end(e, true), { passive: true });
   })();
+  /* ziyaret sayacı (25 Aralık): açılan sayfalar birkaç saniyede bir topluca gönderilir. Kimlik gönderilmez; yönetici sayılmaz */
+  let SAYQ = null,
+    SAYL = null;
+  function sayGo() {
+    const q = SAYQ;
+    SAYQ = null;
+    if (!q || ROLE) return;
+    const d = DAY.today;
+    if (lsG("iko-gun") != d) {
+      lsS("iko-gun", d);
+      q.u = 1;
+      q.c = matchMedia("(pointer: coarse) and (max-width: 900px)").matches ? "m" : "d";
+      try {
+        const r = document.referrer && new URL(document.referrer).hostname;
+        if (r && r != location.hostname) q.r = r;
+      } catch (e) {}
+    }
+    fetch("api.php?a=say", { method: "POST", body: JSON.stringify(q), keepalive: true, cache: "no-store" }).catch(() => {});
+  }
+  function say(h) {
+    if (h == SAYL) return; /* aynı sayfanın yeniden çizilmesi sayılmaz */
+    SAYL = h;
+    if (h == "admin" || h == "ozel") return;
+    if (!SAYQ) (SAYQ = { p: [], m: [] }), setTimeout(sayGo, 4000);
+    const mc = h.startsWith("mac-");
+    SAYQ.p.push(mc ? "mac" : h || "ana");
+    if (mc) SAYQ.m.push(h.slice(4));
+  }
+  addEventListener("pagehide", sayGo);
   function route() {
     const h = view;
+    say(h);
     /* 23 Aralık: üst çubuktaki kısayollarda açık sayfa işaretlenir */
     document.querySelectorAll(".tnav [data-ft]").forEach((b) => (b.dataset.ft == h ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")));
     if (h == "profil") {
@@ -4158,8 +4188,117 @@ ${C.miss ? `<p class="kmiss">${C.miss} maçın oranı yok; oranı kendin yazabil
     return `<div class="atb0"><button class="atbe" type="button" onclick="location.hash='admin';window.__tipFocus='${esc(m.id)}'">${T ? "Editör önerisini düzenle" : "+ Editör önerisi ekle"}</button></div>`;
   }
   let ADM = null,
-    ADT = "tips",
-    ADD = null;
+    ADT = "genel",
+    ADD = null,
+    ADU = { q: "", k: "seen" },
+    ADO = new Set(),
+    ADG = null;
+  /* 25 Aralık: ayrıntılı panel — genel bakış, ziyaret, üyeler, maç verisi, sistem */
+  const aNow = () => Date.now() / 1000;
+  const aAgo = (t) => {
+    if (!t) return "—";
+    const d = Math.max(0, aNow() - t);
+    return d < 3600 ? Math.max(1, Math.round(d / 60)) + " dk önce" : d < 86400 ? Math.round(d / 3600) + " sa önce" : Math.round(d / 86400) + " gün önce";
+  };
+  const aDt = (t) => (t ? new Date(t * 1000).toLocaleDateString("tr-TR", { day: "numeric", month: "short", timeZone: "Europe/Istanbul" }) : "—");
+  const aN = (n) => (+n || 0).toLocaleString("tr-TR");
+  const aGrid = (L) => `<div class="agrid agx">${L.map(([v, l]) => `<div class="pt"><b class="num">${v}</b><span>${l}</span></div>`).join("")}</div>`;
+  const aTab = (H, R, cls = "") => `<div class="atw"><table class="aus ${cls}"><thead><tr>${H.map((h, i) => `<th${i ? ' class="num"' : ""}>${h}</th>`).join("")}</tr></thead><tbody>${R.map((r) => `<tr>${r.map((c, i) => `<td${i ? ' class="num"' : ""}>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  const aMac = (id, h, a) => (M.some((m) => m.id == id) ? `<a href="#mac-${esc(id)}">${esc(h)} – ${esc(a)}</a>` : `${esc(h)} – ${esc(a)}`);
+  const aStart = (m) => Date.parse(`${m.g || DAY.today}T${m.t || "00:00"}:00+03:00`) / 1000;
+  const aPost = (m) => (stOf(m) || {}).st == "post";
+  /* sonucu gecikmiş maç: başlayalı 3 saati geçmiş ama hâlâ bitmemiş görünüyor */
+  const aLate = () => M.filter((m) => m.t && (m.g || DAY.today) >= D3[2] && aNow() - aStart(m) > 3 * 3600 && !aPost(m));
+  const aJobLate = (j) => j[2] > 0 && (!j[1] || aNow() - j[1] > Math.max(j[2] * 60 * 2, 1800));
+  function aSig(L) {
+    const o = { n: 0, w: 0, l: 0 };
+    L.forEach((m) =>
+      listSigs(m).forEach((x) => {
+        const r = evalBet(x.k, stOf(m));
+        o.n++;
+        if (r == "W") o.w++;
+        if (r == "L") o.l++;
+      }),
+    );
+    return o;
+  }
+  /* üyelerin en çok favorilediği maçlar (bültendeki günler) */
+  function aFav(U) {
+    const C = {};
+    U.forEach((u) => new Set([...(u.mi || []), ...(u.bets || []).map((b) => b.id)]).forEach((id) => (C[id] = (C[id] || 0) + 1)));
+    return Object.entries(C)
+      .map(([id, n]) => [M.find((m) => m.id == id), n])
+      .filter((x) => x[0])
+      .sort((a, b) => b[1] - a[1] || aStart(b[0]) - aStart(a[0]))
+      .slice(0, 8);
+  }
+  const PGN = { ana: "Ana sayfa", oneriler: "Öneriler", gol: "Beklenen gol", kart: "Kart", seri: "Seriler", trend: "Trendler", gecmis: "Geçmiş", dogruluk: "Doğruluk", profil: "Profil", mac: "Maç sayfası" };
+  function admGenel(U, X) {
+    const DM = M.filter((m) => (m.g || DAY.today) == DAY.today),
+      sg = aSig(DM),
+      late = aLate(),
+      jl = X.jobs.filter(aJobLate),
+      t = X.say.g[DAY.today] || {},
+      up = M.filter((m) => m.t && aStart(m) > aNow() && aStart(m) - aNow() < 86400),
+      no = up.filter((m) => !IDD[m.id]);
+    const W = [];
+    if (jl.length) W.push(`<b>Geciken iş:</b> ${jl.map((j) => `${esc(j[0])} (${j[1] ? aAgo(j[1]) : "hiç çalışmadı"})`).join(", ")}`);
+    if (late.length) W.push(`<b>Sonucu gelmeyen ${late.length} maç:</b> ${late.slice(0, 5).map((m) => aMac(m.id, m.h, m.a)).join(", ")}${late.length > 5 ? " ve diğerleri" : ""}`);
+    if (no.length) W.push(`<b>24 saat içinde başlayacak ${up.length} maçın ${no.length} tanesinde iddaa oranı yok.</b> ${no.slice(0, 5).map((m) => aMac(m.id, m.h, m.a)).join(", ")}${no.length > 5 ? " ve diğerleri" : ""}`);
+    const fv = aFav(U);
+    return `<h2>Bugün</h2>${aGrid([[aN(t.u), "ziyaretçi"], [aN(t.v), "sayfa açılışı"], [U.filter((u) => u.seen && aNow() - u.seen < 86400).length, "aktif üye (24 sa)"], [DM.length, "maç"], [DM.filter((m) => IDD[m.id]).length, "oranı olan maç"], [sg.n, "sinyal"], [sg.w + sg.l ? `${sg.w}/${sg.w + sg.l}` : "—", "tutan sinyal"]])}
+<h2>Dikkat isteyenler</h2>${W.length ? `<ul class="awr">${W.map((w) => `<li>${w}</li>`).join("")}</ul>` : '<p class="pnote">Şu an sorun görünmüyor.</p>'}
+<h2>Son 7 günde en çok açılan maçlar</h2>${X.say.m.length ? aTab(["Maç", "Açılış"], X.say.m.slice(0, 8).map((m) => [`${aMac(m[0], m[1], m[2])}<small>${aDt(m[3])}</small>`, aN(m[4])])) : '<p class="pnote">Henüz sayım yok. Sayaç 25 Aralık 2026\'da başladı.</p>'}
+<h2>Üyelerin en çok favorilediği maçlar</h2>${fv.length ? aTab(["Maç", "Üye"], fv.map(([m, n]) => [`${aMac(m.id, m.h, m.a)}<small>${esc(dayShort(m.g || DAY.today))}</small>`, n])) : '<p class="pnote">Bültendeki günlerde favorilenen maç yok.</p>'}`;
+  }
+  function admZiyaret(X) {
+    const S = X.say,
+      D = [...Array(30)].map((_, i) => new Date(Date.parse(DAY.today + "T12:00:00Z") - (29 - i) * 86400000).toISOString().slice(0, 10)),
+      u = (d) => (S.g[d] || {}).u || 0,
+      v = (d) => (S.g[d] || {}).v || 0,
+      sum = (L, f) => L.reduce((a, d) => a + f(d), 0),
+      mx = Math.max(1, ...D.map(u)),
+      sel = D.includes(ADG) ? ADG : DAY.today,
+      w = D.slice(-7),
+      cm = (S.c.find((x) => x[0] == "m") || [0, 0])[1],
+      ct = S.c.reduce((a, x) => a + x[1], 0),
+      pt = S.p.reduce((a, x) => a + x[1], 0),
+      nr = sum(w, u) - S.r.reduce((a, x) => a + x[1], 0);
+    return `${aGrid([[aN(u(DAY.today)), "bugün ziyaretçi"], [aN(u(D[28])), "dün ziyaretçi"], [aN(Math.round(sum(w, u) / Math.max(1, w.filter((d) => d >= "2026-12-25").length))), "günlük ortalama (7 gün)"], [sum(w, u) ? oddf(sum(w, v) / sum(w, u)) : "—", "kişi başı sayfa (7 gün)"], [ct ? "%" + Math.round((cm / ct) * 100) : "—", "telefondan (7 gün)"]])}
+<h2>Günlük ziyaretçi, son 30 gün</h2>
+<p class="agr" aria-live="polite"><b>${esc(fdate(sel))}</b> ${aN(u(sel))} ziyaretçi, ${aN(v(sel))} sayfa açılışı</p>
+<div class="agc"><span class="agm num">${aN(mx)}</span>${D.map((d) => `<button type="button" data-adg="${d}" aria-pressed="${d == sel}" aria-label="${esc(fdate(d))}: ${u(d)} ziyaretçi"><i style="height:${u(d) ? Math.max(3, (u(d) / mx) * 100) : 0}%"></i></button>`).join("")}</div>
+<div class="aga"><span>${esc(fdate(D[0]))}</span><span>Bugün</span></div>
+<details class="aold"><summary>Gün gün tablo</summary>${aTab(["Gün", "Ziyaretçi", "Sayfa"], D.slice().reverse().map((d) => [esc(fdate(d)), aN(u(d)), aN(v(d))]))}</details>
+<h2>En çok açılan sayfalar (7 gün)</h2>${S.p.length ? aTab(["Sayfa", "Açılış", "Pay"], S.p.map((x) => [esc(PGN[x[0]] || x[0]), aN(x[1]), "%" + Math.round((x[1] / pt) * 100)])) : '<p class="pnote">Henüz sayım yok.</p>'}
+<h2>Nereden geliyorlar (7 gün)</h2>${sum(w, u) ? aTab(["Kaynak", "Ziyaretçi"], [...S.r.map((x) => [esc(x[0]), aN(x[1])]), ...(nr > 0 ? [["Doğrudan ya da bilinmiyor", aN(nr)]] : [])]) : '<p class="pnote">Henüz sayım yok.</p>'}
+<p class="pnote">Sayım 25 Aralık 2026'da başladı, önceki günler boştur. Ziyaretçi, siteyi o gün açan tarayıcı sayısıdır: aynı kişi telefon ve bilgisayardan girerse iki sayılır. Yönetici hesabının girişleri sayılmaz. Kişisel bilgi kaydedilmez.</p>`;
+  }
+  function admMac(X) {
+    const D = (DAY.days || [DAY.today]).filter((d) => d >= DAY.today || D3.includes(d)),
+      rows = D.map((d) => {
+        const L = M.filter((m) => (m.g || DAY.today) == d),
+          s = aSig(L);
+        return [`${esc(dayShort(d))}${d == DAY.today ? "<small>bugün</small>" : ""}`, L.length, L.filter((m) => IDD[m.id]).length, L.filter(aPost).length, s.n, s.w + s.l ? `${s.w}/${s.w + s.l}` : "—"];
+      });
+    const lg = X.lig.filter((l) => l[1]),
+      bos = X.lig.filter((l) => !l[1]);
+    return `<h2>Günlere göre</h2>${aTab(["Gün", "Maç", "Oranlı", "Biten", "Sinyal", "Tutan"], rows, "adn")}
+<p class="pnote">Sinyal: iddaa oranı olan gol ve taraf sinyalleri. Daha eski günler <a href="#gecmis">Geçmiş</a> sayfasında.</p>
+<h2>Liglere göre (bu sezon)</h2>${aTab(["Lig", "Maç", "Biten", "Son sonuç", "Sıradaki"], lg.map((l) => [esc(l[0]), aN(l[1]), aN(l[2]), aDt(l[3]), aDt(l[4])]))}
+${bos.length ? `<p class="pnote"><b>Bu sezon hiç maç gelmeyen turnuvalar:</b> ${bos.map((l) => esc(l[0])).join(", ")}. Turnuva başlamamış ya da kaynakta bulunmuyor olabilir.</p>` : ""}`;
+  }
+  const D3 = [1, 2, 3].map((i) => new Date(Date.parse(DAY.today + "T12:00:00Z") - i * 86400000).toISOString().slice(0, 10));
+  function admSistem(X) {
+    return `<h2>Güncelleme işleri</h2>${aTab(["İş", "Son", "Durum"], X.jobs.map((j) => {
+      const l = aJobLate(j); /* günlük işlerin yalnızca günü bilinir */
+      return [`${esc(j[0])}${j[3] ? `<small>${esc(j[3])}</small>` : ""}`, j[2] == 1440 && j[1] ? (new Date(j[1] * 1000).toLocaleDateString("sv", { timeZone: "Europe/Istanbul" }) == DAY.today ? "bugün" : aDt(j[1])) : aAgo(j[1]), l ? '<span class="abad">gecikti</span>' : j[2] && j[1] ? '<span class="aok">çalışıyor</span>' : "—"];
+    }))}
+<p class="pnote">İşler site ziyaret aldıkça çalışır. Uzun süre kimse girmezse hepsi birden gecikmiş görünür, ilk ziyarette yeniden başlar.</p>
+<h2>Veritabanı</h2>${aGrid(X.cnt.map((c) => [aN(c[1]), esc(c[0].toLocaleLowerCase("tr"))]))}
+<p class="pnote">Veritabanı ${X.db == null ? "—" : String(X.db).replace(".", ",") + " MB"}, önbellek ${String(X.cache).replace(".", ",")} MB, PHP ${esc(X.php)}. Eski sezonlar: ${esc(X.hist)}.</p>
+<h2>Son kayıtlar</h2>${X.log.length ? `<ul class="alg">${X.log.map((l) => `<li${/hata|yanıt vermedi|sınırı/i.test(l) ? ' class="e"' : ""}><small class="num">${esc(l.slice(0, 11))}</small>${esc(l.slice(12))}</li>`).join("")}</ul>` : '<p class="pnote">Kayıt yok.</p>'}`;
+  }
   function adminPage() {
     if (!window.TIPS) window.TIPS = {};
     if (!ROLE || !TOK) {
@@ -4177,7 +4316,8 @@ ${C.miss ? `<p class="kmiss">${C.miss} maçın oranı yok; oranı kendin yazabil
       const U = (ADM && ADM.users) || [],
         TP = (ADM && ADM.tips) || [];
       const now = Date.now() / 1000;
-      const tabs = [["tips", "Öneriler"], ["users", "Üyeler"]]
+      const XI = ADM && ADM.x;
+      const tabs = [["genel", "Genel"], ["ziyaret", "Ziyaret"], ["users", "Üyeler"], ["mac", "Maçlar"], ["sistem", "Sistem"], ["tips", "Öneriler"]]
         .map(([k, l]) => `<button type="button" data-adt="${k}" aria-pressed="${ADT == k}">${l}</button>`)
         .join("");
       let body = "";
@@ -4216,6 +4356,8 @@ ${C.miss ? `<p class="kmiss">${C.miss} maçın oranı yok; oranı kendin yazabil
           .map(([v, l]) => `<div class="pt"><b class="num">${v}</b><span>${l}</span></div>`)
           .join("")}</div>${dsel}${ML.length ? `<ul class="atl">${rows}</ul>` : '<p class="pnote">Bu günde bültende maç yok.</p>'}
 ${TP.length ? `<details class="aold"><summary>Tüm öneriler (${TP.length})</summary><table class="atb2"><thead><tr><th>Tarih</th><th>Maç</th><th>Seçenek</th><th>Sonuç</th></tr></thead><tbody>${TP.map((t) => `<tr class="${t.r ? "b" + t.r : ""}"><td>${esc(fdate(t.g))}</td><td>${esc(t.h)} – ${esc(t.a)}${t.s ? ` <small>${esc(t.s)}</small>` : ""}</td><td>${t.k ? esc(tipName(t.k)) : "not"}</td><td>${t.r ? BST[t.r][0] : "bekliyor"}</td></tr>`).join("")}</tbody></table></details>` : ""}`;
+      } else if (ADT != "users") {
+        body = !XI ? '<p class="pnote">Panel verisi alınamadı.</p>' : ADT == "genel" ? admGenel(U, XI) : ADT == "ziyaret" ? admZiyaret(XI) : ADT == "mac" ? admMac(XI) : admSistem(XI);
       } else {
         const st = (b) => {
           const x = Object.assign({}, b),
@@ -4226,24 +4368,25 @@ ${TP.length ? `<details class="aold"><summary>Tüm öneriler (${TP.length})</sum
           const R = (u.bets || []).map(st),
             w = R.filter((r) => r == "W").length,
             l = R.filter((r) => r == "L").length;
-          return Object.assign({}, u, { w, l, nb: (u.bets || []).length });
+          /* kâr: oranı bilinen her sonuçlanmış bahse 1 birim */
+          let kz = 0,
+            kn = 0;
+          (u.bets || []).forEach((b, i) => R[i] && +b.o > 1 && (kn++, (kz += R[i] == "W" ? b.o - 1 : -1)));
+          return Object.assign({}, u, { w, l, kz, kn, nb: (u.bets || []).length });
         });
         const act = (d) => UL.filter((u) => u.seen && now - u.seen < d * 86400).length;
         const newW = UL.filter((u) => u.created && now - u.created < 7 * 86400).length;
-        const ago = (t) => {
-          if (!t) return "—";
-          const d = now - t;
-          return d < 3600 ? Math.max(1, Math.round(d / 60)) + " dk önce" : d < 86400 ? Math.round(d / 3600) + " sa önce" : Math.round(d / 86400) + " gün önce";
-        };
         const fd = (t) => (t ? new Date(t * 1000).toLocaleDateString("tr-TR", { day: "numeric", month: "short", year: "2-digit" }) : "—");
-        const sorted = UL.slice().sort((a, b) => (b.seen || 0) - (a.seen || 0));
-        body = `<div class="agrid">${[[UL.length, "üye"], [act(1), "son 24 saatte"], [act(7), "son 7 günde"], [newW, "yeni (7 gün)"]]
-          .map(([v, l]) => `<div class="pt"><b class="num">${v}</b><span>${l}</span></div>`)
-          .join("")}</div>
+        const SK = { seen: (u) => u.seen || 0, created: (u) => u.created || 0, visits: (u) => u.visits || 0, nb: (u) => u.nb, rt: (u) => (u.w + u.l ? u.w / (u.w + u.l) : -1) };
+        const sorted = UL.slice().sort((a, b) => SK[ADU.k](b) - SK[ADU.k](a));
+        const nW = UL.reduce((x, u) => x + u.w, 0),
+          nL = UL.reduce((x, u) => x + u.l, 0);
+        body = `${aGrid([[UL.length, "üye"], [act(1), "aktif (24 sa)"], [act(7), "aktif (7 gün)"], [act(30), "aktif (30 gün)"], [newW, "yeni (7 gün)"], [UL.reduce((x, u) => x + u.nb, 0), "favori bahis"], [nW + nL ? "%" + Math.round((nW / (nW + nL)) * 100) : "—", "tutan bahis"]])}
+<div class="auf"><input type="search" id="auq" placeholder="Üye ara" aria-label="Üye ara" value="${esc(ADU.q)}"><select id="auk" aria-label="Sıralama">${[["seen", "Son giriş"], ["created", "Kayıt tarihi"], ["visits", "Giriş günü"], ["nb", "Bahis sayısı"], ["rt", "Tutma oranı"]].map(([k, l]) => `<option value="${k}"${k == ADU.k ? " selected" : ""}>${l}</option>`).join("")}</select></div>
 <div class="atw"><table class="aus"><thead><tr><th>Üye</th><th>Son giriş</th><th class="num">Gün</th><th class="num">Bahis</th><th class="num">Tutan</th></tr></thead><tbody>${sorted
           .map(
-            (u) => `<tr data-uid="${u.id}"><td><b>${esc(u.name)}</b>${u.role ? ' <span class="arole">admin</span>' : ""}<small>kayıt ${fd(u.created)}</small></td><td>${ago(u.seen)}</td><td class="num">${u.visits || 0}</td><td class="num">${u.nb}<small>${u.nm} maç · ${u.nk} kupon</small></td><td class="num">${u.w + u.l ? `${u.w}/${u.w + u.l}<small>%${Math.round((u.w / (u.w + u.l)) * 100)}</small>` : "—"}</td></tr>
-<tr class="aud" data-ud="${u.id}" hidden><td colspan="5">${u.nb ? `<ul>${(u.bets || [])
+            (u) => `<tr data-uid="${u.id}" data-un="${esc(u.name.toLocaleLowerCase("tr"))}"><td><b>${esc(u.name)}</b>${u.role ? ' <span class="arole">admin</span>' : ""}<small>kayıt ${fd(u.created)}</small></td><td>${aAgo(u.seen)}</td><td class="num">${u.visits || 0}</td><td class="num">${u.nb}<small>${u.nm} maç · ${u.nk} kupon</small></td><td class="num">${u.w + u.l ? `${u.w}/${u.w + u.l}<small>%${Math.round((u.w / (u.w + u.l)) * 100)}</small>` : "—"}</td></tr>
+<tr class="aud" data-ud="${u.id}"${ADO.has(String(u.id)) ? "" : " hidden"}><td colspan="5"><p class="aui">${u.os} cihazda oturumu açık${u.kn ? ` · oranı bilinen ${u.kn} bahiste ${u.kz >= 0 ? "+" : "−"}${oddf(Math.abs(u.kz))} birim` : ""}</p>${u.nb ? `<ul>${(u.bets || [])
               .slice()
               .sort((a, b) => (b.g || "").localeCompare(a.g || ""))
               .map((b) => {
@@ -4252,9 +4395,9 @@ ${TP.length ? `<details class="aold"><summary>Tüm öneriler (${TP.length})</sum
               })
               .join("")}</ul>` : '<p class="pnote">Favori bahsi yok.</p>'}</td></tr>`,
           )
-          .join("")}</tbody></table></div><p class="pnote">Gün: siteye giriş yaptığı farklı gün sayısı (bu özellik eklendikten sonra sayılır). Bahis: profiline eklediği favori bahisler; Satıra dokununca bahisleri açılır.</p>`;
+          .join("")}</tbody></table></div><p class="pnote">Gün: siteye giriş yaptığı farklı gün sayısı (bu özellik eklendikten sonra sayılır). Bahis: profiline eklediği favori bahisler; satıra dokununca bahisleri açılır. Birim, her bahse 1 birim yatırılmış gibi hesaplanan kâr ya da zarardır.</p>`;
       }
-      app.innerHTML = `<div class="w"><button class="back" onclick="location.hash=''">← Bülten</button><section class="pcard adm"><h1>Yönetim paneli</h1><div class="seg atabs">${tabs}</div>${ADM ? body : '<p class="pnote">Yükleniyor…</p>'}</section>${footHTML()}</div>`;
+      app.innerHTML = `<div class="w"><button class="back" onclick="location.hash=''">← Bülten</button><section class="pcard adm"><div class="ahd"><h1>Yönetim paneli</h1><button type="button" class="atgl" id="adr">Yenile</button></div><div class="seg atabs">${tabs}</div>${ADM ? body : '<p class="pnote">Yükleniyor…</p>'}</section>${footHTML()}</div>`;
       app.querySelectorAll("[data-adt]").forEach((b) => (b.onclick = () => ((ADT = b.dataset.adt), draw())));
       app.querySelectorAll("[data-add]").forEach((b) => (b.onclick = () => ((ADD = b.dataset.add), (window.__tipFocus = null), draw())));
       app.querySelectorAll("[data-tgl]").forEach(
@@ -4269,8 +4412,26 @@ ${TP.length ? `<details class="aold"><summary>Tüm öneriler (${TP.length})</sum
           (tr.onclick = () => {
             const d = app.querySelector(`[data-ud="${tr.dataset.uid}"]`);
             if (d) d.hidden = !d.hidden;
+            if (d) ADO[d.hidden ? "delete" : "add"](tr.dataset.uid);
           }),
       );
+      const auq = document.getElementById("auq"),
+        auk = document.getElementById("auk"),
+        adr = document.getElementById("adr"),
+        flt = () => {
+          const q = ADU.q.trim().toLocaleLowerCase("tr");
+          app.querySelectorAll("[data-uid]").forEach((tr) => {
+            tr.hidden = !!q && !tr.dataset.un.includes(q);
+            const d = app.querySelector(`[data-ud="${tr.dataset.uid}"]`);
+            if (d) d.hidden = tr.hidden || !ADO.has(tr.dataset.uid);
+          });
+        };
+      if (auq) (auq.oninput = () => ((ADU.q = auq.value), flt())), flt();
+      if (auk) auk.onchange = () => ((ADU.k = auk.value), draw());
+      if (adr) adr.onclick = () => ((adr.disabled = true), (adr.textContent = "Yenileniyor…"), load());
+      app.querySelectorAll("[data-adg]").forEach((b) => (b.onclick = () => ((ADG = b.dataset.adg), draw(), app.querySelector(`[data-adg="${ADG}"]`).focus({ preventScroll: true }))));
+      const on = app.querySelector('.atabs [aria-pressed="true"]');
+      if (on) on.parentNode.scrollLeft = on.offsetLeft - on.parentNode.offsetLeft - 60;
       app.querySelectorAll("[data-tf]").forEach(
         (f) =>
           (f.onsubmit = async (e) => {
@@ -4310,9 +4471,11 @@ ${TP.length ? `<details class="aold"><summary>Tüm öneriler (${TP.length})</sum
       }
     };
     draw();
-    api("admin", {})
+    const load = () => api("admin", {})
       .then((j) => {
         if (!j || !j.ok) {
+          const b = document.getElementById("adr");
+          if (b) (b.disabled = false), (b.textContent = "Yeniden dene");
           if (j && j.err == "yetki") setRole(0);
           app.querySelector(".adm .pnote") && (app.querySelector(".adm .pnote").textContent = "Panel verisi alınamadı.");
           return;
@@ -4321,7 +4484,11 @@ ${TP.length ? `<details class="aold"><summary>Tüm öneriler (${TP.length})</sum
         j.tips.forEach((t) => (t.note = t.note || ""));
         if (view == "admin") draw();
       })
-      .catch(() => {});
+      .catch(() => {
+        const b = document.getElementById("adr");
+        if (b) (b.disabled = false), (b.textContent = "Yeniden dene");
+      });
+    load();
   }
   function profilePage() {
     const H = PBACK && PBACK != "profil" ? PBACK : "";

@@ -4258,3 +4258,38 @@ html .krs .agrid .pt { display: grid; justify-items: center; align-content: cent
 .smn li { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 8px 4px; border-top: 1px solid var(--line); font-size: 14.5px; line-height: 1.45; }
 .smn .smb { text-align: left; }
 @media (max-width: 560px) { .smn li { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+
+/* Yönetim paneli: ayrıntılı sekmeler (25 Aralık) */
+.ahd { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.adm .ahd h1 { margin: 0; }
+html .adm .atabs { display: flex; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.adm .atabs::-webkit-scrollbar { display: none; }
+.adm .atabs button { flex: 1 0 auto; }
+.adm h2 { margin: 20px 0 8px; font-size: 16px; }
+.adm a { color: inherit; text-decoration: underline; text-decoration-color: var(--line2); text-underline-offset: 3px; }
+html .adm .agx { grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); }
+html .adm .agx .pt { display: grid; justify-items: center; align-content: center; gap: 2px; padding: 9px 6px; }
+html .adm .agx .pt b { font-size: 19px; }
+html .adm .agx .pt span { font-size: 12px; line-height: 1.25; }
+.awr { list-style: none; margin: 0; padding: 0; }
+.awr li { padding: 10px 12px; margin-bottom: 6px; border-radius: 10px; background: var(--chip); font-size: 14px; line-height: 1.5; }
+.agr { margin: 0 0 8px; font-size: 14px; }
+.agc { position: relative; display: flex; align-items: stretch; height: 130px; padding-top: 16px; border-bottom: 1px solid var(--line2); }
+.agm { position: absolute; top: 0; left: 0; right: 0; border-bottom: 1px dashed var(--line); font-size: 11px; line-height: 15px; color: var(--mut); }
+.agc button { flex: 1 1 0; min-width: 0; display: flex; align-items: flex-end; justify-content: center; padding: 0 1px; border: 0; background: none; cursor: pointer; }
+.agc i { display: block; width: 100%; max-width: 22px; border-radius: 4px 4px 0 0; background: var(--ac); opacity: .55; }
+.agc button:hover i, .agc button[aria-pressed="true"] i { opacity: 1; }
+.agc button[aria-pressed="true"] { background: var(--chip); }
+.aga { display: flex; justify-content: space-between; margin-top: 4px; font-size: 11.5px; color: var(--mut); }
+.aus tbody small { font-weight: 500; }
+.abad { color: var(--ltx); font-weight: 700; } .aok { color: var(--wtx); }
+.auf { display: flex; gap: 8px; margin: 10px 0 4px; }
+.auf input, .auf select { min-width: 0; font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line2); background: var(--card); color: var(--ink); }
+.auf input { flex: 1 1 0; }
+.aui { margin: 0 0 6px; font-size: 13px; color: var(--mut); }
+.alg { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow-y: auto; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.alg li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.alg small { margin-right: 8px; color: var(--mut); }
+.alg .e { color: var(--ltx); }
+.aus td.num:not(:first-child), .adn td { white-space: nowrap; }
+.adn td, .adn th { padding-left: 3px; padding-right: 3px; }

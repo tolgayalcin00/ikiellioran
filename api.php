@@ -2,6 +2,7 @@
 /* ikiellioran · hesap API'si (profil ve favoriler MySQL'de) ve ziyaretle tetiklenen güncelleme (a=tick). */
 define('IKO', 1);
 require __DIR__ . '/jobs.php';
+require __DIR__ . '/panel.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
@@ -22,6 +23,13 @@ try {
     exit;
   }
 
+  /* ziyaret sayacı (25 Aralık): yalnızca günlük toplamlar */
+  if ($a === 'say') {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') { out(['ok' => false], 405); exit; }
+    $in = json_decode(file_get_contents('php://input', false, null, 0, 4000) ?: '{}', true);
+    if (is_array($in)) say_add($in);
+    out(['ok' => true]); exit;
+  }
   /* Kart sayfasının listesi (25 Aralık) */
   if ($a === 'kart') { header('Cache-Control: public, max-age=120'); out(['l' => kart_liste()]); exit; }
   if ($a === 'kartmac') { $x = kart_mac(substr((string)($_GET['id'] ?? ''), 0, 24)); header('Cache-Control: public, max-age=120'); out(['x' => $x]); exit; }
@@ -135,14 +143,15 @@ try {
     }
     case 'admin': {
       $u = $admin(); if (!$u) { out(['ok' => false, 'err' => 'yetki'], 403); break; }
-      $L = [];
+      $L = []; $SS = [];
+      foreach (db()->query('SELECT uid,COUNT(*) n FROM sessions GROUP BY uid') as $r) $SS[(int)$r['uid']] = (int)$r['n'];
       foreach (db()->query('SELECT id,name,role,created,seen,visits,data FROM users ORDER BY id DESC LIMIT 2000') as $r) {
         $d = json_decode($r['data'] ?: '{}', true) ?: [];
         $L[] = ['id' => (int)$r['id'], 'name' => $r['name'], 'role' => (int)$r['role'], 'created' => (int)$r['created'], 'seen' => (int)$r['seen'], 'visits' => (int)$r['visits'],
-          'bets' => array_values($d['bets'] ?? []), 'nm' => count($d['matches'] ?? []), 'nk' => count($d['coupons'] ?? [])];
+          'bets' => array_values($d['bets'] ?? []), 'nm' => count($d['matches'] ?? []), 'nk' => count($d['coupons'] ?? []), 'os' => $SS[(int)$r['id']] ?? 0, 'mi' => array_slice(array_map('strval', array_keys($d['matches'] ?? [])), -100)];
       }
       $T = db()->query('SELECT id,g,k,note,h,a,t,c,by_,upd,r,s FROM tips ORDER BY g DESC, t DESC LIMIT 500')->fetchAll();
-      out(['ok' => true, 'users' => $L, 'tips' => $T]);
+      out(['ok' => true, 'users' => $L, 'tips' => $T, 'x' => panel_info()]);
       break;
     }
     case 'save': {
