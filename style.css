@@ -4394,3 +4394,36 @@ html .mh:has(.evs) .fav { top: 5px; transform: none; }
 html .mh .kick { font-size: 18px; }
 html .mh .kick small { margin-top: 1px; font-size: 11.5px; }
 html .mh .mhr { margin-top: 5px; font-size: 12px; }
+/* 26 Aralık: gol ve taraf tahmini tabloları sıkı; bilgi aynı, satırlar alçak */
+html .pane .pick:has(> .stt) { padding: 10px 12px; }
+html .pick .pk { margin-top: 0; gap: 8px; }
+html .pick .pk b { font-size: 24px; line-height: 1.15; }
+html .pick .pk span { font-size: 14px; }
+html .pick > .stt { margin-top: 4px !important; }
+html .pick > .stt th { padding-top: 3px; padding-bottom: 3px; }
+html .pick > .stt td { padding: 2px 5px; height: 32px; line-height: 1.2; }
+html .pick > .stt .bfav { height: 26px; }
+html .pick > .stt .kadd { position: relative; min-height: 26px; height: 26px; padding-top: 0; padding-bottom: 0; }
+html .pick > .stt .kadd::after { content: ""; position: absolute; inset: -4px -6px; }
+html .pick > .stt .kadd i { width: 17px; height: 17px; }
+html .pick > .stt .vl { margin-top: 1px; line-height: 1.1; }
+html .pick > .stt .tst { white-space: nowrap; }
+html .pick > .sdbar { height: 8px; margin-top: 6px; }
+html .pick > .sdlg { margin-top: 4px; }
+html .pick > .sdlg b { font-size: 16px; line-height: 1.15; }
+html .pick > .ibtn { margin-top: 6px; }
+@media (min-width: 700px) {
+  html .pick > .stt .tst { display: inline-block; margin-left: 6px; }
+  html .pick > .stt td.num:has(> .vl) { white-space: nowrap; }
+  html .pick > .stt .kadd:has(+ .vl) { float: right; }
+  html .pick > .stt .kadd + .vl { display: inline-block; margin: 0 8px 0 0; line-height: 26px; }
+  html .pick > .sdlg span { display: flex; align-items: baseline; gap: 6px; }
+  html .pick > .sdlg span:nth-child(2) { justify-content: center; }
+  html .pick > .sdlg span:nth-child(3) { justify-content: flex-end; }
+}
+@media (max-width: 385px) {
+  html .pick > .stt .tst { white-space: normal; }
+  html .pick > .stt td, html .pick > .stt th { padding-left: 3px; padding-right: 3px; }
+  html .pick > .stt .kadd { padding-left: 7px; padding-right: 5px; gap: 4px; }
+  html .pick.sdc > .stt td:first-child { min-width: 0; }
+}
