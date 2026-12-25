@@ -4427,3 +4427,113 @@ html .pick > .ibtn { margin-top: 6px; }
   html .pick > .stt .kadd { padding-left: 7px; padding-right: 5px; gap: 4px; }
   html .pick.sdc > .stt td:first-child { min-width: 0; }
 }
+/* 26 Aralık: sitedeki bütün kutular sıkı; bilgi aynı, iç boşluklar ve satır araları kısa */
+html .back { min-height: 38px; padding-top: 7px; padding-bottom: 7px; margin-top: 10px; }
+html .pgt { margin: 8px 0 4px; line-height: 1.2; }
+html .ibtn { margin-top: 6px; }
+html .ibtn + .agrid, html .ibtn + .lbar { margin-top: 6px; }
+html .sbox { margin: 8px 0 2px; }
+html .sbox > input { padding-top: 8px; padding-bottom: 8px; }
+/* ana sayfa ve öneriler */
+html .grp.favs { margin-top: 12px; }
+html .grp.favs .gh { padding-bottom: 5px; }
+html .rw .row { padding-top: 7px; padding-bottom: 7px; line-height: 1.35; }
+html .rw .tm > .lsc { margin: 4px 0 5px; }
+html .rw .tm > .ozc { margin-top: 4px; }
+html .rw .row .od { margin-top: 8px; line-height: 1.35; }
+html .rw .od > div { padding: 4px 6px; }
+html .bnk { padding-top: 9px; padding-bottom: 4px; margin: 8px 0 12px; line-height: 1.35; }
+html .bnk .bnh { margin-bottom: 4px; }
+html .bnk .karne { margin: 2px 0 5px; line-height: 1.35; }
+html .bnk.bul > .grp { margin-top: 2px; }
+html .bnk .srw { padding-top: 6px; padding-bottom: 6px; min-height: 46px; row-gap: 1px; }
+html .bnk .srw .sk { margin-top: 0; line-height: 1.3; }
+html .more { margin: 5px 0 3px; padding-top: 8px; padding-bottom: 8px; }
+/* liste sayfaları */
+html .lbar { padding: 7px 10px; margin: 6px 0 8px; gap: 6px; }
+html .xgl, html .srl { gap: 4px; line-height: 1.35; }
+html .srl { margin-top: 4px; }
+html .xgr, html .srr { padding-top: 6px; padding-bottom: 6px; line-height: 1.35; }
+html .pkl { gap: 7px; margin-top: 8px; line-height: 1.35; }
+html .pkc { padding-top: 7px; }
+html .pkc .pkh { padding-bottom: 5px; }
+html .plst > li { padding-top: 5px; padding-bottom: 5px; line-height: 1.35; }
+html .emptyp { margin: 8px 0; }
+/* profil ve yönetim */
+html .pcard { padding: 11px 13px; margin: 8px 0; line-height: 1.4; }
+html .pcard .pcfw { margin: 8px 0 6px; }
+html .pcard .ptiles { margin: 8px 0 4px; gap: 6px; }
+html .pcard .ptiles .pt { padding: 5px 6px; line-height: 1.3; }
+html .pcard > h2 { margin-bottom: 4px; }
+html .pcard > .pnote { margin: 4px 0; }
+/* maç sayfası */
+html .tabs > button { min-height: 42px; padding-top: 9px; padding-bottom: 8px; }
+html .w > .pane { padding-top: 10px; padding-bottom: 6px; line-height: 1.35; }
+html .pane > .pane { padding: 0; }
+html .pane .seg { margin-bottom: 8px; }
+html .pane .seg.ozs > button { min-height: 40px; padding-top: 4px; padding-bottom: 4px; }
+html .pane .sec { padding: 10px 12px; margin-bottom: 10px; }
+html .pane .sec > h3 { margin-bottom: 6px; }
+html .pane .pick { padding: 10px 12px; margin-bottom: 10px; line-height: 1.35; }
+html .pane .pick.gdc { margin-top: 0; }
+html .pick .gdh { margin: 4px 0; }
+html .pick .gsn { margin-top: 6px; }
+html .ozl { margin-top: 0; }
+html .ozk .smy { margin: 0 0 6px; line-height: 1.35; }
+html .ozk .stt th, html .ozk .stt td, html .ozk table th, html .ozk table td { padding-top: 4px; padding-bottom: 4px; line-height: 1.25; }
+html .ozk .smn > li { padding-top: 5px; padding-bottom: 5px; line-height: 1.35; }
+html .pane .prob { gap: 8px; }
+html .pane .prob > div { padding: 7px 10px; }
+html .pane .gg, html .pane .ha { gap: 8px; }
+html .pane .gt { padding: 10px 12px; }
+html .pane .gt .gbig { margin: 2px 0 6px; }
+html .pane .gt .gs { margin-top: 7px; }
+html .pane .gt .ab { margin-top: 8px; }
+html .pane .gt .ab h4 { margin-bottom: 2px; }
+html .pane .gt .ab li { padding-top: 4px; padding-bottom: 4px; line-height: 1.3; }
+html .pane .hc { padding: 9px 11px; }
+html .pane .hc > p { margin-bottom: 5px; }
+html .pane .hc .hr { margin: 3px 0; }
+html .pane .ef > li { padding-top: 5px; padding-bottom: 5px; line-height: 1.3; }
+html .pane .cmp { margin-top: 8px; gap: 6px; }
+html .pane .cmp > div { padding: 6px 8px; }
+html .pane .mk { gap: 7px; }
+html .pane .sec .stt td { padding-top: 4px; padding-bottom: 4px; line-height: 1.3; }
+html .pane .sec .xm { margin-top: 7px; padding: 7px 10px; }
+html .pane .notes > li { padding-top: 6px; padding-bottom: 6px; line-height: 1.35; }
+html .pane .impx .nn > * { padding-top: 4px; padding-bottom: 2px; line-height: 1.3; }
+html .pane .impx .nt > td { padding-bottom: 5px; line-height: 1.3; }
+html .pane .zl { margin-bottom: 4px; }
+html .pane .dby { padding: 4px 0; margin-bottom: 4px; }
+html .pane .ozh { margin: 8px 0 4px; }
+html .pane .oz > li { padding-top: 4px; padding-bottom: 4px; line-height: 1.3; }
+html .pane .ozg { gap: 7px; }
+html .pane .ozt { padding: 7px 10px; }
+html .pane .live { padding: 11px 13px; }
+html .pane .live .sub { margin-bottom: 7px; }
+html .pane .live .lsc { margin: 6px 0 9px; }
+html .pane .live .lres > div { padding: 7px 9px; line-height: 1.3; }
+html .pane .live .lwin { margin-top: 9px; gap: 3px; }
+html .pane .tw { gap: 14px; }
+html .pane .th { margin-bottom: 5px; }
+html .pane .kp { margin-bottom: 6px; gap: 6px; }
+html .pane .kp > div { padding: 5px 8px; line-height: 1.3; }
+html .pane .ml > li { padding-top: 5px; padding-bottom: 5px; line-height: 1.3; }
+html .pane .srsw { gap: 9px; }
+html .pane .srs li { padding-top: 3px; padding-bottom: 3px; line-height: 1.3; }
+html .sgs button { min-height: 32px; padding-top: 4px; padding-bottom: 4px; }
+html .w > .ibtn { margin-bottom: 6px; }
+html .fm { gap: 7px 10px; margin: 4px 0 10px; }
+html .fm input { padding-top: 8px; padding-bottom: 8px; }
+html .pane .impx > h3 { margin-bottom: 10px; }
+html .gec .gsum { margin: 0 0 6px; }
+html .gec .gsum2 { margin: 0 0 8px; }
+html .gec .karne div { padding: 6px 9px 7px; gap: 1px; }
+html .gec .ghd { padding-bottom: 0; }
+html .gday summary { min-height: 38px; }
+html .glist { margin-bottom: 5px; }
+html .glist li { padding-top: 5px; padding-bottom: 5px; line-height: 1.3; }
+html .adm h2 { margin: 12px 0 5px; }
+html .adm .agx .pt { padding: 5px 6px; }
+@media (max-width: 480px) { html .mh .fav { top: -1px; right: 3px; transform: none; } }
+html .atb0 { padding: 3px 5px; margin: 6px 0; }
