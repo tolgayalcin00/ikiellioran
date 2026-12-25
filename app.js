@@ -1543,15 +1543,13 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
   /* İlk yarı gol tahmini: M3'te takımların ilk yarı/ikinci yarı istatistiğinden, diğer modellerde maç golünün %44'ü */
   function iyBlock(m) {
     const it = m.ih + m.ia,
-      p05 = 1 - Math.exp(-it),
-      p15 = 1 - Math.exp(-it) * (1 + it);
+      p05 = 1 - Math.exp(-it);
     let b = [0, 0, 0];
     for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) { const p = pf(m.ih, i) * pf(m.ia, j); if (p > b[0]) b = [p, i, j]; }
     const st = stOf(m),
       ht = st && st.ht;
-    const r = (k, p, ok) => `<span>${k} <b class="num">${pc(p)}</b>${ok == null ? "" : ok ? ' <span class="rs rW">Kazandı</span>' : ' <span class="rs rL">Kaybetti</span>'}</span>`;
     const tot = ht ? ht[0] + ht[1] : null;
-    return `<div class="iyb"><small>İlk yarı${m.mdl == "3" ? "" : " (maç golünün %44'ü)"}</small><div><span>gol beklentisi <b class="num">${f1(it)}</b></span><span>skor <b class="num">${b[1]}-${b[2]}</b>${ht ? ` · İY ${ht[0]}-${ht[1]}` : ""}</span></div><div>${r("İY 0,5 Üst", p05, tot == null ? null : tot >= 1)}${r("İY 1,5 Üst", p15, tot == null ? null : tot >= 2)}</div></div>`;
+    return `<p class="gsn"><b>İlk yarı:</b> ${f1(it)} gol beklentisi, 0,5 Üst ${pc(p05)}${tot == null ? "" : ` <span class="rs r${tot ? "W" : "L"}">${tot ? "Kazandı" : "Kaybetti"}</span>`}, en olası skor ${b[1]}-${b[2]}${ht ? `, maçta ${ht[0]}-${ht[1]}` : ""}</p>`;
   }
   /* İlk yarı 1,5 Üst satırı (kullanıcı isteği, 18 Aralık): olasılık ilk yarı gol beklentisinden; iddaa oranı okunmuyor */
   function iyRow(m, st) {
@@ -1559,15 +1557,17 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
       pu = 1 - Math.exp(-it) * (1 + it),
       ht = st && st.ht,
       rs = ht ? (ht[0] + ht[1] >= 2 ? "W" : "L") : "";
-    return `<tr class="${rs ? "b" + rs : ""}"><td><span class="opt"><span class="fav bfav" aria-hidden="true" style="visibility:hidden">${STAR}</span>İY 1,5 Üst</span></td><td class="num">${pc(pu)}</td><td class="num">—</td><td>${admStar(m, "İY Üst 1.5") || "—"}${rs ? ` <span class="rs r${rs}">${rs == "W" ? "Kazandı" : "Kaybetti"}</span>` : ""}<small style="display:block;color:var(--mut)">${ht ? "İY " + ht[0] + "-" + ht[1] : "ilk yarı gol tahmini"}</small></td></tr>`;
+    return `<tr class="${rs ? "b" + rs : ""}"><td><span class="opt"><span class="fav bfav" aria-hidden="true" style="visibility:hidden">${STAR}</span>İY 1,5 Üst</span></td><td class="num">${pc(pu)}</td><td class="num">—</td><td>${admStar(m, "İY Üst 1.5") || "—"}${rs ? ` <span class="rs r${rs}">${rs == "W" ? "Kazandı" : "Kaybetti"}</span>` : ""}${ht ? `<small style="display:block;color:var(--mut)">İY ${ht[0]}-${ht[1]}</small>` : ""}</td></tr>`;
   }
+  /* geçmiş testteki isabet: tek kısa satır */
+  const tstS = (bt) => (bt ? `<small class="tst">testte %${Math.round(bt[2] * 100)} <i>(${bt[1]} maç)</i></small>` : "");
   function kgRow(m, st) {
     const k = "KG Var",
       pu = kgP(m),
       bt = btFor(k, pu),
       rs = evalBet(k, st),
       o = iddO(m, k);
-    return `<tr class="${rs ? "b" + rs : ""}${pu >= 0.6 ? " sgrow" : ""}"><td><span class="opt">${bfavBtn(m.id, k)}${pu >= 0.6 ? "<b>KG Var</b>" : "KG Var"}</span></td><td class="num">${pc(pu)}</td><td class="num">${kupBtn(m, k, o)}</td><td>${pu >= 0.6 || admStar(m, k) ? (pu >= 0.6 ? '<span class="sgt">Sinyal</span>' : "") + admStar(m, k) : "—"}${rs ? ` <span class="rs r${rs}">${BST[rs][0]}</span>` : ""}<small style="display:block;color:var(--mut)">${bt ? `testte %${Math.round(bt[2] * 100)} tuttu (${bt[1]} maç)` : "test verisi az"}</small></td></tr>`;
+    return `<tr class="${rs ? "b" + rs : ""}${pu >= 0.6 ? " sgrow" : ""}"><td><span class="opt">${bfavBtn(m.id, k)}${pu >= 0.6 ? "<b>KG Var</b>" : "KG Var"}</span></td><td class="num">${pc(pu)}</td><td class="num">${kupBtn(m, k, o)}</td><td>${pu >= 0.6 || admStar(m, k) ? (pu >= 0.6 ? '<span class="sgt">Sinyal</span>' : "") + admStar(m, k) : bt || rs ? "" : "—"}${rs ? ` <span class="rs r${rs}">${BST[rs][0]}</span>` : ""}${tstS(bt)}</td></tr>`;
   }
   /* admin önerisi: seçilen seçeneğin yanında sarı yıldız (18 Aralık) */
   const admStar = (m, k) => {
@@ -1585,15 +1585,16 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
       const L = T[k.length == 2 ? "cs" : "ms"] || [];
       let x = null;
       L.forEach((r) => p >= r[0] - 1e-9 && r[1] >= 10 && (x = r));
-      return x ? `testte %${Math.round((x[2] / x[1]) * 100)} tuttu (${x[1]} maç)` : "test verisi az";
+      return x && [k, x[1], x[2] / x[1]];
     };
     const lab = { 1: esc(m.h) + " kazanır", X: "Beraberlik", 2: esc(m.a) + " kazanır", "1X": esc(m.h) + " kaybetmez", 12: "Beraberlik olmaz", X2: esc(m.a) + " kaybetmez" };
     const row = (k) => {
       const p = P[k],
         sg = S && S.k == k,
         rs = evalBet(k, st),
+        bt = k == "X" || k == "12" ? null : tst(k, p),
         o = iddO(m, k) || ((typeof IDD != "undefined" && IDD[m.id]) || {})[k];
-      return `<tr class="${rs ? "b" + rs : ""}${sg ? " sgrow" : ""}"><td><span class="opt" title="${lab[k]}">${bfavBtn(m.id, k)}<span class="ol">${sg ? `<b>${esc(mkName(k))}</b>` : esc(mkName(k))}</span></span></td><td class="num">${sg ? "<b>" + pc(p) + "</b>" : pc(p)}</td><td class="num">${kupBtn(m, k, o)}</td><td>${sg ? '<span class="sgt">Sinyal</span>' : "—"}${admStar(m, k)}${rs ? ` <span class="rs r${rs}">${BST[rs][0]}</span>` : ""}<small style="display:block;color:var(--mut)">${k == "X" || k == "12" ? "" : tst(k, p)}</small></td></tr>`;
+      return `<tr class="${rs ? "b" + rs : ""}${sg ? " sgrow" : ""}"><td><span class="opt" title="${lab[k]}">${bfavBtn(m.id, k)}<span class="ol">${sg ? `<b>${esc(mkName(k))}</b>` : esc(mkName(k))}</span></span></td><td class="num">${sg ? "<b>" + pc(p) + "</b>" : pc(p)}</td><td class="num">${kupBtn(m, k, o)}</td><td>${sg ? '<span class="sgt">Sinyal</span>' : bt || rs ? "" : "—"}${admStar(m, k)}${rs ? ` <span class="rs r${rs}">${BST[rs][0]}</span>` : ""}${tstS(bt)}</td></tr>`;
     };
     const w = (x) => (x * 100).toFixed(1);
     return `<section class="pick sdc"><div class="lb"><span>Taraf tahmini</span><span class="conf ${S ? "c3" : "c1"}">${S ? esc(mkName(S.k)) : "net taraf yok"}</span></div>
@@ -1619,7 +1620,7 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
         const o = ((typeof IDD != "undefined" && IDD[m.id]) || {})[k];
         const fr = o != null && o > 1.001 ? fairOf(m, l) : null;
         return kupBtn(m, k, o, fr ? `<small class="vl">adil %${Math.round(fr.p * 100)}</small>` : "");
-      })()}</td><td>${sg ? '<span class="sgt">Sinyal</span>' + admStar(m, k) : admStar(m, k) || "—"}${rs ? ` <span class="rs r${rs}">${BST[rs][0]}</span>` : ""}<small style="display:block;color:var(--mut)">${bt ? `testte %${Math.round(bt[2] * 100)} tuttu (${bt[1]} maç)` : "test verisi az"}</small></td></tr>`;
+      })()}</td><td>${sg ? '<span class="sgt">Sinyal</span>' + admStar(m, k) : admStar(m, k) || (bt || rs ? "" : "—")}${rs ? ` <span class="rs r${rs}">${BST[rs][0]}</span>` : ""}${tstS(bt)}</td></tr>`;
     };
     return `<section class="pick"><div class="lb"><span>Gol tahmini</span>${(() => {
       const S7 = S;
@@ -1631,19 +1632,17 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
       if (!T || !T.k || LINES.some((l) => "Üst " + l == T.k) || T.k == "KG Var" || T.k == "İY Üst 1.5") return "";
       const rs = evalBet(T.k, st);
       return `<tr class="${rs ? "b" + rs : ""}"><td><span class="opt"><span class="fav bfav" aria-hidden="true" style="visibility:hidden">${STAR}</span>${esc(tipName(T.k))}</span></td><td class="num">—</td><td class="num">—</td><td>${admStar(m, T.k)}${rs ? `<span class="rs r${rs}">${BST[rs][0]}</span>` : "—"}</td></tr>`;
-    })()}</tbody></table>${(() => {
+    })()}</tbody></table><p class="hint">Koyu "Sinyal" etiketi, testte tüm maçların ortalamasından belirgin biçimde daha sık tutan eşiğin geçildiğini gösterir. "Testte %", model o seçeneğe en az bu kadar olasılık verdiğinde geçmiş maçlardaki isabettir (1 Kasım–14 Aralık).${(() => {
       const fr = fairOf(m, "2.5") || fairOf(m, "3.5");
-      return typeof IDD != "undefined" && IDD[m.id] ? `<p class="hint" style="margin-top:6px">Oranın altındaki "Adil %": iddaa'nın Üst ve Alt oranlarından payı çıkarılınca kalan olasılık.${fr ? ` iddaa'nın bu maçtaki Alt/Üst payı %${(fr.mg * 100).toFixed(1).replace(".", ",")}.` : ""} Modelin kendi isabeti için <button class="sgo" data-ft="dogruluk">Model doğruluğu →</button></p>` : "";
-    })()}
-<p class="hint">Turuncu renkli satırlar (sinyal) testte tüm maçların ortalamasından belirgin biçimde daha sık tutan eşiği geçti. "Testte tuttu" oranı, model o seçeneğe en az bu kadar olasılık verdiğinde geçmiş maçlardaki isabettir (1 Kasım–14 Aralık, yeni algoritma).</p></section>
+      return typeof IDD != "undefined" && IDD[m.id] ? ` Oranın altındaki "Adil %": iddaa'nın Üst ve Alt oranlarından payı çıkarılınca kalan olasılık.${fr ? ` iddaa'nın bu maçtaki Alt/Üst payı %${(fr.mg * 100).toFixed(1).replace(".", ",")}.` : ""}` : "";
+    })()} <button class="sgo" data-ft="dogruluk">Model doğruluğu →</button></p></section>
 <section class="pick gdc"><div class="lb"><span>Gol dağılımı ve skor</span></div>
 <p class="gdh">Maçta kaç gol olur?</p>
-<div class="mk">${G.d.map((p, i) => `<div class="mr"><span>${lab[i]} gol</span><div class="tr"><i style="width:${((p / mx) * 100).toFixed(0)}%"></i></div><b class="num">${pc(p)}</b><em></em></div>`).join("")}</div>
+<div class="gdb">${G.d.map((p, i) => `<div${p == mx ? ' class="on"' : ""}><b class="nohi">%${Math.round(p * 100)}</b><div class="gdc1"><i style="height:${((p / mx) * 100).toFixed(0)}%"></i></div><small class="nohi">${lab[i]}</small></div>`).join("")}</div>
 ${(() => {
       const SP = scorePred(m);
-      return `<div class="spr"><div class="spb"><small>Skor tahmini</small><b class="num">${SP[0][1]}-${SP[0][2]}</b><em>olasılık ${pc(SP[0][0])} · sonra ${SP[1][1]}-${SP[1][2]} (${pc(SP[1][0])}), ${SP[2][1]}-${SP[2][2]} (${pc(SP[2][0])})</em></div>
-<div class="spt"><span>${esc(m.h)}</span><span>atacağı <b class="num">${f1(m.lh)}</b></span><span>yiyeceği <b class="num">${f1(m.la)}</b></span></div>
-<div class="spt"><span>${esc(m.a)}</span><span>atacağı <b class="num">${f1(m.la)}</b></span><span>yiyeceği <b class="num">${f1(m.lh)}</b></span></div>${iyBlock(m)}</div>`;
+      return `<p class="gsn"><b>En olası skor:</b> ${SP[0][1]}-${SP[0][2]} (${pc(SP[0][0])}), sonra ${SP[1][1]}-${SP[1][2]} (${pc(SP[1][0])}) ve ${SP[2][1]}-${SP[2][2]} (${pc(SP[2][0])})</p>
+<p class="gsn"><b>Takım golü:</b> ${esc(m.h)} ${f1(m.lh)}, ${esc(m.a)} ${f1(m.la)}</p>${iyBlock(m)}`;
     })()}</section>`;
   }
 
@@ -2212,25 +2211,78 @@ ${list ? `<div class="ab"><h4>Önemli eksikler</h4><ul>${list.length ? list.map(
     return MKN[k] || (/^(Üst|Alt) /.test(k) ? k.replace(/^(Üst|Alt) (\d)\.(\d)/, "$2,$3 $1") : k);
   };
 
-  function summary(m, lk) {
-    const TG = {
-      "Skor tahmini": "analiz",
-      xG: "analiz",
-      Önem: "puan",
-      Sezon: "analiz",
-      Sonuç: "analiz",
-      "Özel durum": "ozel",
-      Gol: "analiz",
-      Form: "form",
-      Aralarında: "h2h",
-      "Ev / deplasman": "analiz",
-      "İlk yarı": "dakika",
-      "Gol dakikası": "dakika",
-      Eksikler: "analiz",
-      "Eksik etkisi": "analiz",
-      "Olası 11": "analiz",
-      Korner: "analiz",
-    };
+  /* Analiz özeti (25 Aralık): kısa yorum, iki takımın yan yana karşılaştırması ve yalnızca bilgisi olan notlar */
+  function ozetSum(m) {
+    const P = sideP(m),
+      mx = Math.max(P[1], P.X, P[2]),
+      fav = mx == P[1] ? m.h : mx == P[2] ? m.a : "Beraberlik",
+      lam = goalPred(m).lam,
+      SG = goalSigs(m),
+      yor = m.v
+        ? esc(m.v)
+        : `${mx < 0.45 ? "Dengeli bir maç" : `<b>${esc(fav)}</b> önde (${pc(mx)})`}. ${f1(lam)} golle ${lam >= 3 ? "gollü" : lam <= 2.3 ? "az gollü" : "orta tempoda"} bir maç bekleniyor. ${SG.length ? `Gol sinyali: ${SG.map((x) => `${esc(mkName(x.k))} ${pc(x.p)}`).join(", ")}.` : "Gol sinyali yok."}`;
+    const C = [],
+      row = (n, t, a, b) => C.push(`<tr><td class="num">${a}</td><th scope="row"><button class="smb" data-tab="${t}">${n}</button></th><td class="num">${b}</td></tr>`),
+      gbm = (x) => `${x.w}G ${x.d}B ${x.l}M`,
+      ha = (x) => `${x[1]}G ${x[2]}B ${x[3]}M`,
+      ay = (x) => `${f1(x[4] / x[0])} – ${f1(x[5] / x[0])}`;
+    const H = HA[m.h],
+      A = HA[m.a],
+      d = F[m.id];
+    if (H && A) row("Lig sırası", "puan", `${H.r}. <small>${H.p} puan</small>`, `${A.r}. <small>${A.p} puan</small>`);
+    if (d && d.h.length && d.a.length) row(d.h.length == d.a.length ? `Son ${d.h.length} maç` : "Son maçlar", "form", gbm(sum(d.h)), gbm(sum(d.a)));
+    if (H && A && H.h[0] && A.a[0]) {
+      row("Evinde / deplasmanda", "analiz", ha(H.h), ha(A.a));
+      row("Orada attığı – yediği", "analiz", ay(H.h), ay(A.a));
+    }
+    const X1 = XG[m.h],
+      X2 = XG[m.a],
+      S = typeof SHT != "undefined" ? SHT : {},
+      s1 = S[m.h],
+      s2 = S[m.a];
+    if (X1 && X2 && X1.k == X2.k) row("Maç başı xG", "analiz", f1(X1.xg / X1.m), f1(X2.xg / X2.m));
+    else if (s1 && s2 && s1.m && s2.m) row("İsabetli şut", "analiz", f1(s1.sot / s1.m), f1(s2.sot / s2.m));
+    if (d && d.h2 && d.h2.length && NM[m.id] && h2hOK(m)) {
+      const hn = NM[m.id][0];
+      let hw = 0,
+        aw = 0;
+      d.h2.forEach((x) => x[2] != x[3] && ((x[2] > x[3] ? x[1] : x[4]) == hn ? hw++ : aw++));
+      row(`Aralarında ${d.h2.length} maç`, "h2h", `${hw} galibiyet`, `${aw} galibiyet`);
+    }
+    const ab = X[m.id],
+      ab2 = typeof AB != "undefined" && AB[m.id],
+      cnt = (L) => (L || []).filter((x) => !ab || !/Dinlen|Yedek|Bilgi/.test(x[2])).length;
+    if (ab || ab2) row("Eksik oyuncu", "analiz", cnt((ab || ab2).h), cnt((ab || ab2).a));
+    const N = [],
+      not = (n, t, x) => N.push(`<li><button class="smb" data-tab="${t}">${n}</button><span>${x}</span></li>`);
+    {
+      const Z = typeof OZ != "undefined" && OZ[m.id],
+        sh = streaks((d || {}).h, "E")[0],
+        sa = streaks((d || {}).a, "D")[0],
+        t = [Z ? `${Z.d ? "<b>Derbi.</b> " : ""}${esc(String(Z.tag || Z.r).replace(/\.+$/, ""))}.` : "", sh ? `${esc(m.h)}: ${esc(lc(sh[1]))}.` : "", sa ? `${esc(m.a)}: ${esc(lc(sa[1]))}.` : ""].filter(Boolean);
+      if (t.length) not("Özel durum", "ozel", t.join(" "));
+    }
+    const I = stInfo(m);
+    if (I) {
+      const sc = scen(I, m),
+        o = (n, x) => `${esc(n)} için ${LVN[x.lv].toLowerCase()}${x.note ? `: ${esc(lc(x.note))}` : "."}`;
+      not("Maçın önemi", "puan", `${o(m.h, sc.ih)} ${o(m.a, sc.ia)}`);
+    } else if (/Kupa/.test(comp(m))) not("Maçın önemi", "puan", "Eleme maçı, kaybeden elenir.");
+    {
+      const w = W(m),
+        ex = w.wh.map((v, i) => m.lh * v + m.la * w.wa[i]),
+        hot = ex.indexOf(Math.max(...ex));
+      not("Gol dakikası", "dakika", `En olası aralık ${SL[hot]}. dakikalar (${pc(1 - Math.exp(-ex[hot]))}).`);
+    }
+    if (LU[m.id]) not("İlk 11", "analiz", /resmî/.test(LU[m.id].h[3] || "") ? "Resmî kadrolar açıklandı." : "Tahmini kadrolar hazır.");
+    const c = cornerCalc(m);
+    if (c) not("Korner", "analiz", `Beklenen ${f1(c.t)}, 9,5 Üst ${pc(c.o95)}.`);
+    const dot = (n, i) => `<i style="background:${tcol(n, i)[0]}"></i>${esc(n)}`;
+    return `<section class="pick ozk" id="sumx"><p class="smy">${yor}</p>
+${C.length ? `<table class="smk"><thead><tr><th scope="col">${dot(m.h, 0)}</th><td></td><th scope="col">${dot(m.a, 1)}</th></tr></thead><tbody>${C.join("")}</tbody></table>` : ""}
+${N.length ? `<ul class="smn">${N.join("")}</ul>` : ""}</section>`;
+  }
+  function summary(m) {
     const r = calc(m.lh, m.la),
       mx = Math.max(r.h, r.d, r.a),
       fav = mx == r.h ? m.h : mx == r.a ? m.a : "Beraberlik",
@@ -2446,9 +2498,7 @@ ${list ? `<div class="ab"><h4>Önemli eksikler</h4><ul>${list.length ? list.map(
       ]);
     }
     { const yi = rows.findIndex((x) => x[0] == "Yorum"); if (yi > 0) rows.unshift(rows.splice(yi, 1)[0]); }
-    /* gol, skor ve gol olasılıkları zaten üstteki gol tahmini kartında: özette tekrar edilmez */
-    if (lk) for (let i = rows.length - 1; i >= 0; i--) if (["Gol tahmini", "Skor tahmini", "Gol"].includes(rows[i][0])) rows.splice(i, 1);
-    return `<section class="sum" id="sumx"><h3>Analiz özeti</h3><p class="sint">Maçın tüm analizlerinin kısa hâli. Ayrıntı için satırdaki bağlantıya ya da yukarıdaki sekmelere dokun.</p><div class="sbx">${rows.map((x) => `<div class="sb"><h4>${x[0]}</h4><p>${x[1]}${lk && TG[x[0]] ? ` <button class="sgo" data-tab="${TG[x[0]]}">${{ puan: "Puan durumu", analiz: "Analiz", ozel: "Özel durumlar", form: "Form", h2h: "Aralarında", dakika: "Dakika · Canlı" }[TG[x[0]]]} →</button>` : ""}</p></div>`).join("")}</div></section>`;
+    return `<section class="sum" id="sumx"><h3>Analiz özeti</h3><div class="sbx">${rows.map((x) => `<div class="sb"><h4>${x[0]}</h4><p>${x[1]}</p></div>`).join("")}</div></section>`;
   }
   function lineups(m) {
     const L = LU[m.id];
@@ -2930,6 +2980,7 @@ ${imp.note ? `<p class="inote">${esc(imp.note)}</p>` : ""}</div>`;
   }
   function analysisPane(m, custom) {
     return `<div id="calc">${analysis(m)}</div>
+${custom ? "" : histSec(m) + modelSec(m)}
 ${m.notes ? `<div class="sec"><h3>İstatistik notları</h3><ul class="notes">${m.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>` : ""}
 ${
   custom
@@ -3153,10 +3204,10 @@ ${
       ozt = kartM == m.id ? "kart" : "gol";
     }
     const L = [
-      ["gol", "Gol tahmini", `<div id="pkx">${pickCard(m)}</div>${custom ? "" : (histSec(m) || emptyPane("Takımların maçlarında gol", "Bu maç için takımların gol istatistiği yok (kupa ya da Avrupa maçı).")) + modelSec(m)}`, !custom && goalSigs(m).length],
+      ["gol", "Gol tahmini", `<div id="pkx">${pickCard(m)}</div>${custom ? "" : '<button class="sgo ozl" data-tab="analiz">Gol istatistikleri ve hesap: Analiz →</button>'}`, !custom && goalSigs(m).length],
       ["taraf", "Taraf tahmini", `<div id="sdx">${sideCard(m) || emptyPane("Taraf tahmini", "Bu maç için taraf tahmini yok.")}</div>`, !custom && sidePick(m)],
       ...(!custom && kartM == m.id ? [["kart", "Kart", `<div id="krp" data-m="${esc(m.id)}">${kartPane(m)}</div>`, 0]] : []),
-      ["ozet", "Analiz özeti", `<div id="smx">${summary(m, !custom)}</div>`, 0],
+      ["ozet", "Analiz özeti", `<div id="smx">${custom ? summary(m) : ozetSum(m)}</div>`, 0],
     ];
     if (!L.some((x) => x[0] == ozt)) ozt = "gol";
     return `<div class="seg ozs" role="group" aria-label="Özet bölümleri">${L.map(([k, n, , s]) => `<button type="button" data-ozt="${k}" aria-pressed="${k == ozt}">${n}${s ? `<i title="Sinyal var" aria-label="sinyal var"></i>` : ""}</button>`).join("")}</div>${L.map(([k, , h]) => `<div data-ozp="${k}"${k == ozt ? "" : " hidden"}>${h}</div>`).join("")}`;
@@ -3252,7 +3303,7 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
       if (a) a.innerHTML = pickCard(x);
       const sx = document.getElementById("sdx");
       if (sx) sx.innerHTML = sideCard(x);
-      if (b) b.innerHTML = summary(x, !custom);
+      if (b) b.innerHTML = custom ? summary(x) : ozetSum(x);
     };
     app.querySelectorAll("input[type=range]").forEach(
       (s) =>
