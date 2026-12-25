@@ -31,6 +31,8 @@ try {
     if (is_array($in)) say_add($in);
     out(['ok' => true]); exit;
   }
+  /* içerik yalnızca giriş yapana (26 Aralık) */
+  if (in_array($a, ['kuponlar', 'sonuc', 'kart', 'kartmac', 'gecmis'], true) && !oturum_var()) { out(['ok' => false, 'err' => 'oturum'], 401); exit; }
   /* paylaşılan kuponlar (26 Aralık) */
   if ($a === 'kuponlar') { out(['l' => kupon_liste()]); exit; }
   /* bültenden düşmüş maçların sonucu: profildeki açık kupon ve bahisler için (26 Aralık) */
@@ -40,8 +42,8 @@ try {
     out(['r' => (object)sonuc_ver($in['l'] ?? null)]); exit;
   }
   /* Kart sayfasının listesi (25 Aralık) */
-  if ($a === 'kart') { header('Cache-Control: public, max-age=120'); out(['l' => kart_liste()]); exit; }
-  if ($a === 'kartmac') { $x = kart_mac(substr((string)($_GET['id'] ?? ''), 0, 24)); header('Cache-Control: public, max-age=120'); out(['x' => $x]); exit; }
+  if ($a === 'kart') { header('Cache-Control: private, max-age=120'); out(['l' => kart_liste()]); exit; }
+  if ($a === 'kartmac') { $x = kart_mac(substr((string)($_GET['id'] ?? ''), 0, 24)); header('Cache-Control: private, max-age=120'); out(['x' => $x]); exit; }
   /* gizli model denemesi: iki modelin sinyal toplamları (yalnızca sayılar) */
   if ($a === 'golge') { out(golge_ozet()); exit; }
   /* kart verisi toplama durumu (24 Aralık; yalnızca sayılar) */
@@ -63,7 +65,7 @@ try {
     $f = __DIR__ . '/cache/gecmis.json';
     if (!is_file($f) && lock_get('gecmis', 600)) { @set_time_limit(600); $r = build_gecmis(); if ($r >= 0) meta('gecmis_day', today()); lock_free('gecmis'); }
     if (!is_file($f)) { out(['pending' => 1]); exit; }
-    header('Cache-Control: public, max-age=600');
+    header('Cache-Control: private, max-age=600');
     readfile($f);
     exit;
   }
@@ -88,6 +90,7 @@ try {
   $newSession = function ($uid) {
     $t = bin2hex(random_bytes(24));
     db()->prepare('INSERT INTO sessions(token,uid,created,seen) VALUES(?,?,?,?)')->execute([$t, $uid, time(), time()]);
+    oturum_cerez($t);
     return $t;
   };
   $clean = function ($d) {
@@ -119,6 +122,7 @@ try {
     }
     case 'me': {
       $u = $user(); if (!$u) { out(['ok' => false, 'err' => 'oturum']); break; }
+      oturum_cerez($tok);
       out(['ok' => true, 'name' => $u['name'], 'role' => (int)$u['role'], 'data' => json_decode($u['data'] ?: '{}')]);
       break;
     }
@@ -199,6 +203,7 @@ try {
     }
     case 'logout': {
       if ($tok) db()->prepare('DELETE FROM sessions WHERE token=?')->execute([$tok]);
+      oturum_cerez('');
       out(['ok' => true]);
       break;
     }

@@ -163,6 +163,26 @@ function logm($msg) {
   meta('log', mb_substr($l, 0, 6000));
 }
 
+/* ---------- Oturum (26 Aralık: içerik yalnızca giriş yapana açık) ----------
+   Anahtar iki yoldan gelir: sayfa ve veri istekleri için çerez (iko_s), hesap işlemleri için X-Token başlığı.
+   Çerez yalnızca okuma yetkisi verir; değişiklik yapan işlemler api.php'de X-Token ister. */
+const OTURUM_CK = 'iko_s';
+function oturum_tok() {
+  foreach ([$_COOKIE[OTURUM_CK] ?? '', $_SERVER['HTTP_X_TOKEN'] ?? ''] as $t) {
+    if (!is_string($t) || !preg_match('/^[a-f0-9]{48}$/', $t)) continue;
+    $s = db()->prepare('SELECT 1 FROM sessions s JOIN users u ON u.id=s.uid WHERE s.token=?'); $s->execute([$t]);
+    if ($s->fetchColumn()) return $t;
+  }
+  return null;
+}
+/* veritabanına ulaşılamazsa içerik kapalı kalır */
+function oturum_var() { try { return oturum_tok() !== null; } catch (Throwable $e) { return false; } }
+function oturum_cerez($t) {
+  $yol = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/') . '/';
+  $ssl = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+  setcookie(OTURUM_CK, (string)$t, ['expires' => $t ? time() + 365 * 86400 : 1, 'path' => $yol, 'secure' => $ssl, 'httponly' => true, 'samesite' => 'Lax']);
+}
+
 /* ---------- HTTP ---------- */
 function http_get($url, $timeout = 25) {
   if (defined('IKO_MOCK')) return call_user_func(IKO_MOCK, $url); // yalnızca test için

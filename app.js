@@ -3820,12 +3820,18 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
     if (view == "" || view.startsWith("mac-") || view == "profil" || view == "kuponlar") route();
     kupPaint();
   }
+  /* oturum kapandıysa giriş sayfasına dönülür (içerik yalnızca giriş yapana açık) */
+  function oturumBitti() {
+    TOK = "";
+    lsD(TK);
+    location.reload();
+  }
   let svT = null;
   const saveLocal = () => {
     lsS(PK, JSON.stringify(PS));
     if (!TOK) return;
     clearTimeout(svT);
-    svT = setTimeout(() => api("save", { data: PS }).then((j) => { if (j && j.err == "oturum") { TOK = ""; lsD(TK); } }).catch(() => {}), 600);
+    svT = setTimeout(() => api("save", { data: PS }).then((j) => { if (j && j.err == "oturum") oturumBitti(); }).catch(() => {}), 600);
   };
   const usePS = (d, name) => {
     const j = isObj(d) ? d : {};
@@ -3842,10 +3848,7 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
           pbtnPaint();
           if (view == "profil") profilePage();
           else document.querySelectorAll("[data-fav]").forEach((x) => paintFav(x.dataset.fav));
-        } else if (j && j.err == "oturum") {
-          TOK = "";
-          lsD(TK);
-        }
+        } else if (j && j.err == "oturum") oturumBitti();
       })
       .catch(() => {});
   lsS(PK, JSON.stringify(PS));
@@ -4496,7 +4499,7 @@ ${C.miss ? `<p class="kmiss">${C.miss} maçın oranı yok; oranı kendin yazabil
       .sort((a, b) => b[1] - a[1] || aStart(b[0]) - aStart(a[0]))
       .slice(0, 8);
   }
-  const PGN = { ana: "Ana sayfa", oneriler: "Öneriler", kuponlar: "Kuponlar", gol: "Beklenen gol", kart: "Kart", seri: "Seriler", trend: "Trendler", gecmis: "Geçmiş", dogruluk: "Doğruluk", profil: "Profil", mac: "Maç sayfası" };
+  const PGN = { ana: "Ana sayfa", oneriler: "Öneriler", kuponlar: "Kuponlar", gol: "Beklenen gol", kart: "Kart", seri: "Seriler", trend: "Trendler", gecmis: "Geçmiş", dogruluk: "Doğruluk", profil: "Profil", mac: "Maç sayfası", giris: "Giriş sayfası" };
   function admGenel(U, X) {
     const DM = M.filter((m) => (m.g || DAY.today) == DAY.today),
       sg = aSig(DM),
@@ -5000,8 +5003,12 @@ ${KL.length ? `<section class="pcard"><h2>Kuponlarım <span>${KL.length}</span><
       };
     };
     document.getElementById("preset").onclick = () => {
-      if (TOK) {
-        api("logout", {}).catch(() => {});
+      const cik = !!TOK;
+      if (cik) {
+        clearTimeout(svT);
+        api("logout", {})
+          .catch(() => {})
+          .finally(() => location.replace(location.pathname));
         TOK = "";
         lsD(TK);
         ROLE = 0;
@@ -5010,6 +5017,7 @@ ${KL.length ? `<section class="pcard"><h2>Kuponlarım <span>${KL.length}</span><
       PS = { name: "", created: 0, matches: {}, coupons: {}, bets: {}, cats: [] };
       FAV = [];
       saveLocal();
+      if (cik) return; /* çıkışta giriş sayfası açılır */
       pbtnPaint();
       profilePage();
     };
@@ -5071,6 +5079,7 @@ ${KL.length ? `<section class="pcard"><h2>Kuponlarım <span>${KL.length}</span><
     fetch("data.php?today=1&v=" + Date.now(), { cache: "no-store" })
       .then((r) => r.json())
       .then((j) => {
+        if (j && j.in === false) return location.reload();
         if (j && j.today && j.today != loadedDay && (view === "" || view == null)) location.reload();
       })
       .catch(() => {});

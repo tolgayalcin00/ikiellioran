@@ -7,7 +7,14 @@ require __DIR__ . '/lib.php';
 require __DIR__ . '/kart.php';
 /* 21 Aralık hız: hafif istekler ve 60 saniyelik çıktı önbelleği */
 $OUT = __DIR__ . '/cache/out.js';
-if (isset($_GET['today'])) { echo json_encode(['today' => today()]); exit; }
+if (isset($_GET['today'])) {
+  $r = ['today' => today()]; try { $r['in'] = oturum_tok() !== null; } catch (Throwable $e) { }
+  echo json_encode($r); exit;
+}
+/* içerik yalnızca giriş yapana (26 Aralık) */
+if (!oturum_var()) { http_response_code(401); echo '/* giriş gerekli */'; exit; }
+/* başlangıç verisi: data.js dışarıya kapalı, buradan verilir (adresi sürüm numaralı) */
+if (isset($_GET['s'])) { header('Cache-Control: private, max-age=2592000'); readfile(__DIR__ . '/data.js'); exit; }
 if (isset($_GET['d']) || isset($_GET['tr'])) {
   header('Content-Type: application/json; charset=utf-8');
   $B = json_decode(@file_get_contents(__DIR__ . '/cache/base.json'), true) ?: [];
