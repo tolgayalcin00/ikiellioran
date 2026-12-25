@@ -4245,3 +4245,11 @@ html .pane .sec .kc { border-radius: 10px; }
 html .pane .sec .kc:only-child { grid-column: 1 / -1; }
 html .pane .sec .ref span .nv { display: inline; font-size: inherit; }
 html .pane .sec .ref i { flex: none; color: #2A2621; }
+
+/* Özet alt sekmeleri (25 Aralık) */
+html .seg.ozs { display: flex; gap: 2px; border-radius: 14px; background: var(--card); }
+html .seg.ozs button { position: relative; flex: 1 1 0; min-width: 0; min-height: 44px; padding: 6px 4px; border-radius: 11px; line-height: 1.15; }
+html .seg.ozs i { position: absolute; top: 6px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--ac); }
+html .seg.ozs i.kt { background: var(--kt); }
+html .seg.ozs button[aria-pressed="true"] i { background: currentColor; }
+.pane [data-ozp][hidden] { display: none; }

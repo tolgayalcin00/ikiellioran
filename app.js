@@ -3154,6 +3154,23 @@ ${
     });
   }
   const emptyPane = (h, t) => `<div class="sec"><h3>${esc(h)}</h3><p class="emptyp">${esc(t)}</p></div>`;
+  /* Özet alt sekmeleri (25 Aralık): gol, taraf, kart ve analiz özeti ayrı ayrı görünür; sinyali olan sekmede nokta var */
+  let ozt = "gol",
+    oztM = null;
+  function ozetPane(m, custom) {
+    if (oztM !== m.id) {
+      oztM = m.id;
+      ozt = "gol";
+    }
+    const L = [
+      ["gol", "Gol tahmini", `<div id="pkx">${pickCard(m)}</div>${custom ? "" : (histSec(m) || emptyPane("Takımların maçlarında gol", "Bu maç için takımların gol istatistiği yok (kupa ya da Avrupa maçı).")) + modelSec(m)}`, !custom && goalSigs(m).length],
+      ["taraf", "Taraf tahmini", `<div id="sdx">${sideCard(m) || emptyPane("Taraf tahmini", "Bu maç için taraf tahmini yok.")}</div>`, !custom && sidePick(m)],
+      ...(custom ? [] : [["kart", "Kart tahmini", kartCard(m) || emptyPane("Kart tahmini", "Bu maç için kart tahmini yok. Takımların yeterli kart verisi olmayabilir."), kartSig(m)]]),
+      ["ozet", "Analiz özeti", `<div id="smx">${summary(m, !custom)}</div>`, 0],
+    ];
+    if (!L.some((x) => x[0] == ozt)) ozt = "gol";
+    return `<div class="seg ozs" role="group" aria-label="Özet bölümleri">${L.map(([k, n, , s]) => `<button type="button" data-ozt="${k}" aria-pressed="${k == ozt}">${n}${s ? `<i class="${k == "kart" ? "kt" : ""}" title="Sinyal var" aria-label="sinyal var"></i>` : ""}</button>`).join("")}</div>${L.map(([k, , h]) => `<div data-ozp="${k}"${k == ozt ? "" : " hidden"}>${h}</div>`).join("")}`;
+  }
   function detail(m, custom) {
     const tabs = custom
       ? [
@@ -3174,7 +3191,7 @@ ${
     if (!tabs.some((t) => t[0] == tab)) tab = "ozet";
     const pane =
       tab == "ozet"
-        ? `<div id="pkx">${pickCard(m)}</div><div id="sdx">${sideCard(m)}</div>${custom ? "" : kartCard(m)}${custom ? "" : (histSec(m) || emptyPane("Takımların maçlarında gol", "Bu maç için takımların gol istatistiği yok (kupa ya da Avrupa maçı).")) + modelSec(m)}<div id="smx">${summary(m, !custom)}</div>`
+        ? ozetPane(m, custom)
         : tab == "ozel"
           ? special(m)
           : tab == "puan"
@@ -3224,6 +3241,14 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
         on = nv && nv.querySelector("[aria-selected=true]");
       if (on) nv.scrollLeft = Math.max(0, on.offsetLeft - (nv.clientWidth - on.offsetWidth) / 2);
     }
+    app.querySelectorAll("[data-ozt]").forEach(
+      (b) =>
+        (b.onclick = () => {
+          ozt = b.dataset.ozt;
+          app.querySelectorAll("[data-ozt]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+          app.querySelectorAll("[data-ozp]").forEach((x) => (x.hidden = x.dataset.ozp != ozt));
+        }),
+    );
     app.querySelectorAll("[data-seg]").forEach(
       (b) =>
         (b.onclick = () => {
