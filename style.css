@@ -4320,3 +4320,10 @@ html .lbar.lbk { gap: 8px; padding: 6px 8px; }
 html.dark .mf .ou.ouy { color: #3ecf7d; }
 html.dark .mf .ou.oua { color: #ff6b6b; }
 @media (max-width: 480px) { .ml.mf li { gap: 6px; } }
+
+/* 26 Aralık: lig yüzdesi tıklanır; dokunma alanı etiketten büyük */
+.lgo { position: relative; cursor: pointer; }
+.lgo::after { content: ""; position: absolute; inset: -9px -10px; }
+@media (hover: hover) { .lgo:hover { text-decoration: underline; } }
+tr.lgon td { background: color-mix(in srgb, var(--ac) 18%, transparent); font-weight: 700; }
+html .cal tr.lgon, html .cal tr.lgon td { opacity: 1; }

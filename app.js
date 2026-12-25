@@ -795,10 +795,16 @@ ${lbN(bar, rows.length, "takım")}
     const head = `<div class="w"><button class="back" id="bk">← Bülten</button><h1 class="pgt">Model doğruluğu</h1>`;
     const HP = Object.entries(lgRecs()).sort((p, q) => (q[1].n >= LGMIN) - (p[1].n >= LGMIN) || q[1].r - p[1].r || q[1].n - p[1].n);
     const hpSec = HP.length
-      ? `<div class="sec"><h3>Liglere göre · ana sayfa listesi</h3><p class="hint" style="margin:0 0 8px">Her biten maçta ana sayfada gösterilen tek seçenek (%${Math.round(HOMEMIN * 100)} ve üstü). En az ${LGMIN} sinyal olan liglerde isabet %${Math.round(LGOK * 100)} ve üstüyse başarılı, %${Math.round(LGBAD * 100)}'in altındaysa başarısız sayılır.</p><table class="stt cal lgt"><thead><tr><th>Lig</th><th>Tutan</th><th>İsabet</th><th>Durum</th></tr></thead><tbody>${HP.map(([c, x]) => `<tr class="${x.n < LGMIN ? "few" : ""}"><td class="nohi">${esc(c)}</td><td class="num">${x.w}/${x.n}</td><td class="num">%${Math.round(x.r * 100)}</td><td><span class="lgq lg-${x.cls}">${LGCN[x.cls]}</span></td></tr>`).join("")}</tbody></table></div>`
+      ? `<div class="sec"><h3>Liglere göre · ana sayfa listesi</h3><p class="hint" style="margin:0 0 8px">Her biten maçta ana sayfada gösterilen tek seçenek (%${Math.round(HOMEMIN * 100)} ve üstü). En az ${LGMIN} sinyal olan liglerde isabet %${Math.round(LGOK * 100)} ve üstüyse başarılı, %${Math.round(LGBAD * 100)}'in altındaysa başarısız sayılır.</p><table class="stt cal lgt"><thead><tr><th>Lig</th><th>Tutan</th><th>İsabet</th><th>Durum</th></tr></thead><tbody>${HP.map(([c, x]) => `<tr class="${x.n < LGMIN ? "few" : ""}" data-lg="g|${esc(c)}"><td class="nohi">${esc(c)}</td><td class="num">${x.w}/${x.n}</td><td class="num">%${Math.round(x.r * 100)}</td><td><span class="lgq lg-${x.cls}">${LGCN[x.cls]}</span></td></tr>`).join("")}</tbody></table></div>`
+      : "";
+    /* 26 Aralık: taraf etiketinin (lig %) karşılığı; ana sayfadaki etiketle aynı sayılar */
+    const TP = Object.entries(sideC().lg || {}).filter(([, v]) => v[0]).map(([c, v]) => [c, { n: v[0], w: v[1], r: v[1] / v[0] }]).sort((p, q) => (q[1].n >= LGMIN) - (p[1].n >= LGMIN) || q[1].r - p[1].r || q[1].n - p[1].n);
+    const lcl = (x) => (x.n < LGMIN ? "few" : x.r >= LGOK ? "ok" : x.r < LGBAD ? "bad" : "mid");
+    const tpSec = TP.length
+      ? `<div class="sec"><h3>Liglere göre · taraf sinyalleri</h3><p class="hint" style="margin:0 0 8px">Geriye dönük testte taraf sinyallerinin (maç sonucu ya da çifte şans) isabeti. Taraf sinyalinin altındaki lig yüzdesi buradan gelir.</p><table class="stt cal lgt"><thead><tr><th>Lig</th><th>Tutan</th><th>İsabet</th><th>Durum</th></tr></thead><tbody>${TP.map(([c, x]) => `<tr class="${x.n < LGMIN ? "few" : ""}" data-lg="t|${esc(c)}"><td class="nohi">${esc(c)}</td><td class="num">${x.w}/${x.n}</td><td class="num">%${Math.round(x.r * 100)}</td><td><span class="lgq lg-${lcl(x)}">${LGCN[lcl(x)]}</span></td></tr>`).join("")}</tbody></table></div>`
       : "";
     if (!C || !C.n) {
-      app.innerHTML = head + `<section class="pane">${hpSec}</section><p class="emptyp">Sunucunun otomatik tahminleri sonuçlandıkça canlı doğruluk tabloları da burada birikecek.</p>${footHTML()}</div>`;
+      app.innerHTML = head + `<section class="pane">${hpSec}${tpSec}</section><p class="emptyp">Sunucunun otomatik tahminleri sonuçlandıkça canlı doğruluk tabloları da burada birikecek.</p>${footHTML()}</div>`;
       document.getElementById("bk").onclick = () => goBack();
       hiNums(app.querySelector(".pane"));
       return;
@@ -834,7 +840,7 @@ ${lbN(bar, rows.length, "takım")}
       head +
       `<p class="sint">${C.n} maç · ${esc(dayShort(C.from))} – ${esc(dayShort(C.to))}. Tahminler maç başlamadan dondurulur; burada sonuçlarla karşılaştırılır.</p>
 <section class="pane"><div class="sec"><h3>Nasıl okunur?</h3><p class="emptyp">İyi bir modelde "Model dedi %60–70" satırındaki maçların yaklaşık %65'i tutmalı. Gerçekleşen tahminden belirgin yüksekse model temkinli, düşükse fazla iyimser demektir. Maç sayısı 15'in altındaki satırlar soluk gösterilir; az veride sapma şanstan olabilir.</p></div>
-${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
+${hpSec}${tpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
 <p class="hint">Yalnızca sunucunun otomatik hesapladığı maçlar dahildir (elle hazırlanmış eski maçlar hariç). Eksik oyuncu etkisi bu hesapta yoktur. Brier skoru: tahmin olasılığı ile sonuç (1 ya da 0) arasındaki farkın karesinin ortalaması; düşük olan iyidir.</p></section>${footHTML()}</div>`;
     document.getElementById("bk").onclick = () => goBack();
     hiNums(app.querySelector(".pane"));
@@ -1276,12 +1282,12 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
   };
   const sideBadge = (m) => {
     const x = sideLg(m);
-    return x.n ? `<i class="lgq lg-${x.cls}" title="Bu ligde taraf sinyalleri testte ${x.w}/${x.n} tuttu (${LGCN[x.cls]})">lig %${Math.round(x.r * 100)}</i>` : "";
+    return x.n ? `<i class="lgq lgo lg-${x.cls}" role="button" data-lgo="t|${esc(comp(m))}" aria-label="${esc(comp(m))} taraf doğruluğunu aç" title="Bu ligde taraf sinyalleri testte ${x.w}/${x.n} tuttu (${LGCN[x.cls]})">lig %${Math.round(x.r * 100)}</i>` : "";
   };
   const lgRec = (m) => lgRecs()[comp(m)] || { n: 0, w: 0, r: 0, cls: "few" };
   const lgBadge = (m) => {
     const x = lgRec(m);
-    return x.n ? `<i class="lgq lg-${x.cls}" title="Bu ligde listedeki sinyaller: ${x.w}/${x.n} tuttu (${LGCN[x.cls]})">lig %${Math.round(x.r * 100)}</i>` : "";
+    return x.n ? `<i class="lgq lgo lg-${x.cls}" role="button" data-lgo="g|${esc(comp(m))}" aria-label="${esc(comp(m))} doğruluğunu aç" title="Bu ligde listedeki sinyaller: ${x.w}/${x.n} tuttu (${LGCN[x.cls]})">lig %${Math.round(x.r * 100)}</i>` : "";
   };
   /* 21 Aralık (Skorbord): kısayolların altındaki kısa bilgi ve sinyal karnesi */
   /* sinyal karnesi (23 Aralık): geçmiş bir günde o günün, bugün ve ileri günlerde dünün sinyal listesi.
@@ -4205,6 +4211,26 @@ ${C.miss ? `<p class="kmiss">${C.miss} maçın oranı yok; oranı kendin yazabil
       e.stopPropagation();
       e.preventDefault();
       kupToggle(b.dataset.kup);
+    },
+    true,
+  );
+  /* 26 Aralık: maçın altındaki lig yüzdesine dokununca Model doğruluğu sayfasında o ligin satırı açılır */
+  function lgShow(k) {
+    const t = [...app.querySelectorAll("tr[data-lg]")].find((x) => x.dataset.lg == k);
+    if (!t) return;
+    app.querySelectorAll("tr.lgon").forEach((x) => x.classList.remove("lgon"));
+    t.classList.add("lgon");
+    t.scrollIntoView({ block: "center" });
+  }
+  document.addEventListener(
+    "click",
+    (e) => {
+      const b = e.target.closest("[data-lgo]");
+      if (!b) return;
+      e.stopPropagation();
+      e.preventDefault();
+      go("dogruluk");
+      setTimeout(() => view == "dogruluk" && lgShow(b.dataset.lgo), 80);
     },
     true,
   );
