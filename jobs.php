@@ -50,6 +50,10 @@ function run_due($force = '') {
   if (($force === 'cards' || $now - (int)meta('t_cards') >= 300) && lock_get('cards', 300)) {
     meta('t_cards', $now); $r = job_cards($force === 'cards' ? 150 : 80); lock_free('cards'); if ($r) $out[] = $r;
   }
+  /* hakem istatistikleri (25 Aralık): 10 dakikada bir küçük parça */
+  if (($force === 'hakem' || $now - (int)meta('t_hakem') >= 600) && lock_get('hakem', 300)) {
+    meta('t_hakem', $now); try { $r = job_hakem(); } catch (Throwable $e) { $r = 'hakem: hata'; logm($r . ' ' . $e->getMessage()); } lock_free('hakem'); if ($r) $out[] = $r;
+  }
   /* kart sinyalleri (25 Aralık): tahmin, iddaa kart oranı ve sonuç, 20 dakikada bir */
   if (($force === 'kart' || $now - (int)meta('t_kart') >= 1200) && lock_get('kart', 300)) {
     meta('t_kart', $now); try { $r = job_kart(); } catch (Throwable $e) { $r = 'kart sinyal: hata'; logm($r . ' ' . $e->getMessage()); } lock_free('kart'); if ($r) $out[] = $r;

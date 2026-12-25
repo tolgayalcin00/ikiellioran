@@ -3,6 +3,7 @@
    Model: iki takımın gördüğü ve rakibe gördürdüğü kart (lig ortalamasına göre), güç farkı ve ortak maç sertliği.
    Kart puanı iddaa kuralıyla sayılır: sarı 1, kırmızı 2. Tahmin ve oran maç başlayınca donar; test bu donmuş kayıtlarla yapılır. */
 if (!defined('IKO')) { http_response_code(403); exit; }
+require_once __DIR__ . '/hakem.php';
 const KART_KT = 35, KART_KL = 40, KART_B = 0.3, KART_F = 0.05; /* 25 Aralık kör testinde (son 20 günden önceki maçlarla) seçildi */
 const KART_MIN = 0.70;   /* toplam kart sinyali: 3,5 ya da 4,5 çizgisinde en olası seçenek */
 const KART_LINES = ['2.5', '3.5', '4.5', '5.5'];
@@ -92,7 +93,7 @@ function kart_pick($p, $o) {
   return $b;
 }
 function job_kart() {
-  migrate7(); migrate8(); @set_time_limit(300);
+  migrate7(); migrate9(); @set_time_limit(300);
   $now = time();
   /* 1) biten maçların kart sonucu */
   db()->exec("UPDATE kart k JOIN cards c ON c.id=k.id SET k.rh=c.yh+2*COALESCE(c.rh,0), k.ra=c.ya+2*COALESCE(c.ra,0) WHERE k.rh IS NULL AND c.ok=1 AND NOT (c.yh+c.ya=0 AND COALESCE(c.fh,0)+COALESCE(c.fa,0)=0)");
@@ -100,15 +101,17 @@ function job_kart() {
   $L = cards_leagues(all_sources()); if (!$L) return '';
   $s = db()->prepare("SELECT c.ts,c.lg,g.home,g.away,g.hs,g.as_,c.yh,c.ya,c.rh,c.ra,c.fh,c.fa FROM cards c JOIN games g ON g.id=c.id WHERE c.ok=1 AND g.hs IS NOT NULL AND c.ts>=? ORDER BY c.ts");
   $s->execute([season_start()]); $S = kart_state($s->fetchAll());
-  $s = db()->prepare("SELECT id,lg,ts,home,away FROM games WHERE id LIKE 'e%' AND st='pre' AND ts>? AND ts<? AND lg IN (" . implode(',', array_fill(0, count($L), '?')) . ") ORDER BY ts");
+  $s = db()->prepare("SELECT g.id,g.lg,g.ts,g.home,g.away,k.rid FROM games g LEFT JOIN kart k ON k.id=g.id WHERE g.id LIKE 'e%' AND g.st='pre' AND g.ts>? AND g.ts<? AND g.lg IN (" . implode(',', array_fill(0, count($L), '?')) . ") ORDER BY g.ts");
   $s->execute(array_merge([$now, $now + 3 * 86400], $L));
   $ids = json_decode(meta('kart_ids') ?: '{}', true) ?: [];
-  $up = db()->prepare('INSERT INTO kart(id,ts,mh,ma,p,iid,upd) VALUES(?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE ts=VALUES(ts),mh=VALUES(mh),ma=VALUES(ma),p=VALUES(p),iid=COALESCE(VALUES(iid),iid),upd=VALUES(upd)');
+  $up = db()->prepare('INSERT INTO kart(id,ts,mh,ma,p,iid,rf,upd) VALUES(?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE ts=VALUES(ts),mh=VALUES(mh),ma=VALUES(ma),p=VALUES(p),iid=COALESCE(VALUES(iid),iid),rf=VALUES(rf),upd=VALUES(upd)');
   $n = 0;
   foreach ($s->fetchAll() as $g) {
     if (is_youth($g['home']) || is_youth($g['away'])) continue;
     $mu = kart_mu($S, $g['lg'], $g['home'], $g['away']); if (!$mu) continue;
-    $up->execute([$g['id'], (int)$g['ts'], round($mu[0], 3), round($mu[1], 3), json_encode(kart_dist($mu[0], $mu[1])), $ids[$g['id']] ?? null, $now]); $n++;
+    /* hakem belliyse beklenti hakemin kart eğilimiyle çarpılır */
+    $rf = $g['rid'] ? (hakem_stat((int)$g['rid'])[3] ?? null) : null; if ($rf) { $mu[0] *= $rf; $mu[1] *= $rf; }
+    $up->execute([$g['id'], (int)$g['ts'], round($mu[0], 3), round($mu[1], 3), json_encode(kart_dist($mu[0], $mu[1])), $ids[$g['id']] ?? null, $rf, $now]); $n++;
   }
   /* 3) iddaa kart oranları: 36 saat içindeki maçlar; başlamasına 2 saatten az kalanlar her turda, diğerleri 2 saatte bir */
   $s = db()->prepare('SELECT id,iid FROM kart WHERE iid IS NOT NULL AND ts>? AND ts<? AND (chk<? OR (ts<? AND chk<?)) ORDER BY ts LIMIT 60');
@@ -136,15 +139,17 @@ function job_kart() {
 }
 /* data.php için: verilen maçların tahmini, oranı, sinyali ve sonucu */
 function kart_out($ids) {
+  migrate9();
   $R = [];
   foreach (array_chunk($ids, 400) as $c) {
-    $s = db()->prepare('SELECT id,mh,ma,p,o,sk,sp,rh,ra FROM kart WHERE id IN (' . implode(',', array_fill(0, count($c), '?')) . ')'); $s->execute($c);
+    $s = db()->prepare('SELECT k.id,k.mh,k.ma,k.p,k.o,k.sk,k.sp,k.rh,k.ra,k.rid,k.rf,h.n FROM kart k LEFT JOIN hakem h ON h.rid=k.rid WHERE k.id IN (' . implode(',', array_fill(0, count($c), '?')) . ')'); $s->execute($c);
     foreach ($s as $r) {
       $x = ['m' => [(float)$r['mh'], (float)$r['ma']]] + (json_decode($r['p'], true) ?: []);
       unset($x['w']);
       if ($r['o']) $x['o'] = array_intersect_key(json_decode($r['o'], true) ?: [], KART_KEYS);
       if ($r['sk']) $x['s'] = [$r['sk'], (float)$r['sp']];
       if ($r['rh'] !== null) $x['r'] = [(int)$r['rh'], (int)$r['ra']];
+      if ($h = hakem_out($r)) $x['h'] = $h;
       $R[$r['id']] = $x;
     }
   }
@@ -155,16 +160,16 @@ function kart_won($k, $t) {
 }
 /* canlı test özeti: donmuş sinyaller gerçek sonuç ve gerçek iddaa oranıyla; kâr her sinyale 1 birim varsayımıyla */
 function kart_ozet() {
-  migrate8();
+  migrate9();
   $Z = function () { return ['n' => 0, 'w' => 0, 'p' => 0.0, 'o' => 0.0, 'k' => 0.0]; };
-  $S = ['t' => $Z(), 't75' => $Z()]; $L = []; $pend = 0; $first = null;
+  $S = ['t' => $Z(), 't75' => $Z(), 'h' => $Z()]; $L = []; $pend = 0; $first = null;
   $s = db()->prepare('SELECT k.*,g.lg,g.home,g.away FROM kart k JOIN games g ON g.id=k.id WHERE k.ts<=? AND k.sk IS NOT NULL ORDER BY k.ts DESC'); $s->execute([time()]);
   foreach ($s as $r) {
     $first = (int)$r['ts'];
     if ($r['rh'] === null) { $pend++; continue; }
     $h = (int)$r['rh']; $a = (int)$r['ra'];
     $w = kart_won($r['sk'], $h + $a); $p = (float)$r['sp']; $o = (float)$r['so'];
-    foreach ($p >= 0.75 ? ['t', 't75'] : ['t'] as $b) { $S[$b]['n']++; $S[$b]['w'] += $w ? 1 : 0; $S[$b]['p'] += $p; $S[$b]['o'] += $o; $S[$b]['k'] += $w ? $o - 1 : -1; }
+    foreach (array_merge(['t'], $p >= 0.75 ? ['t75'] : [], $r['rf'] !== null ? ['h'] : []) as $b) { $S[$b]['n']++; $S[$b]['w'] += $w ? 1 : 0; $S[$b]['p'] += $p; $S[$b]['o'] += $o; $S[$b]['k'] += $w ? $o - 1 : -1; }
     if (count($L) < 40) $L[] = ['g' => date('Y-m-d', $r['ts']), 't' => date('H:i', $r['ts']), 'c' => comp_name($r['lg']), 'h' => $r['home'], 'a' => $r['away'], 'k' => $r['sk'], 'p' => $p, 'o' => $o, 'r' => [$h, $a], 'w' => $w];
   }
   foreach ($S as &$z) { $z['p'] = round($z['p'], 3); $z['o'] = round($z['o'], 2); $z['k'] = round($z['k'], 2); } unset($z);

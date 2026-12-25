@@ -4228,3 +4228,6 @@ html .bnk li.kt .srw .sp { color: var(--kt); }
 .ktb .kts { display: flex; justify-content: space-between; }
 html .bnk li.kt .srw .sk { flex-wrap: nowrap; white-space: nowrap; }
 @media (max-width: 380px) { .krc .stt td, .krc .stt th { padding-left: 3px !important; padding-right: 3px !important; } }
+.krh { margin: 8px 0 0; font-size: 13px; line-height: 1.4; }
+.krh b { display: block; font-size: 14px; }
+.krh span { color: var(--mut); }

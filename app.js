@@ -706,7 +706,7 @@ ${lbN(bar, rows.length, "takım")}
       row = (n, s, z) => `<tr><td class="nohi">${n}<small>${s}</small></td><td class="num">${z.w}/${z.n}</td><td class="num">${z.n ? `%${Math.round((z.w / z.n) * 100)}<small>bekl. %${Math.round((z.p / z.n) * 100)}</small>` : "—"}</td><td class="num">${z.n ? oddf(z.o / z.n) : "—"}</td><td class="num">${z.n ? br(z.k) : "—"}</td></tr>`;
     el.innerHTML = `<div class="sec ktb"><h3>Kart sinyalleri · canlı test</h3>${
       O.t.n
-        ? `<table class="stt"><thead><tr><th>Bahis</th><th>Tutan</th><th>İsabet</th><th>Ort. oran</th><th>Kâr</th></tr></thead><tbody>${row("<b>Toplam</b>", "sinyal ≥ %70", O.t)}${row("Toplam", "≥ %75", O.t75)}</tbody></table>${
+        ? `<table class="stt"><thead><tr><th>Bahis</th><th>Tutan</th><th>İsabet</th><th>Ort. oran</th><th>Kâr</th></tr></thead><tbody>${row("<b>Toplam</b>", "sinyal ≥ %70", O.t)}${row("Toplam", "≥ %75", O.t75)}${O.h ? row("Hakemli", "hakemi belli", O.h) : ""}</tbody></table>${
             KTS.l.length
               ? `<details class="gday"><summary class="kts">Son kart sinyalleri <span class="num">${KTS.l.length}</span></summary><ol class="glist">${KTS.l.map((e) => `<li class="${e.w ? "w" : "l"}"><span class="gxt num">${esc(e.t)}</span><span class="gxm"><b>${esc(e.h)} – ${esc(e.a)}</b><small>${esc(dayShort(e.g))} · ${esc(e.c)} · <span class="ktx">${esc(mkName(e.k))}</span> · ${pc(e.p)} · oran ${oddf(e.o)} · kart ${e.r[0]}–${e.r[1]}</small></span><span class="gxr">${e.w ? "✓" : "✗"}</span></li>`).join("")}</ol></details>`
               : ""
@@ -1475,6 +1475,14 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
     return x && x.s ? { t: "k", k: x.s[0], p: x.s[1], o: iddO(m, x.s[0]), r: evalBet(x.s[0], stOf(m)) } : null;
   };
   /* maç sayfası: beklenen kart ve 2,5–5,5 çizgileri */
+  /* hakem satırı (25 Aralık): bu ve geçen sezon yönettiği maçların kart puanı ortalaması, aynı liglerin ortalamasıyla */
+  function kartRef(x, st) {
+    const h = x.h;
+    if (!h) return st && st.st != "pre" ? "" : `<p class="krh"><span>Hakem henüz açıklanmadı.</span></p>`;
+    if (!h[1]) return `<p class="krh"><b>${esc(h[0])}</b><span>Hakemin istatistiği henüz okunmadı.</span></p>`;
+    const f = Math.round((h[4] - 1) * 100);
+    return `<p class="krh"><b>${esc(h[0])}</b><span>${h[1]} maçta ortalama ${f1(h[2])} kart puanı · lig ortalaması ${f1(h[3])} · tahmine etkisi ${f ? (f > 0 ? "+" : "−") + "%" + Math.abs(f) : "yok"}</span></p>`;
+  }
   function kartCard(m) {
     const x = krt(m);
     if (!x || !x.u) return "";
@@ -1489,9 +1497,9 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
         return `<tr class="${rs ? "b" + rs : ""}${sg ? " sgrow" : ""}"><td><span class="opt">${bfavBtn(m.id, k)}${sg ? `<b>${esc(mkName(k))}</b>` : esc(mkName(k))}</span></td><td class="num">${sg ? `<b>${pc(p)}</b>` : pc(p)}</td><td class="num">${kupBtn(m, k, iddO(m, k))}</td><td>${sg ? '<span class="sgt">Sinyal</span>' : rs ? "" : "—"}${rs ? ` <span class="rs r${rs}">${BST[rs][0]}</span>` : ""}</td></tr>`;
       };
     return `<section class="pick krc"><div class="lb"><span>Kart tahmini</span><span class="conf ${S ? "c3" : "c1"}">${S ? esc(mkName(S.k)) : "net sinyal yok"}</span></div>
-<div class="pk"><b class="num">${f1(x.m[0] + x.m[1])}</b><span>beklenen kart puanı${R ? ` · <em>maçta ${R[0] + R[1]}</em>` : ""}</span></div>
+<div class="pk"><b class="num">${f1(x.m[0] + x.m[1])}</b><span>beklenen kart puanı${R ? ` · <em>maçta ${R[0] + R[1]}</em>` : ""}</span></div>${kartRef(x, st)}
 <table class="stt" style="margin-top:10px"><thead><tr><th>Seçenek</th><th>Olasılık</th><th>${esc(osrc(m))}</th><th>Durum</th></tr></thead><tbody>${["2.5", "3.5", "4.5", "5.5"].map(row).join("")}</tbody></table>
-<p class="hint">Sarı kart 1, kırmızı kart 2 sayılır. Sinyal: 3,5 ya da 4,5 çizgisinde %70 ve üstü, iddaa'da oranı açık seçenek. <button class="sgo" data-ft="gecmis">Canlı kart testi →</button></p></section>`;
+<p class="hint">Sarı kart 1, kırmızı kart 2 sayılır. Sinyal: 3,5 ya da 4,5 çizgisinde %70 ve üstü, iddaa'da oranı açık seçenek. Hakem belliyse, bu ve geçen sezonki kart ortalaması lig ortalamasıyla karşılaştırılıp tahmine eklenir. <button class="sgo" data-ft="gecmis">Canlı kart testi →</button></p></section>`;
   }
   /* Ana sayfa: günün sinyalleri — gol, taraf ve kart sinyalleri tek listede; kart ayrı satır ve farklı tonda (25 Aralık) */
   function banko(DM) {
