@@ -4,6 +4,7 @@ define('IKO', 1);
 header('Content-Type: application/javascript; charset=utf-8');
 header('Cache-Control: no-cache, no-store, max-age=0');
 require __DIR__ . '/lib.php';
+require __DIR__ . '/kart.php';
 /* 21 Aralık hız: hafif istekler ve 60 saniyelik çıktı önbelleği */
 $OUT = __DIR__ . '/cache/out.js';
 if (isset($_GET['today'])) { echo json_encode(['today' => today()]); exit; }
@@ -54,6 +55,7 @@ try {
     catch (Throwable $e) { try { $s = db()->prepare("SELECT id,o25,o35,u25,u35,kgv,kgy FROM odds WHERE id IN ($in)"); $s->execute($ids); } catch (Throwable $e2) { $s = db()->prepare("SELECT id,o25,o35,u25,u35 FROM odds WHERE id IN ($in)"); $s->execute($ids); } }
     foreach ($s as $r) { $o = []; foreach (['o25' => 'Üst 2.5', 'o35' => 'Üst 3.5', 'u25' => 'Alt 2.5', 'u35' => 'Alt 3.5', 'kgv' => 'KG Var', 'kgy' => 'KG Yok', 'ms1' => '1', 'msx' => 'X', 'ms2' => '2', 'c1x' => '1X', 'c12' => '12', 'cx2' => 'X2'] as $c => $k) if (isset($r[$c]) && $r[$c] !== null) $o[$k] = (float)$r[$c]; if ($o) $idd[$r['id']] = $o; }
   }
+  $KR = []; try { if ($ids) $KR = kart_out($ids); } catch (Throwable $e) { }
   $built = (int)($B['built'] ?? 0); $ir = (int)meta('iddaa_read'); $lv = (int)meta('t_live_ok');
   $day = [
     'today' => $t0, 'days' => $days,
@@ -75,7 +77,7 @@ try {
     foreach ($s as $r) $TP[$r['id']] = ['k' => $r['k'], 'n' => $r['note'], 'by' => $r['by_'], 'at' => (int)$r['upd']]; } catch (Throwable $e) { }
   $BT = json_decode(@file_get_contents(__DIR__ . '/backtest.json'), true);
   $KC = []; foreach (all_sources() as $k => $src) if (!ext_src($src) && comp_name($k) !== '') $KC[comp_name($k)] = $src;
-  $P = ['bt' => $BT, 'day' => $day, 'iddsrc' => $ir ? 'iddaa.com bülteni · ' . gunay($ir) . ' ' . date('H:i', $ir) : '', 'm' => $B['m'], 'f' => (object)$B['f'], 'nm' => (object)$B['nm'], 'gs' => (object)$B['gs'], 'ha' => (object)$B['ha'], 'st' => (object)$B['st'], 'stk' => (object)$B['stk'], 'stsrc' => (object)$B['stsrc'], 'xg' => (object)($B['xg'] ?? []), 'xgavg' => (object)($B['xgavg'] ?? []), 'sh' => (object)($B['sh'] ?? []), 'cal' => $B['cal'] ?? null, 'lu' => (object)($B['lu'] ?? []), 'ab' => (object)($B['ab'] ?? []), 'live' => (object)$live, 'idd' => (object)$idd, 'ie' => $IE, 'mk' => $MK, 'tips' => (object)$TP, 'ix' => $IX, 'lz' => $LZ, 'kc' => $KC];
+  $P = ['bt' => $BT, 'day' => $day, 'iddsrc' => $ir ? 'iddaa.com bülteni · ' . gunay($ir) . ' ' . date('H:i', $ir) : '', 'm' => $B['m'], 'f' => (object)$B['f'], 'nm' => (object)$B['nm'], 'gs' => (object)$B['gs'], 'ha' => (object)$B['ha'], 'st' => (object)$B['st'], 'stk' => (object)$B['stk'], 'stsrc' => (object)$B['stsrc'], 'xg' => (object)($B['xg'] ?? []), 'xgavg' => (object)($B['xgavg'] ?? []), 'sh' => (object)($B['sh'] ?? []), 'cal' => $B['cal'] ?? null, 'lu' => (object)($B['lu'] ?? []), 'ab' => (object)($B['ab'] ?? []), 'live' => (object)$live, 'idd' => (object)$idd, 'ie' => $IE, 'mk' => $MK, 'tips' => (object)$TP, 'ix' => $IX, 'lz' => $LZ, 'kc' => $KC, 'kr' => (object)$KR];
   $json = json_encode($P, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
 } catch (Throwable $e) {
   $cacheOk = false;
@@ -85,6 +87,7 @@ try {
 ?>
 /* ikiellioran · otomatik veri (data.php) */
 (function (B) {
+  window.KRT = {};
   if (typeof DAY == "undefined") return;
   Object.assign(DAY, B.day);
   DAY.today = B.day.today;
@@ -124,6 +127,7 @@ try {
       if (B.live[m.id] && (!LIVE[d.id] || LIVE[d.id].st != "post")) LIVE[d.id] = B.live[m.id];
       /* iddaa oranı varsa her zaman onu kullan (geçmiş maçta: maç başlamadan önce okunan son oran) */
       if (B.idd[m.id]) { IDD[d.id] = B.idd[m.id]; IDDS[d.id] = "iddaa"; }
+      if (B.kr && B.kr[m.id]) KRT[d.id] = B.kr[m.id];
       return;
     }
     if (M.some(function (s) { return s.id == m.id; })) return;
@@ -135,6 +139,7 @@ try {
     if (B.ab[m.id] && typeof AB != "undefined") AB[m.id] = B.ab[m.id];
     if (B.live[m.id]) LIVE[m.id] = B.live[m.id];
     if (B.idd[m.id]) { IDD[m.id] = B.idd[m.id]; IDDS[m.id] = "iddaa"; }
+    if (B.kr && B.kr[m.id]) KRT[m.id] = B.kr[m.id];
   });
   /* Mackolik skorları: aynı gün, iki takım adı (ya da aynı saat + bir takım) tutan maça yazılır */
   (B.mk || []).forEach(function (r) {
@@ -174,6 +179,8 @@ try {
       if (r && r[4]) { IDD[s.id] = r[4]; IDDS[s.id] = "iddaa"; }
     });
   }
+  /* kart oranları (kupon ve maç sayfası için) aynı oran listesine eklenir */
+  Object.keys(KRT).forEach(function (id) { if (KRT[id].o && typeof IDD != "undefined") { IDD[id] = Object.assign({}, IDD[id], KRT[id].o); IDDS[id] = IDDS[id] || "iddaa"; } });
   Object.assign(HA, B.ha);
   Object.assign(ST, B.st);
   Object.assign(STK, B.stk);

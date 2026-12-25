@@ -36,6 +36,8 @@ try {
     out(['espn_mac' => (int)$q->fetchColumn(), 'kalan' => $kalan, 'okunan' => (int)$r['n'], 'kartli' => (int)$r['v'], 'hakemli' => (int)$r['h'], 'ilk' => $r['a'] ? date('Y-m-d', $r['a']) : null, 'son' => $r['b'] ? date('Y-m-d', $r['b']) : null, 'ort_sari' => $r['y'] !== null ? round((float)$r['y'], 2) : null, 'ort_kirmizi' => $r['k'] !== null ? round((float)$r['k'], 3) : null, 'son_calisma' => json_decode(meta('cards_last') ?: 'null', true)]);
     exit;
   }
+  /* kart sinyallerinin canlı testi (25 Aralık) */
+  if ($a === 'karttest') { header('Cache-Control: public, max-age=300'); out(kart_ozet()); exit; }
   /* Geçmiş sayfası (23 Aralık): son 20 günün kör yeniden hesaplanmış maçları; dosya yoksa bir kez burada üretilir */
   if ($a === 'gecmis') {
     $f = __DIR__ . '/cache/gecmis.json';

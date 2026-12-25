@@ -2,6 +2,7 @@
 /* ikiellioran · güncelleme işleri: fikstür/sonuç (full), iddaa oranları (odds), canlı skor (live) ve gol modeli. Doğrudan açılmaz. */
 if (!defined('IKO')) { http_response_code(403); exit; }
 require_once __DIR__ . '/lib.php';
+require_once __DIR__ . '/kart.php';
 
 /* ================= Zamanı gelen işler ================= */
 function run_due($force = '') {
@@ -48,6 +49,10 @@ function run_due($force = '') {
   /* kart verisi (24 Aralık): 5 dakikada bir küçük parça (en çok 80 maç, 90 saniye) */
   if (($force === 'cards' || $now - (int)meta('t_cards') >= 300) && lock_get('cards', 300)) {
     meta('t_cards', $now); $r = job_cards($force === 'cards' ? 150 : 80); lock_free('cards'); if ($r) $out[] = $r;
+  }
+  /* kart sinyalleri (25 Aralık): tahmin, iddaa kart oranı ve sonuç, 20 dakikada bir */
+  if (($force === 'kart' || $now - (int)meta('t_kart') >= 1200) && lock_get('kart', 300)) {
+    meta('t_kart', $now); try { $r = job_kart(); } catch (Throwable $e) { $r = 'kart sinyal: hata'; logm($r . ' ' . $e->getMessage()); } lock_free('kart'); if ($r) $out[] = $r;
   }
   /* Mackolik/Sahadan skorları: son 2 gün + bugün, 3 dakikada bir (ESPN'e ulaşılamasa da sonuçlar gelsin) */
   if (($force === 'mack' || $force === 'live' || $now - (int)meta('t_mack') >= 170) && lock_get('mack', 120)) {
@@ -416,7 +421,7 @@ function job_odds() {
   odds_cache($E, $now);
   migrate();
   $q = db()->prepare('INSERT INTO odds(id,o25,o35,u25,u35,kgv,kgy,ms1,msx,ms2,c1x,c12,cx2,rd) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE o25=VALUES(o25),o35=VALUES(o35),u25=VALUES(u25),u35=VALUES(u35),kgv=VALUES(kgv),kgy=VALUES(kgy),ms1=VALUES(ms1),msx=VALUES(msx),ms2=VALUES(ms2),c1x=VALUES(c1x),c12=VALUES(c12),cx2=VALUES(cx2),rd=VALUES(rd)');
-  $hit = 0; $used = [];
+  $hit = 0; $used = []; $KI = [];
   foreach ($G as $g) {
     $best = null; $bs = 0;
     foreach ($E as $e) {
@@ -425,10 +430,11 @@ function job_odds() {
       $b = max(iddaa_side($e['an'], $g['away']), $g['ar'] ? iddaa_side($e['an'], $g['ar']) : 0); if (!$b) continue;
       if ($a + $b > $bs) { $bs = $a + $b; $best = $e; }
     }
-    if ($best) $used[$best['i']] = 1;
+    if ($best) { $used[$best['i']] = 1; $KI[$g['id']] = $best['i']; }
     if ($best && $best['o']) { $q->execute([$g['id'], $best['o']['Üst 2.5'] ?? null, $best['o']['Üst 3.5'] ?? null, $best['o']['Alt 2.5'] ?? null, $best['o']['Alt 3.5'] ?? null, $best['o']['KG Var'] ?? null, $best['o']['KG Yok'] ?? null, $best['o']['1'] ?? null, $best['o']['X'] ?? null, $best['o']['2'] ?? null, $best['o']['1X'] ?? null, $best['o']['12'] ?? null, $best['o']['X2'] ?? null, $now]); $hit++; }
   }
   meta('iddaa_read', $now);
+  meta('kart_ids', json_encode((object)$KI)); /* kart oranları için iddaa maç numaraları (kart.php) */
   $nx = idd_rest($E, $used, $now);
   $m = 'odds: ' . count($G) . ' maçın ' . $hit . "'inde iddaa oranı · bültenin geri kalanı $nx maç";
   logm($m);

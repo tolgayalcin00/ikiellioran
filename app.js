@@ -662,10 +662,12 @@ ${lbN(bar, rows.length, "takım")}
 <div class="karne k3 gsum">${cell(`${T.w}/${T.s}`, "<em>Tutan</em>sinyal")}${cell(T.s ? "%" + rt(T) : "—", "<em>İsabet</em>tüm sinyaller")}${cell(od(T.os, T.on), `<em>Oran</em>ortalama${T.on && T.on < T.s ? ` · ${T.on} sinyalde` : ""}`)}</div>
 <div class="karne gsum2">${cell(`${T.g[1]}/${T.g[0]}`, `<em>Gol</em>${T.g[0] ? "%" + Math.round((T.g[1] / T.g[0]) * 100) : "—"}`)}${cell(`${T.t[1]}/${T.t[0]}`, `<em>Taraf</em>${T.t[0] ? "%" + Math.round((T.t[1] / T.t[0]) * 100) : "—"}`)}</div>
 <div class="sec gcmp"><h3>Kural karşılaştırması</h3><table class="stt"><thead><tr><th>Kural</th><th>Sinyal</th><th>Tutan</th><th>İsabet</th></tr></thead><tbody><tr><td class="nohi"><b>Yeni</b><small>gol ≥ %70 · MS ≥ %70</small></td><td class="num">${T.s}</td><td class="num">${T.w}</td><td class="num"><b>${T.s ? "%" + rt(T) : "—"}</b></td></tr><tr><td class="nohi">Eski<small>gol ≥ %67 · MS ≥ %60</small></td><td class="num">${OLD.s}</td><td class="num">${OLD.w}</td><td class="num">${OLD.s ? "%" + Math.round((OLD.w / OLD.s) * 100) : "—"}</td></tr></tbody></table><p class="hint">Dönemin iki yarısı ayrı ayrı · yeni: ${pq(NEW2.a)} ve ${pq(NEW2.b)} · eski: ${pq(OLD.a)} ve ${pq(OLD.b)}. Yeni kural 24 Aralık'ta geçerli oldu; önümüzdeki günlerde iki kuralın farkı burada izlenebilir.</p></div>
+<div id="ktest"></div>
 <div class="sec"><h3>Tarihe göre</h3><div class="ghd">${sh("Gün", "g", "d")}${sh("Maç", "n", "d")}${sh("Sinyal", "s", "d")}${sh("Tutan", "w", "d")}${sh("İsabet", "r", "d")}</div>${dayRows}<p class="hint">Bir güne dokununca o günün sinyalleri ve skorları açılır.</p></div>
 <div class="sec"><h3>Lige göre</h3><table class="stt"><thead><tr>${sh("Turnuva", "c", "l", "th")}${sh("Sinyal", "s", "l", "th")}${sh("Tutan", "w", "l", "th")}${sh("İsabet", "r", "l", "th")}${sh("Ort. oran", "o", "l", "th")}</tr></thead><tbody>${lgRows || `<tr><td colspan="5">Sinyal yok.</td></tr>`}</tbody></table>${nos ? `<p class="hint">${nos} turnuvada bu dönemde sinyal çıkmadı.</p>` : ""}</div>
 <p class="hint">Oranlar iddaa'dan; yalnızca oranı kayıtlı sinyaller ortalamaya girer. Tahmin hesabında oran, xG ve sakat/cezalı bilgisi kullanılmadı. 5'ten az sinyalli satırlar renklendirilmez. Rapor günde bir kez yenilenir.</p></section>${footHTML()}</div>`;
     wire();
+    kartTest();
     if (gecmisPage.open) app.querySelectorAll(".gday").forEach((d) => gecmisPage.open.has(d.dataset.g) && (d.open = true));
     app.querySelectorAll("[data-gs]").forEach(
       (b) =>
@@ -683,6 +685,34 @@ ${lbN(bar, rows.length, "takım")}
           if (f) f.focus({ preventScroll: true });
         }),
     );
+  }
+
+  /* Geçmiş sayfasında kart sinyallerinin canlı testi (25 Aralık): maç öncesi donan tahmin ve oranla */
+  let KTS = null;
+  function kartTest() {
+    const el = document.getElementById("ktest");
+    if (!el) return;
+    if (!KTS) {
+      fetch("api.php?a=karttest")
+        .then((r) => r.json())
+        .then((j) => {
+          if (j && j.o) (KTS = j), kartTest();
+        })
+        .catch(() => {});
+      return;
+    }
+    const O = KTS.o,
+      br = (x) => (x > 0 ? "+" : "") + x.toFixed(2).replace(".", ","),
+      row = (n, s, z) => `<tr><td class="nohi">${n}<small>${s}</small></td><td class="num">${z.w}/${z.n}</td><td class="num">${z.n ? `%${Math.round((z.w / z.n) * 100)}<small>bekl. %${Math.round((z.p / z.n) * 100)}</small>` : "—"}</td><td class="num">${z.n ? oddf(z.o / z.n) : "—"}</td><td class="num">${z.n ? br(z.k) : "—"}</td></tr>`;
+    el.innerHTML = `<div class="sec ktb"><h3>Kart sinyalleri · canlı test</h3>${
+      O.t.n || O.s.n
+        ? `<table class="stt"><thead><tr><th>Bahis</th><th>Tutan</th><th>İsabet</th><th>Ort. oran</th><th>Kâr</th></tr></thead><tbody>${row("<b>Toplam</b>", "sinyal ≥ %70", O.t)}${row("Toplam", "≥ %75", O.t75)}${row("Taraf", "test ≥ %50", O.s)}</tbody></table>${
+            KTS.l.length
+              ? `<details class="gday"><summary class="kts">Son kart sinyalleri <span class="num">${KTS.l.length}</span></summary><ol class="glist">${KTS.l.map((e) => `<li class="${e.w ? "w" : "l"}"><span class="gxt num">${esc(e.t)}</span><span class="gxm"><b>${esc(e.h)} – ${esc(e.a)}</b><small>${esc(dayShort(e.g))} · ${esc(e.c)} · <span class="ktx">${esc(mkName(e.k))}</span> · ${pc(e.p)} · oran ${oddf(e.o)} · kart ${e.r[0]}–${e.r[1]}</small></span><span class="gxr">${e.w ? "✓" : "✗"}</span></li>`).join("")}</ol></details>`
+              : ""
+          }`
+        : `<p class="emptyp">Test 25 Aralık'ta başladı, henüz sonuçlanan kart sinyali yok.</p>`
+    }<p class="hint">Tahmin ve iddaa oranı maç başlarken donar, sonuç maçtan birkaç saat sonra yazılır. Kâr, her seçime 1 birim konduğu varsayımıyla. ${KTS.bek ? `${KTS.bek} sinyal sonuç bekliyor. ` : ""}Bu sayılar üstteki gol ve taraf toplamına katılmaz.</p></div>`;
   }
 
   /* ===== Model doğruluğu sayfası ===== */
@@ -1188,9 +1218,12 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
      Listede gösterilen tüm sinyaller (gol + taraf) sayılır: tutan / sonuçlanan ve sinyallerin ortalama iddaa oranı. */
   function karne(d) {
     const ref = d && d < DAY.today ? d : yday();
-    let n = 0, w = 0, os = 0, on = 0, wp = 1, wn = 0;
+    let n = 0, w = 0, os = 0, on = 0, wp = 1, wn = 0, kn = 0, kw = 0;
     M.forEach((m) => {
       if ((m.g || DAY.today) != ref) return;
+      /* kart sinyalleri ayrı sayılır (25 Aralık) */
+      const ks = kartSig(m);
+      if (ks && (ks.r == "W" || ks.r == "L")) (kn++, ks.r == "W" && kw++);
       sigItems(m).forEach((x) => {
         const r = evalBet(x.k, stOf(m)),
           o = iddO(m, x.k);
@@ -1200,12 +1233,12 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
         if (r == "W" && o) (wp *= o, wn++);
       });
     });
-    if (!n && !on) return "";
+    if (!n && !on && !kn) return "";
     const it = (v, l) => `<div><b class="num">${v}</b><span>${l}</span></div>`,
       big = (x) => (x >= 1000 ? Math.round(x).toLocaleString("tr-TR") : oddf(x));
     /* 24 Aralık: tek satırlık ince şerit; geçmiş günde gün adı zaten başlıkta yazdığından yalnızca bugün/ileri günlerde "dün" yazılır */
     const L1 = ref == d ? "" : "dün ";
-    return `<div class="karne k3 kln">${it(n ? `${w}/${n}` : "—", `${L1}tutan`)}${it(on ? oddf(os / on) : "—", "ort. oran")}${it(wn ? big(wp) : "—", "çarpım")}</div>`;
+    return `<div class="karne k3 kln">${it(n ? `${w}/${n}` : "—", `${L1}tutan`)}${it(on ? oddf(os / on) : "—", "ort. oran")}${it(wn ? big(wp) : "—", "çarpım")}${kn ? `<div class="ktx"><b class="num">${kw}/${kn}</b><span>kart</span></div>` : ""}</div>`;
   }
 
 
@@ -1264,7 +1297,7 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
   function sigRow(m, k, p, o, r, H, BD) {
     const st = stOf(m),
       sc = st && st.s && st.st != "pre" ? `${st.s[0]}-${st.s[1]}` : "";
-    return `<li class="sgr${r ? " b" + r : ""}${SIDEK.has(k) ? " tf" : ""}" style="--p:${Math.round(Math.min(1, Math.max(0, p)) * 100)}%"><button class="srw" data-id="${m.id}" style="--c1:${barCol(m, r == "W" || r == "L" ? r : null)}" aria-label="${esc(mkName(k))}, ${esc(m.h)} – ${esc(m.a)}${r ? ", " + BST[r][0] : ""} analizini aç"><span class="stm">${m.t ? esc(m.t) : ""}</span><span class="sk">${esc(mkName(k))}<small><span class="skt">${m.t ? esc(m.t) : ""}</span>${BD != null ? BD : lgBadge(m)}</small></span><span class="sm" title="${esc(comp(m))}"><b><span>${esc(m.h)}</span>${sc ? `<em>${st.s[0]}</em>` : ""}</b><b><span>${esc(m.a)}</span>${sc ? `<em>${st.s[1]}</em>` : ""}</b></span><span class="sp num">${pc(p)}</span><span class="so num">${sgKup(m, k, o)}</span><span class="sr${r ? " r" + r : ""}">${r ? BST[r][1] : ""}</span></button>${bfavBtn(m.id, k)}<span class="pbar" aria-hidden="true"><i style="width:${Math.round(Math.min(1, Math.max(0, p)) * 100)}%"></i></span></li>`;
+    return `<li class="sgr${r ? " b" + r : ""}${SIDEK.has(k) ? " tf" : /^Kart /.test(k) ? " kt" : ""}" style="--p:${Math.round(Math.min(1, Math.max(0, p)) * 100)}%"><button class="srw" data-id="${m.id}" style="--c1:${barCol(m, r == "W" || r == "L" ? r : null)}" aria-label="${esc(mkName(k))}, ${esc(m.h)} – ${esc(m.a)}${r ? ", " + BST[r][0] : ""} analizini aç"><span class="stm">${m.t ? esc(m.t) : ""}</span><span class="sk">${esc(mkName(k))}<small><span class="skt">${m.t ? esc(m.t) : ""}</span>${BD != null ? BD : lgBadge(m)}</small></span><span class="sm" title="${esc(comp(m))}"><b><span>${esc(m.h)}</span>${sc ? `<em>${st.s[0]}</em>` : ""}</b><b><span>${esc(m.a)}</span>${sc ? `<em>${st.s[1]}</em>` : ""}</b></span><span class="sp num">${pc(p)}</span><span class="so num">${sgKup(m, k, o)}</span><span class="sr${r ? " r" + r : ""}">${r ? BST[r][1] : ""}</span></button>${bfavBtn(m.id, k)}<span class="pbar" aria-hidden="true"><i style="width:${Math.round(Math.min(1, Math.max(0, p)) * 100)}%"></i></span></li>`;
   }
   /* aynı maçın birden çok sinyali tek satırda (20 Aralık) */
   function sigRowG(m, IT) {
@@ -1430,23 +1463,57 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
     /* 23 Aralık: maçta iki sinyal varsa yalnızca olasılığı yüksek olan gösterilir (eşitlikte gol) */
     return o.length > 1 ? [o.reduce((a, b) => (b.p > a.p ? b : a))] : o;
   }
-  /* Ana sayfa: günün sinyalleri — gol ve taraf sinyalleri tek listede (22 Aralık) */
+  /* ===== Kart (25 Aralık): tahmin, oran ve sinyal sunucudan gelir (kart.php); maç başlayınca donar ===== */
+  const kartP = (m, k) => {
+    const x = krt(m),
+      c = k.match(/^Kart (Üst|Alt) (\d\.\d)$/);
+    if (!x || !x.u) return null;
+    if (c) return x.u[c[2]] == null ? null : c[1] == "Üst" ? x.u[c[2]] : 1 - x.u[c[2]];
+    return x.w ? x.w[k.slice(5)] : null;
+  };
+  const kartSig = (m) => {
+    const x = krt(m);
+    return x && x.s ? { t: "k", k: x.s[0], p: x.s[1], o: iddO(m, x.s[0]), r: evalBet(x.s[0], stOf(m)) } : null;
+  };
+  /* maç sayfası: beklenen kart, 2,5–5,5 çizgileri ve hangi takımın daha çok kart göreceği */
+  function kartCard(m) {
+    const x = krt(m);
+    if (!x || !x.u) return "";
+    const S = kartSig(m),
+      st = stOf(m),
+      R = st && st.kr,
+      row = (l) => {
+        const k = (x.u[l] >= 0.5 ? "Kart Üst " : "Kart Alt ") + l,
+          sg = S && S.k == k,
+          p = kartP(m, k),
+          rs = evalBet(k, st);
+        return `<tr class="${rs ? "b" + rs : ""}${sg ? " sgrow" : ""}"><td><span class="opt">${bfavBtn(m.id, k)}${sg ? `<b>${esc(mkName(k))}</b>` : esc(mkName(k))}</span></td><td class="num">${sg ? `<b>${pc(p)}</b>` : pc(p)}</td><td class="num">${kupBtn(m, k, iddO(m, k))}</td><td>${sg ? '<span class="sgt">Sinyal</span>' : rs ? "" : "—"}${rs ? ` <span class="rs r${rs}">${BST[rs][0]}</span>` : ""}</td></tr>`;
+      };
+    return `<section class="pick krc"><div class="lb"><span>Kart tahmini</span><span class="conf ${S ? "c3" : "c1"}">${S ? esc(mkName(S.k)) : "net sinyal yok"}</span></div>
+<div class="pk"><b class="num">${f1(x.m[0] + x.m[1])}</b><span>beklenen kart puanı${R ? ` · <em>maçta ${R[0] + R[1]}</em>` : ""}</span></div>
+<table class="stt" style="margin-top:10px"><thead><tr><th>Seçenek</th><th>Olasılık</th><th>${esc(osrc(m))}</th><th>Durum</th></tr></thead><tbody>${["2.5", "3.5", "4.5", "5.5"].map(row).join("")}</tbody></table>
+${x.w ? `<p class="gdh" style="margin-top:14px">Hangi takım daha çok kart görür?</p><div class="sdlg"><span><b class="num">${pc(x.w["1"])}</b>${esc(m.h)}</span><span><b class="num">${pc(x.w.X)}</b>Eşit</span><span><b class="num">${pc(x.w["2"])}</b>${esc(m.a)}</span></div>` : ""}
+<p class="hint">Sarı kart 1, kırmızı kart 2 sayılır. Sinyal: 3,5 ya da 4,5 çizgisinde %70 ve üstü, iddaa'da oranı açık seçenek. Hangi takımın daha çok kart göreceği testte tutarlı çıkmadığı için sinyal verilmez. <button class="sgo" data-ft="gecmis">Canlı kart testi →</button></p></section>`;
+  }
+  /* Ana sayfa: günün sinyalleri — gol, taraf ve kart sinyalleri tek listede; kart ayrı satır ve farklı tonda (25 Aralık) */
   function banko(DM) {
     if (!DM.length) return "";
     const BM = new Map(),
       add = (m, it) => (BM.has(m.id) ? BM.get(m.id) : BM.set(m.id, { m, it: [] }).get(m.id)).it.push(it);
     DM.forEach((m) => sigItems(m).forEach((x) => add(m, { ...x, o: iddO(m, x.k), r: evalBet(x.k, stOf(m)) })));
-    const all = [...BM.values()],
+    const KS = DM.map((m) => ({ m, x: kartSig(m) })).filter((z) => z.x).map((z) => ({ m: z.m, it: [z.x] })),
+      nM = new Set([...BM.keys(), ...KS.map((z) => z.m.id)]).size,
+      all = [...BM.values(), ...KS],
       nG = all.filter((x) => x.it.some((i) => i.t == "g")).length,
       nS = all.filter((x) => x.it.some((i) => i.t == "s")).length;
-    const head = `<div class="bnh"><h2>${day == DAY.today ? "Günün sinyalleri" : esc(dayShort(day)) + " · sinyaller"}</h2><span>${all.length ? `${all.length}/${DM.length} maçta sinyal · ${nG} gol, ${nS} taraf` : "Bu gün sinyal yok."}</span></div>`;
+    const head = `<div class="bnh"><h2>${day == DAY.today ? "Günün sinyalleri" : esc(dayShort(day)) + " · sinyaller"}</h2><span>${all.length ? `${nM}/${DM.length} maçta sinyal · ${nG} gol, ${nS} taraf${KS.length ? `, <em class="ktx">${KS.length} kart</em>` : ""}` : "Bu gün sinyal yok."}</span></div>`;
     const kar = karne(day);
     if (!all.length) return `<section class="bnk">${head}${kar}</section>`;
     /* 24 Aralık: filtre çubuğu yok; sıralama sütun başlıklarından */
     const st = sgState("sig");
     all.forEach((x) => (x.p = Math.max(...x.it.map((i) => i.p))));
     const R = sgSort(all, st, (x) => ({ m: x.m, p: x.p, o: Math.max(0, ...x.it.map((i) => i.o || 0)) }));
-    const row = (x) => (x.it.length == 1 ? sigRow(x.m, x.it[0].k, x.it[0].p, x.it[0].o, x.it[0].r, null, x.it[0].t == "s" ? sideBadge(x.m) : null) : sigRowG(x.m, x.it));
+    const row = (x) => (x.it.length == 1 ? sigRow(x.m, x.it[0].k, x.it[0].p, x.it[0].o, x.it[0].r, null, x.it[0].t == "s" ? sideBadge(x.m) : x.it[0].t == "k" ? "" : null) : sigRowG(x.m, x.it));
     const grp = `${sgHead(st, "sig")}<ol class="sgo2">${R.map(row).join("")}</ol>`;
     return `<section class="bnk">${head}${kar}${grp}</section>`;
   }
@@ -1743,7 +1810,13 @@ ${(() => {
 
   /* ===== canlı skor ve tahmin kontrolü ===== */
   const LV2 = {};
-  const stOf = (m) => LV2[m.id] || (typeof LIVE != "undefined" && LIVE[m.id]) || null;
+  /* biten maçta kart puanı (sarı 1, kırmızı 2) varsa duruma eklenir: kart bahisleri bununla sonuçlanır */
+  const krt = (m) => (typeof KRT != "undefined" && KRT[m.id]) || null;
+  const stOf = (m) => {
+    const s = LV2[m.id] || (typeof LIVE != "undefined" && LIVE[m.id]) || null,
+      k = s && s.st == "post" ? krt(m) : null;
+    return k && k.r ? { ...s, kr: k.r } : s;
+  };
 
   const EVI = { g: "⚽", o: "⚽", p: "⚽", y: '<span class="cd y"></span>', r: '<span class="cd r"></span>' };
   function evList(m) {
@@ -1773,9 +1846,16 @@ ${(() => {
       a,
       dec = fin,
       key = k;
-    let mm = k.match(/^(Korner|Kart) (Üst|Alt) (\d+\.\d)$/);
+    /* 25 Aralık: kart bahsi yalnızca maç bitip kart puanı gelince sonuçlanır */
+    let mm = k.match(/^Kart (1|X|2)$/);
     if (mm) {
-      const v = mm[1] == "Korner" ? st.c : st.y;
+      if (!fin || !st.kr) return null;
+      const [x, y] = st.kr;
+      return (mm[1] == "1" ? x > y : mm[1] == "2" ? y > x : x == y) ? "W" : "L";
+    }
+    mm = k.match(/^(Korner|Kart) (Üst|Alt) (\d+\.\d)$/);
+    if (mm) {
+      const v = mm[1] == "Korner" ? st.c : fin ? st.kr : null;
       if (!v) return null;
       const t = v[0] + v[1],
         n = +mm[3];
@@ -2139,6 +2219,7 @@ ${list ? `<div class="ab"><h4>Önemli eksikler</h4><ul>${list.length ? list.map(
   const mkName = (k) => {
     const ck = k.match(/^(Korner|Kart) (Üst|Alt) (\d+)\.(\d)$/);
     if (ck) return `${ck[1]} ${ck[3]},${ck[4]} ${ck[2]}`;
+    if (/^Kart (1|X|2)$/.test(k)) return { 1: "Ev daha çok kart", X: "Kart eşit", 2: "Dep. daha çok kart" }[k.slice(5)];
     if (/^İY /.test(k)) {
       const r = k.slice(3);
       return "İY " + (MKN[r] || (/^(Üst|Alt) /.test(r) ? r.replace(/^(Üst|Alt) (\d)\.(\d)/, "$2,$3 $1") : r));
@@ -3087,7 +3168,7 @@ ${
     if (!tabs.some((t) => t[0] == tab)) tab = "ozet";
     const pane =
       tab == "ozet"
-        ? `<div id="pkx">${pickCard(m)}</div><div id="sdx">${sideCard(m)}</div>${custom ? "" : (histSec(m) || emptyPane("Takımların maçlarında gol", "Bu maç için takımların gol istatistiği yok (kupa ya da Avrupa maçı).")) + modelSec(m)}<div id="smx">${summary(m, !custom)}</div>`
+        ? `<div id="pkx">${pickCard(m)}</div><div id="sdx">${sideCard(m)}</div>${custom ? "" : kartCard(m)}${custom ? "" : (histSec(m) || emptyPane("Takımların maçlarında gol", "Bu maç için takımların gol istatistiği yok (kupa ya da Avrupa maçı).")) + modelSec(m)}<div id="smx">${summary(m, !custom)}</div>`
         : tab == "ozel"
           ? special(m)
           : tab == "puan"
@@ -3736,7 +3817,7 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
     true,
   );
   /* ===== Kupon kurma (22 Aralık) ===== */
-  const legP = (m, k) => (SIDEK.has(k) ? sideP(m)[k] : /^(Üst|Alt) \d/.test(k) ? pOf(goalPred(m), k) : k == "KG Var" ? kgP(m) : k == "KG Yok" ? 1 - kgP(m) : null);
+  const legP = (m, k) => (/^Kart /.test(k) ? kartP(m, k) : SIDEK.has(k) ? sideP(m)[k] : /^(Üst|Alt) \d/.test(k) ? pOf(goalPred(m), k) : k == "KG Var" ? kgP(m) : k == "KG Yok" ? 1 - kgP(m) : null);
   const kupSave = () => lsS(KPK, JSON.stringify(KUP));
   let kupOpen = false;
   function kupToast(t) {
