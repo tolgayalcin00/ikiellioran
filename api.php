@@ -27,7 +27,13 @@ try {
     migrate7();
     $r = db()->query("SELECT COUNT(*) n, SUM(ok) v, SUM(ref IS NOT NULL) h, MIN(CASE WHEN ok=1 THEN ts END) a, MAX(CASE WHEN ok=1 THEN ts END) b, AVG(CASE WHEN ok=1 THEN yh+ya END) y, AVG(CASE WHEN ok=1 THEN rh+ra END) k FROM cards")->fetch();
     $q = db()->prepare("SELECT COUNT(*) FROM games WHERE id LIKE 'e%' AND st='post' AND ts>=?"); $q->execute([season_start()]);
-    out(['espn_mac' => (int)$q->fetchColumn(), 'okunan' => (int)$r['n'], 'kartli' => (int)$r['v'], 'hakemli' => (int)$r['h'], 'ilk' => $r['a'] ? date('Y-m-d', $r['a']) : null, 'son' => $r['b'] ? date('Y-m-d', $r['b']) : null, 'ort_sari' => $r['y'] !== null ? round((float)$r['y'], 2) : null, 'ort_kirmizi' => $r['k'] !== null ? round((float)$r['k'], 3) : null, 'son_calisma' => json_decode(meta('cards_last') ?: 'null', true)]);
+    /* kalan: kapsanan liglerde hiç okunmamış maç sayısı (job_cards ile aynı ölçüt); 0 olunca toplama bitmiştir */
+    $L = cards_leagues(all_sources()); $kalan = 0;
+    if ($L) {
+      $k = db()->prepare("SELECT COUNT(*) FROM games g LEFT JOIN cards c ON c.id=g.id WHERE g.id LIKE 'e%' AND g.st='post' AND g.lg IN (" . implode(',', array_fill(0, count($L), '?')) . ") AND g.ts>=? AND g.ts<? AND c.id IS NULL");
+      $k->execute(array_merge($L, [season_start(), time() - 3 * 3600])); $kalan = (int)$k->fetchColumn();
+    }
+    out(['espn_mac' => (int)$q->fetchColumn(), 'kalan' => $kalan, 'okunan' => (int)$r['n'], 'kartli' => (int)$r['v'], 'hakemli' => (int)$r['h'], 'ilk' => $r['a'] ? date('Y-m-d', $r['a']) : null, 'son' => $r['b'] ? date('Y-m-d', $r['b']) : null, 'ort_sari' => $r['y'] !== null ? round((float)$r['y'], 2) : null, 'ort_kirmizi' => $r['k'] !== null ? round((float)$r['k'], 3) : null, 'son_calisma' => json_decode(meta('cards_last') ?: 'null', true)]);
     exit;
   }
   /* Geçmiş sayfası (23 Aralık): son 20 günün kör yeniden hesaplanmış maçları; dosya yoksa bir kez burada üretilir */

@@ -126,15 +126,20 @@ function migrate7() {
 }
 /* Kart verisi toplama (24 Aralık): biten ESPN maçlarının detayını sırayla okur (en yeniden eskiye, çalışma başına en çok $per maç).
    Kaynak: boxscore istatistikleri (yellowCards, redCards, foulsCommitted); yoksa olay listesinden sayılır. Hakem: gameInfo.officials. */
+function cards_leagues($src) {
+  $L = []; foreach ($src as $lg => $sv) if ($sv !== '' && !ext_src($sv)) $L[] = $lg;
+  return $L;
+}
 function job_cards($per = 40) {
   migrate7();
   $now = time(); $src = all_sources(); $ss = season_start();
   /* 24 Aralık düzeltmesi: yalnızca ESPN'den beslenen ve hâlâ kapsanan ligler seçilir. Önceden kapsam dışı liglerin maçları
      (ör. çıkarılan U21/yedek ligler) her seferinde atlanıp listenin başında birikiyor, 400'lük pencere dolunca toplama duruyordu. */
-  $L = []; foreach ($src as $lg => $sv) if ($sv !== '' && !ext_src($sv)) $L[] = $lg;
+  $L = cards_leagues($src);
   if (!$L) return '';
+  /* 25 Aralık: hiç okunmamış maçlar önce gelir; kart verisi çıkmayanların yeniden denemesi sona kalır */
   $in = implode(',', array_fill(0, count($L), '?'));
-  $s = db()->prepare("SELECT g.id,g.lg,g.ts FROM games g LEFT JOIN cards c ON c.id=g.id WHERE g.id LIKE 'e%' AND g.st='post' AND g.lg IN ($in) AND g.ts>=? AND g.ts<? AND (c.id IS NULL OR (c.ok=0 AND c.tries<3 AND c.upd<?)) ORDER BY g.ts DESC LIMIT " . (int)($per * 2));
+  $s = db()->prepare("SELECT g.id,g.lg,g.ts FROM games g LEFT JOIN cards c ON c.id=g.id WHERE g.id LIKE 'e%' AND g.st='post' AND g.lg IN ($in) AND g.ts>=? AND g.ts<? AND (c.id IS NULL OR (c.ok=0 AND c.tries<3 AND c.upd<?)) ORDER BY (c.id IS NOT NULL), g.ts DESC LIMIT " . (int)($per * 2));
   $s->execute(array_merge($L, [$ss, $now - 3 * 3600, $now - 6 * 3600]));
   $q = db()->prepare('INSERT INTO cards(id,lg,ts,yh,ya,rh,ra,fh,fa,ref,ok,tries,upd) VALUES(?,?,?,?,?,?,?,?,?,?,?,1,?) ON DUPLICATE KEY UPDATE yh=VALUES(yh),ya=VALUES(ya),rh=VALUES(rh),ra=VALUES(ra),fh=VALUES(fh),fa=VALUES(fa),ref=VALUES(ref),ok=VALUES(ok),tries=tries+1,upd=VALUES(upd)');
   $n = 0; $ok = 0; $fail = 0; $t0 = microtime(true);
