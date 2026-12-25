@@ -4214,3 +4214,18 @@ html .seg.ozs button { position: relative; flex: 1 1 0; min-width: 0; min-height
 html .seg.ozs i { position: absolute; top: 6px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--ac); }
 html .seg.ozs button[aria-pressed="true"] i { background: currentColor; }
 .pane [data-ozp][hidden] { display: none; }
+
+/* Maç özetinde kart sekmesi (25 Aralık) */
+.krs .stt td small { display: block; }
+html .krs .stt { table-layout: fixed; width: 100%; }
+html .krs .stt th:first-child, html .krs .stt td:first-child { width: 50%; text-align: left; }
+html .krs .stt th:not(:first-child), html .krs .stt td:not(:first-child) { text-align: right; }
+html .krs .agrid .pt { display: grid; justify-items: center; align-content: center; gap: 2px; padding: 8px 4px; text-align: center; }
+.krs .krn { margin: 0 0 8px; font-size: 15px; }
+.kson { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.kson > div { min-width: 0; }
+.kson h4 { margin: 0 0 4px; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kson ol { list-style: none; margin: 0; padding: 0; }
+.kson li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
+.kson li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kson li small { display: block; font-size: 11.5px; color: var(--mut); }

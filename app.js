@@ -427,7 +427,7 @@
       return `<li><button type="button" class="xgr"${m ? ` data-id="${esc(x.id)}"` : ""} style="--c1:${m ? barCol(m) : "#8e8e93"}"><span class="xgn num">${i + 1}</span><span class="xgm"><small>${esc(dayShort(x.g))} ${esc(x.t)} · ${esc(x.c)}${x.s != null ? ` · <em>maçta ${x.s}</em>` : ""}</small><b>${esc(x.h)} – ${esc(x.a)}</b><small>${x.r ? `Hakem ${esc(x.r[0])}${x.r[1] ? ` · ort. ${f1(x.r[2])}` : ""}` : "Hakem henüz belli değil"}</small><i class="xgb"><i style="width:${Math.round(p * 100)}%"></i></i></span><span class="xgv"><b class="num">${pc(p)}</b><small class="num">${nl(ln)} Üst${x.o[ln] ? ` · ${oddf(x.o[ln])}` : ""}</small><small class="num">beklenen ${f1(x.m)}</small></span></button></li>`;
     }).join("")}</ol>${L.length ? `<p class="hint">Yüzde, maçtaki toplam kart puanının seçilen çizgiyi geçme olasılığıdır; yanında varsa iddaa oranı yazar. Tahmin takımların ve belliyse hakemin kart ortalamasından hesaplanır. Hakemin yanındaki sayı, bu ve geçen sezon yönettiği maçların kart puanı ortalamasıdır. Liste en çok 3 gün sonrasını kapsar.</p>` : '<p class="emptyp">Bu filtreye uyan maç yok.</p>'}${footHTML()}</div>`;
     document.getElementById("bk").onclick = () => goBack();
-    app.querySelectorAll(".xgr[data-id]").forEach((b) => (b.onclick = () => go("mac-" + b.dataset.id)));
+    app.querySelectorAll(".xgr[data-id]").forEach((b) => (b.onclick = () => go("mac-" + b.dataset.id, false, "kart")));
     lbWire(app, LBS, kartPage);
   }
   /* Seriler sayfası (20 Aralık): önümüzdeki maçlardaki takımların süren serileri.
@@ -452,7 +452,7 @@
       const s = stOf(m),
         sc = s && s.s && s.st != "pre" ? s.s : null,
         tm = (n, i) => `<b><span>${esc(n)}</span>${sc ? `<em>${sc[i]}</em>` : ""}</b>`;
-      return `<li class="sgr${r ? " b" + r : ""}"><button type="button" class="srw" data-id="${m.id}" style="--c1:${barCol(m, r == "W" || r == "L" ? r : null)}" aria-label="${esc(tipName(t.k))}, ${esc(m.h)} – ${esc(m.a)}${r ? ", " + BST[r][0] : ""} analizini aç"><span class="stm"><small>${esc(dayShort(m.g || DAY.today).replace(/^\S+ (?=\d)/, ""))}</small>${esc(m.t || "")}</span><span class="sk">${esc(tipName(t.k))}</span><span class="sm" title="${esc(comp(m))}">${tm(m.h, 0)}${tm(m.a, 1)}</span><span class="sp num">${p != null ? pc(p) : "—"}</span><span class="so num">${sgKup(m, t.k, o)}</span>${t.n ? `<span class="snt">${esc(t.n)}</span>` : ""}</button>${bfavBtn(m.id, t.k)}</li>`;
+      return `<li class="sgr${r ? " b" + r : ""}"><button type="button" class="srw" data-id="${m.id}"${SIDEK.has(t.k) ? ' data-oz="taraf"' : ""} style="--c1:${barCol(m, r == "W" || r == "L" ? r : null)}" aria-label="${esc(tipName(t.k))}, ${esc(m.h)} – ${esc(m.a)}${r ? ", " + BST[r][0] : ""} analizini aç"><span class="stm"><small>${esc(dayShort(m.g || DAY.today).replace(/^\S+ (?=\d)/, ""))}</small>${esc(m.t || "")}</span><span class="sk">${esc(tipName(t.k))}</span><span class="sm" title="${esc(comp(m))}">${tm(m.h, 0)}${tm(m.a, 1)}</span><span class="sp num">${p != null ? pc(p) : "—"}</span><span class="so num">${sgKup(m, t.k, o)}</span>${t.n ? `<span class="snt">${esc(t.n)}</span>` : ""}</button>${bfavBtn(m.id, t.k)}</li>`;
     };
     const box = (id, h, X) => {
       if (!X.length) return "";
@@ -992,7 +992,7 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
     );
   })();
 
-  let tab = "analiz",
+  let tab = "ozet",
     seg = "all";
   const C = { h: "Ev sahibi", a: "Deplasman", hS: 1.6, hC: 1.0, aS: 1.2, aC: 1.4 };
   try {
@@ -1750,7 +1750,7 @@ ${(() => {
     root.querySelectorAll("[data-id]").forEach((b) => {
       if (b.dataset.w) return;
       b.dataset.w = 1;
-      b.addEventListener("click", () => go(b.dataset.id == "ozel" ? "ozel" : "mac-" + b.dataset.id));
+      b.addEventListener("click", () => go(b.dataset.id == "ozel" ? "ozel" : "mac-" + b.dataset.id, false, b.dataset.oz || (b.closest("li.tf") ? "taraf" : "gol")));
     });
   }
   /* biten maçın bahis sonucu: sinyal varsa sinyaller (hepsi kazandıysa W, biri kaybettiyse L), yoksa 2,5 Üst */
@@ -3103,17 +3103,59 @@ ${
     });
   }
   const emptyPane = (h, t) => `<div class="sec"><h3>${esc(h)}</h3><p class="emptyp">${esc(t)}</p></div>`;
-  /* Özet alt sekmeleri (25 Aralık): gol, taraf ve analiz özeti ayrı ayrı görünür; sinyali olan sekmede nokta var */
+  /* Özet alt sekmeleri (25 Aralık): gol, taraf ve analiz özeti ayrı ayrı görünür; Kart sayfasından girilen maçta kart sekmesi de vardır; sinyali olan sekmede nokta var */
   let ozt = "gol",
-    oztM = null;
+    oztM = null,
+    kartM = null;
+  try {
+    kartM = sessionStorage.getItem("iko-kartm");
+  } catch (e) {}
+  /* Kart sekmesi: istatistikler maç başına bir kez istenir */
+  const KRM = {};
+  function kartPane(m) {
+    const x = KRM[m.id];
+    if (x === undefined) {
+      fetch("api.php?a=kartmac&id=" + encodeURIComponent(m.id))
+        .then((r) => r.json())
+        .then((j) => (KRM[m.id] = j.x || null))
+        .catch(() => 0)
+        .then((ok) => {
+          const el = document.getElementById("krp");
+          if (!el || el.dataset.m != m.id) return;
+          el.innerHTML = ok === 0 ? emptyPane("Kart", "Kart bilgisi yüklenemedi. Biraz sonra yeniden dene.") : kartPane(m);
+          hiNums(el);
+        });
+      return `<p class="emptyp">Kart istatistikleri yükleniyor…</p>`;
+    }
+    if (!x) return emptyPane("Kart", "Bu maç için kart istatistiği yok.");
+    const od = (k) => (x.o[k] ? `<small>oran ${oddf(x.o[k])}</small>` : ""),
+      pt = (v, l) => `<div class="pt"><b class="num">${v}</b><span>${l}</span></div>`,
+      H = x.h,
+      A = x.a,
+      av = (T, k, n = T.n) => (n ? f1(T[k] / n) : "—"),
+      rt = (T, k) => (T.n ? `${T[k]}/${T.n}` : "—"),
+      row = (l, f) => `<tr><td class="nohi">${l}</td><td class="num">${f(H)}</td><td class="num">${f(A)}</td></tr>`,
+      R = x.r,
+      f = R && R.c ? Math.round((R.f - 1) * 100) : 0,
+      son = (n, T) => `<div><h4>${esc(n)}</h4>${T.son.length ? `<ol>${T.son.map(([d, v, o, a, b]) => `<li><span><small>${esc(dayShort(d))} · ${v == "E" ? "ev" : "dep."}</small>${esc(o)}</span><b class="num" title="kendi kartı ${a}, rakibin kartı ${b}">${a + b}</b></li>`).join("")}</ol>` : `<p class="emptyp">Kayıtlı maç yok.</p>`}</div>`;
+    return `<div class="sec krs"><h3>Kart tahmini</h3><div class="agrid">${pt(f1(x.m[0] + x.m[1]), x.s ? `beklenen · maçta ${x.s[0] + x.s[1]}` : "beklenen kart")}${pt(f1(x.m[0]), esc(m.h))}${pt(f1(x.m[1]), esc(m.a))}</div>
+<table class="stt"><thead><tr><th>Toplam kart</th><th>Üst</th><th>Alt</th></tr></thead><tbody>${["2.5", "3.5", "4.5", "5.5"].filter((l) => x.u[l] != null).map((l) => `<tr><td class="nohi">${l.replace(".", ",")}</td><td class="num nohi">${pc(x.u[l])}${od("Kart Üst " + l)}</td><td class="num nohi">${pc(1 - x.u[l])}${od("Kart Alt " + l)}</td></tr>`).join("")}</tbody></table>
+<p class="hint">Sarı kart 1, kırmızı kart 2 sayılır. Tahmin iki takımın gördüğü ve rakibine gördürdüğü karttan, lig ortalamasından, güç farkından ve belliyse hakemden hesaplanır. Oranlar iddaa'dan.</p></div>
+<div class="sec krs"><h3>Hakem</h3>${!R ? `<p class="emptyp">Hakem henüz belli değil.</p>` : `<p class="krn"><b>${esc(R.n)}</b></p>${R.c ? `<div class="agrid">${pt(f1(R.o), "maç başı kart")}${pt(f1(R.l), "lig ortalaması")}${pt(f ? (f > 0 ? "+" : "−") + "%" + Math.abs(f) : "yok", "tahmine etkisi")}</div>
+<table class="stt"><tbody><tr><td class="nohi">Yönettiği maç</td><td class="num">${R.c}</td></tr><tr><td class="nohi">3,5 Üst biten</td><td class="num">${R.u35}/${R.c}</td></tr><tr><td class="nohi">4,5 Üst biten</td><td class="num">${R.u45}/${R.c}</td></tr>${R.son.length ? `<tr><td class="nohi">Son maçlarında kart</td><td class="num">${R.son.map((z) => z[2]).join(" · ")}</td></tr>` : ""}</tbody></table><p class="hint">Bu ve geçen sezon yönettiği maçlar. Son maçlar yeniden eskiye sıralı.</p>` : `<p class="emptyp">Hakemin istatistiği henüz okunmadı.</p>`}`}</div>
+<div class="sec krs"><h3>Takımların kart istatistiği</h3><table class="stt"><thead><tr><th>Bu sezon</th><th>${esc(m.h)}</th><th>${esc(m.a)}</th></tr></thead><tbody>${row("Maç", (T) => T.n)}${row("Gördüğü kart / maç", (T) => av(T, "k"))}${row("Rakibinin gördüğü / maç", (T) => av(T, "r"))}${row("Maçlarında toplam kart", (T) => (T.n ? f1((T.k + T.r) / T.n) : "—"))}${row("Evinde / deplasmanda toplam", (T) => av(T, "vt", T.vn))}${row("Kırmızı kart", (T) => T.kz)}${row("Faul / maç", (T) => av(T, "f", T.fn))}${row("3,5 Üst biten", (T) => rt(T, "u35"))}${row("4,5 Üst biten", (T) => rt(T, "u45"))}</tbody></table>
+<p class="hint">${x.l ? `${esc(x.l[0])} ortalaması maç başı ${f1(x.l[1])}. ` : ""}"Evinde / deplasmanda" satırı ${esc(m.h)} için iç saha, ${esc(m.a)} için deplasman maçlarıdır. Kupa maçları dahildir.</p></div>
+<div class="sec krs"><h3>Son maçlarda toplam kart</h3><div class="kson">${son(m.h, H)}${son(m.a, A)}</div></div>`;
+  }
   function ozetPane(m, custom) {
     if (oztM !== m.id) {
       oztM = m.id;
-      ozt = "gol";
+      ozt = kartM == m.id ? "kart" : "gol";
     }
     const L = [
       ["gol", "Gol tahmini", `<div id="pkx">${pickCard(m)}</div>${custom ? "" : (histSec(m) || emptyPane("Takımların maçlarında gol", "Bu maç için takımların gol istatistiği yok (kupa ya da Avrupa maçı).")) + modelSec(m)}`, !custom && goalSigs(m).length],
       ["taraf", "Taraf tahmini", `<div id="sdx">${sideCard(m) || emptyPane("Taraf tahmini", "Bu maç için taraf tahmini yok.")}</div>`, !custom && sidePick(m)],
+      ...(!custom && kartM == m.id ? [["kart", "Kart", `<div id="krp" data-m="${esc(m.id)}">${kartPane(m)}</div>`, 0]] : []),
       ["ozet", "Analiz özeti", `<div id="smx">${summary(m, !custom)}</div>`, 0],
     ];
     if (!L.some((x) => x[0] == ozt)) ozt = "gol";
@@ -3293,7 +3335,16 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
     view = "";
   /* Gezinme geçmişi: ileri gidişler tarayıcı geçmişine eklenir (telefonun geri tuşu ve sağa kaydırma bir önceki sayfaya döner). */
   const NAVS = [];
-  function go(v, back) {
+  /* oz: maç özetinde açılacak alt sekme (gol, taraf, kart); kart sekmesi yalnızca Kart sayfasından girilen maçta görünür */
+  function go(v, back, oz) {
+    if (String(v).startsWith("mac-")) {
+      oztM = v.slice(4);
+      ozt = oz || "gol";
+      kartM = oz == "kart" ? oztM : null;
+      try {
+        kartM ? sessionStorage.setItem("iko-kartm", kartM) : sessionStorage.removeItem("iko-kartm");
+      } catch (e) {}
+    }
     if (v === view) back = true;
     else if (!back && NAVS.length && NAVS[NAVS.length - 1] === v) {
       try {

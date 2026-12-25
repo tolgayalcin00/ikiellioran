@@ -171,6 +171,43 @@ function kart_liste() {
   }
   return $L;
 }
+/* maç sayfasının kart sekmesi (yalnızca Kart sayfasından girilince istenir): tahmin, iki yönün oranı, hakem ve takım istatistikleri */
+function kart_mac($id) {
+  migrate9();
+  $s = db()->prepare('SELECT k.*,h.n,g.lg,g.home,g.away FROM kart k JOIN games g ON g.id=k.id LEFT JOIN hakem h ON h.rid=k.rid WHERE k.id=?'); $s->execute([$id]);
+  $r = $s->fetch(); if (!$r) return null;
+  $o = array_intersect_key(json_decode($r['o'] ?: '{}', true) ?: [], array_flip(array_merge(...array_map(function ($l) { return ["Kart Üst $l", "Kart Alt $l"]; }, KART_LINES))));
+  $x = ['m' => [(float)$r['mh'], (float)$r['ma']], 'u' => (object)((json_decode($r['p'], true) ?: [])['u'] ?? []), 'o' => (object)$o];
+  if ($r['rh'] !== null) $x['s'] = [(int)$r['rh'], (int)$r['ra']];
+  if ($r['n'] !== null) {
+    $x['r'] = ['n' => $r['n']];
+    if ($q = hakem_stat((int)$r['rid'])) {
+      $s = db()->prepare('SELECT SUM(kp>3.5) a,SUM(kp>4.5) b FROM hakem_mac WHERE rid=?'); $s->execute([$r['rid']]); $z = $s->fetch();
+      $s = db()->prepare('SELECT d,lg,kp FROM hakem_mac WHERE rid=? AND d<? ORDER BY d DESC LIMIT 5'); $s->execute([$r['rid'], date('Y-m-d', $r['ts'])]);
+      $x['r'] += ['c' => $q[0], 'o' => $q[1], 'l' => $q[2], 'f' => $q[3], 'u35' => (int)$z['a'], 'u45' => (int)$z['b'], 'son' => $s->fetchAll(PDO::FETCH_NUM)];
+    }
+  }
+  /* istatistiği boş gelen maçlar (faul ve kart sıfır) sayılmaz */
+  $ok = 'c.ok=1 AND NOT (c.yh+c.ya=0 AND COALESCE(c.fh,0)+COALESCE(c.fa,0)=0) AND c.ts>=? AND c.ts<?';
+  $s = db()->prepare("SELECT COUNT(*) n,AVG(c.yh+c.ya+2*COALESCE(c.rh,0)+2*COALESCE(c.ra,0)) o FROM cards c WHERE $ok AND c.lg=?"); $s->execute([season_start(), $r['ts'], $r['lg']]);
+  $z = $s->fetch(); if ((int)$z['n'] >= 10) $x['l'] = [comp_name($r['lg']), round((float)$z['o'], 2)];
+  $s = db()->prepare("SELECT c.ts,g.home,g.away,c.yh,c.ya,c.rh,c.ra,c.fh,c.fa FROM cards c JOIN games g ON g.id=c.id WHERE $ok AND (g.home=? OR g.away=?) ORDER BY c.ts DESC");
+  foreach (['h' => $r['home'], 'a' => $r['away']] as $k => $t) {
+    $s->execute([season_start(), $r['ts'], $t, $t]);
+    $T = ['n' => 0, 'k' => 0, 'r' => 0, 'y' => 0, 'kz' => 0, 'f' => 0, 'fn' => 0, 'u35' => 0, 'u45' => 0, 'vn' => 0, 'vt' => 0, 'son' => []];
+    foreach ($s->fetchAll() as $g) {
+      $e = $g['home'] === $t; $A = $e ? ['yh', 'rh', 'fh', 'ya', 'ra'] : ['ya', 'ra', 'fa', 'yh', 'rh'];
+      $own = (int)$g[$A[0]] + 2 * (int)$g[$A[1]]; $opp = (int)$g[$A[3]] + 2 * (int)$g[$A[4]]; $tot = $own + $opp;
+      $T['n']++; $T['k'] += $own; $T['r'] += $opp; $T['y'] += (int)$g[$A[0]]; $T['kz'] += (int)$g[$A[1]];
+      if ($g[$A[2]] !== null) { $T['f'] += (int)$g[$A[2]]; $T['fn']++; }
+      $T['u35'] += $tot > 3.5 ? 1 : 0; $T['u45'] += $tot > 4.5 ? 1 : 0;
+      if ($e === ($k === 'h')) { $T['vn']++; $T['vt'] += $tot; }
+      if (count($T['son']) < 5) $T['son'][] = [date('Y-m-d', $g['ts']), $e ? 'E' : 'D', $e ? $g['away'] : $g['home'], $own, $opp];
+    }
+    $x[$k] = $T;
+  }
+  return $x;
+}
 /* canlı test özeti: donmuş sinyaller gerçek sonuç ve gerçek iddaa oranıyla; kâr her sinyale 1 birim varsayımıyla */
 function kart_ozet() {
   migrate9();
