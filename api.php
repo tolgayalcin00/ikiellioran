@@ -22,6 +22,8 @@ try {
     exit;
   }
 
+  /* Kart sayfasının listesi (25 Aralık) */
+  if ($a === 'kart') { header('Cache-Control: public, max-age=120'); out(['l' => kart_liste()]); exit; }
   /* kart verisi toplama durumu (24 Aralık; yalnızca sayılar) */
   if ($a === 'kartdurum') {
     migrate7();

@@ -4071,7 +4071,7 @@ html .bar .w { flex-wrap: wrap; height: auto; min-height: 58px; column-gap: 18px
 html .bar .rgt { margin-left: auto; }
 @media (max-width: 719px) {
   html .bar .w { padding-bottom: 2px; }
-  .tnav { order: 3; flex: 1 0 100%; gap: 0; justify-content: space-between; overflow-x: auto; scrollbar-width: none; border-top: 1px solid var(--line); }
+  .tnav { order: 3; flex: 1 0 100%; gap: 12px; justify-content: space-between; overflow-x: auto; scrollbar-width: none; border-top: 1px solid var(--line); }
   .tnav::-webkit-scrollbar { display: none; }
   .tnav button { font-size: 13.5px; }
   html .bar .lft, html .bar .rgt { min-height: 54px; display: flex; align-items: center; }

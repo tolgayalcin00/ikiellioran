@@ -136,8 +136,8 @@ function job_kart() {
   logm($m);
   return $m;
 }
-/* data.php için: yalnızca hakem adı ve biten maçın kart puanı. Kart tahmini, oranı ve sinyali 25 Aralık'ta siteden kaldırıldı;
-   ayrı kart sitesi için arka planda toplanmaya devam eder. */
+/* data.php için: yalnızca hakem adı ve biten maçın kart puanı. Kart tahminleri yalnızca Kart sayfasında
+   gösterilir (kart_liste); sinyal listesi ve maç sayfasına girmez. */
 function kart_out($ids) {
   migrate9();
   $R = [];
@@ -154,6 +154,22 @@ function kart_out($ids) {
 }
 function kart_won($k, $t) {
   return preg_match('/^Kart (Üst|Alt) (\d\.\d)$/u', $k, $m) && ($m[1] === 'Üst' ? $t > (float)$m[2] : $t < (float)$m[2]);
+}
+/* Kart sayfası: bugün ve sonraki günlerin tahminleri (kart yalnızca bu sayfada gösterilir) */
+function kart_liste() {
+  migrate9();
+  $s = db()->prepare('SELECT k.id,k.ts,k.mh,k.ma,k.p,k.o,k.rid,k.rh,k.ra,h.n,g.lg,g.home,g.away FROM kart k JOIN games g ON g.id=k.id LEFT JOIN hakem h ON h.rid=k.rid WHERE k.ts>=? ORDER BY k.ts,k.id');
+  $s->execute([strtotime(today() . ' 00:00')]); $L = [];
+  foreach ($s as $r) {
+    $o = json_decode($r['o'] ?: '{}', true) ?: []; $ko = [];
+    foreach (KART_LINES as $l) if (isset($o["Kart Üst $l"])) $ko[$l] = $o["Kart Üst $l"];
+    $x = ['id' => $r['id'], 'g' => date('Y-m-d', $r['ts']), 't' => date('H:i', $r['ts']), 'c' => comp_name($r['lg']), 'h' => $r['home'], 'a' => $r['away'],
+      'm' => round($r['mh'] + $r['ma'], 2), 'u' => (object)((json_decode($r['p'], true) ?: [])['u'] ?? []), 'o' => (object)$ko];
+    if ($r['n'] !== null) { $q = hakem_stat((int)$r['rid']); $x['r'] = $q ? [$r['n'], $q[0], $q[1], $q[2]] : [$r['n']]; }
+    if ($r['rh'] !== null) $x['s'] = (int)$r['rh'] + (int)$r['ra'];
+    $L[] = $x;
+  }
+  return $L;
 }
 /* canlı test özeti: donmuş sinyaller gerçek sonuç ve gerçek iddaa oranıyla; kâr her sinyale 1 birim varsayımıyla */
 function kart_ozet() {

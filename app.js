@@ -379,6 +379,57 @@
     app.querySelectorAll(".xgr[data-id]").forEach((b) => (b.onclick = () => go("mac-" + b.dataset.id)));
     lbWire(app, LBS, xgPage);
   }
+  /* Kart sayfası (25 Aralık): çok kart çıkma ihtimali en yüksek maçlar üstte. Kart bilgisi sitede yalnızca burada gösterilir;
+     liste sayfa açılınca istenir ve 5 dakikada bir yenilenir. */
+  let KRL = null,
+    KRLt = 0;
+  function kartPage() {
+    const head = `<div class="w"><button class="back" id="bk">← Bülten</button><h1 class="pgt">Kart listesi</h1><p class="sint">Önümüzdeki günlerin maçları, çok kart çıkma ihtimaline göre. Sarı kart 1, kırmızı kart 2 sayılır.</p>`,
+      msg = (t) => {
+        app.innerHTML = `${head}<p class="emptyp">${t}</p>${footHTML()}</div>`;
+        document.getElementById("bk").onclick = () => goBack();
+      };
+    if (!KRL || Date.now() - KRLt > 3e5) {
+      if (!KRL) msg("Maçlar yükleniyor…");
+      KRLt = Date.now();
+      fetch("api.php?a=kart")
+        .then((r) => r.json())
+        .then((j) => {
+          if (!Array.isArray(j.l)) throw 0;
+          KRL = j.l;
+          if (view == "kart") kartPage();
+        })
+        .catch(() => {
+          KRLt = 0;
+          if (view == "kart" && !KRL) msg("Kart listesi yüklenemedi. Biraz sonra yeniden dene.");
+        });
+      if (!KRL) return;
+    }
+    const days = [...new Set(KRL.map((x) => x.g))].sort();
+    if (!LB.kart) LB.kart = { f: { d: days[0] || "" }, s: "4.5", d: -1 };
+    const bar = lbar(
+        "kart",
+        [
+          { k: "d", l: "Gün", o: [["", "Bugün ve sonrası"], ...days.map((d) => [d, dayShort(d)])] },
+          { k: "lg", l: "Lig", o: ligOpts(KRL, (x) => x.c) },
+        ],
+        LBS.kart,
+      ),
+      st = lbs("kart"),
+      ln = /^\d/.test(st.s) ? st.s : "4.5",
+      nl = (l) => l.replace(".", ",");
+    let L = KRL.filter((x) => (!st.f.d || x.g == st.f.d) && (!st.f.lg || x.c == st.f.lg));
+    L = lbSort(L, (x) => (st.s == "t" ? x.g + x.t : st.s == "m" ? x.m : x.u[st.s] || 0), st.d);
+    app.innerHTML = `${head}${lbN(bar, L.length, "maç")}
+<ol class="xgl">${L.map((x, i) => {
+      const m = M.find((z) => z.id == x.id),
+        p = x.u[ln] || 0;
+      return `<li><button type="button" class="xgr"${m ? ` data-id="${esc(x.id)}"` : ""} style="--c1:${m ? barCol(m) : "#8e8e93"}"><span class="xgn num">${i + 1}</span><span class="xgm"><small>${esc(dayShort(x.g))} ${esc(x.t)} · ${esc(x.c)}${x.s != null ? ` · <em>maçta ${x.s}</em>` : ""}</small><b>${esc(x.h)} – ${esc(x.a)}</b><small>${x.r ? `Hakem ${esc(x.r[0])}${x.r[1] ? ` · ort. ${f1(x.r[2])}` : ""}` : "Hakem henüz belli değil"}</small><i class="xgb"><i style="width:${Math.round(p * 100)}%"></i></i></span><span class="xgv"><b class="num">${pc(p)}</b><small class="num">${nl(ln)} Üst${x.o[ln] ? ` · ${oddf(x.o[ln])}` : ""}</small><small class="num">beklenen ${f1(x.m)}</small></span></button></li>`;
+    }).join("")}</ol>${L.length ? `<p class="hint">Yüzde, maçtaki toplam kart puanının seçilen çizgiyi geçme olasılığıdır; yanında varsa iddaa oranı yazar. Tahmin takımların ve belliyse hakemin kart ortalamasından hesaplanır. Hakemin yanındaki sayı, bu ve geçen sezon yönettiği maçların kart puanı ortalamasıdır. Liste en çok 3 gün sonrasını kapsar.</p>` : '<p class="emptyp">Bu filtreye uyan maç yok.</p>'}${footHTML()}</div>`;
+    document.getElementById("bk").onclick = () => goBack();
+    app.querySelectorAll(".xgr[data-id]").forEach((b) => (b.onclick = () => go("mac-" + b.dataset.id)));
+    lbWire(app, LBS, kartPage);
+  }
   /* Seriler sayfası (20 Aralık): önümüzdeki maçlardaki takımların süren serileri.
      "Bahse yarayan" bölümünde iki takımın aynı yöndeki serileri (2,5 Üst/Alt, KG Var/Yok) toplanır ve modelin olasılığıyla yan yana konur. */
   const SRK = { "2,5 Üst": "Üst 2.5", "2,5 Alt": "Alt 2.5", "KG Var": "KG Var", "KG Yok": "KG Yok" };
@@ -1417,6 +1468,7 @@ ${hpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
   const LBS = {
     rest: [["t", "Saat", 1], ["l", "Lig", 1], ["u25", "2,5 Üst oranı", 1], ["kg", "KG Var oranı", 1]],
     xg: [["gol", "Beklenen gol", -1], ["h", "Ev sahibi golü", -1], ["a", "Deplasman golü", -1], ["u25", "2,5 Üst %", -1], ["t", "Saat", 1]],
+    kart: [["4.5", "4,5 Üst %", -1], ["3.5", "3,5 Üst %", -1], ["5.5", "5,5 Üst %", -1], ["m", "Beklenen kart", -1], ["t", "Saat", 1]],
   };
   const ligOpts = (L, f) => [["", "Tüm ligler"], ...[...new Set(L.map(f))].sort((a, b) => a.localeCompare(b, "tr")).map((x) => [x, x])];
   /* bir maçın ana sayfa sinyali: gol (maç başına en olası seçenek, %HOMEMIN ve üstü) ya da taraf; ikisi de varsa olasılığı yüksek olan */
@@ -3410,6 +3462,8 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
       seriPage();
     } else if (h == "gol") {
       xgPage();
+    } else if (h == "kart") {
+      kartPage();
     } else if (h == "trend") {
       trendPage();
     } else if (h == "dogruluk") {
