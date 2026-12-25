@@ -51,6 +51,41 @@ function kupon_temiz($d) {
   $pp = array_column($L, 'p');
   return ['n' => $cut($d['n'] ?? '', 40), 'g' => min(array_column($L, 'g')), 'o' => round($o, 2), 'p' => in_array(null, $pp, true) ? null : round(array_product($pp), 4), 'legs' => $L];
 }
+/* biten maçların sonucu: [id => ['s' => [ev, dep], 'ht' => [..]|null, 'kr' => kart puanı]].
+   Kimlik games tablosunda yoksa (elle hazırlanmış maçlar) gün ±4 ve iki takım adıyla aranır; tek eşleşme yoksa sonuç verilmez. */
+function mac_sonuc($L) {
+  $ids = []; foreach ($L as $l) $ids[(string)$l['id']] = $l;
+  $R = []; $var = [];
+  $put = function ($id, $g) use (&$R) {
+    $x = json_decode($g['x'] ?: '{}', true) ?: [];
+    $R[$id] = ['gid' => $g['id'], 's' => [(int)$g['hs'], (int)$g['as_']], 'ht' => ht_of($x, $g['hs'], $g['as_'])];
+  };
+  foreach (array_chunk(array_map('strval', array_keys($ids)), 400) as $C) {
+    $s = db()->prepare('SELECT id,hs,as_,st,x FROM games WHERE id IN (' . implode(',', array_fill(0, count($C), '?')) . ')'); $s->execute($C);
+    foreach ($s as $g) { $var[$g['id']] = 1; if ($g['st'] === 'post' && $g['hs'] !== null && $g['as_'] !== null) $put($g['id'], $g); }
+  }
+  foreach ($ids as $id => $l) {
+    $t = strtotime(($l['g'] ?? '') . ' 12:00');
+    if (isset($var[$id]) || !$t || $t > time() || empty($l['h']) || empty($l['a'])) continue;
+    $s = db()->prepare("SELECT id,home,away,hs,as_,x FROM games WHERE st='post' AND hs IS NOT NULL AND as_ IS NOT NULL AND ts BETWEEN ? AND ?"); $s->execute([$t - 4 * 86400, $t + 4 * 86400]);
+    $h = toks($l['h']); $a = toks($l['a']); $E = [];
+    foreach ($s as $g) if (cover($h, toks($g['home'])) >= 0.5 && cover($a, toks($g['away'])) >= 0.5) $E[] = $g;
+    if (count($E) === 1) $put($id, $E[0]);
+  }
+  if ($R) { try { $K = kart_out(array_column($R, 'gid')); foreach ($R as $id => $r) if (isset($K[$r['gid']]['r'])) $R[$id]['kr'] = $K[$r['gid']]['r']; } catch (Throwable $e) { } }
+  foreach ($R as &$r) unset($r['gid']);
+  unset($r);
+  return $R;
+}
+/* tarayıcının sorduğu sonuçlar (bültenden düşmüş maçlar); en çok 60 maç */
+function sonuc_ver($in) {
+  $L = [];
+  foreach (array_slice(is_array($in) ? $in : [], 0, 60) as $x) {
+    if (!is_array($x) || !is_string($x['id'] ?? null) || !preg_match('/^[a-z0-9\-]{2,40}$/', $x['id'])) continue;
+    $L[] = ['id' => $x['id'], 'g' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($x['g'] ?? '')) ? $x['g'] : '', 'h' => mb_substr((string)($x['h'] ?? ''), 0, 60), 'a' => mb_substr((string)($x['a'] ?? ''), 0, 60)];
+  }
+  return $L ? mac_sonuc($L) : [];
+}
 /* herkese açık liste: son 60 kupon; biten maçların sonucu burada yazılır */
 function kupon_liste() {
   migrate_kupon();
@@ -59,21 +94,17 @@ function kupon_liste() {
   foreach ($R as $r) {
     $j = json_decode($r['j'], true); if (!$j) continue;
     $K[] = ['id' => $r['id'], 'at' => (int)$r['created'], 'r' => $r['r']] + $j;
-    foreach ($j['legs'] as $l) if (empty($l['r'])) $ids[(string)$l['id']] = 1;
+    foreach ($j['legs'] as $l) if (empty($l['r'])) $ids[(string)$l['id']] = $l;
   }
-  $G = [];
-  foreach (array_chunk(array_map('strval', array_keys($ids)), 400) as $C) {
-    $s = db()->prepare("SELECT id,hs,as_,x FROM games WHERE st='post' AND hs IS NOT NULL AND as_ IS NOT NULL AND id IN (" . implode(',', array_fill(0, count($C), '?')) . ')'); $s->execute($C);
-    foreach ($s as $g) $G[$g['id']] = $g;
-  }
+  $G = $ids ? mac_sonuc(array_values($ids)) : [];
   foreach ($K as &$c) {
     $new = false;
     foreach ($c['legs'] as &$l) {
       if (!empty($l['r']) || !isset($G[$l['id']])) continue;
-      $g = $G[$l['id']]; $x = json_decode($g['x'] ?: '{}', true) ?: [];
-      $w = kupon_tuttu($l['k'], (int)$g['hs'], (int)$g['as_'], $x['ht'] ?? null);
+      $g = $G[$l['id']];
+      $w = kupon_tuttu($l['k'], $g['s'][0], $g['s'][1], $g['ht']);
       if ($w === null) continue;
-      $l['r'] = $w ? 'W' : 'L'; $l['s'] = $g['hs'] . '-' . $g['as_']; $new = true;
+      $l['r'] = $w ? 'W' : 'L'; $l['s'] = $g['s'][0] . '-' . $g['s'][1]; $new = true;
     }
     unset($l);
     if (!$new) continue;

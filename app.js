@@ -1919,6 +1919,8 @@ ${(() => {
         [h, a] = st.ht;
         dec = true;
       } else {
+        /* maç bitti ama ilk yarı skoru yok: sonuç bilinmiyor */
+        if (fin) return null;
         [h, a] = st.s;
         dec = false;
       }
@@ -3676,7 +3678,7 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
       custom = custom || cm();
       detail(custom, true);
     } else if (h.startsWith("mac-")) {
-      const m = M.find((x) => x.id == h.slice(4));
+      const m = macBul(h.slice(4));
       /* 21 Aralık: dünden eski maçların ayrıntısı ayrıca yüklenir */
       if (m && typeof LZ != "undefined" && LZ.has(m.id) && !F[m.id]) {
         app.innerHTML = `<div class="w"><p class="emptyp">Maç yükleniyor…</p></div>`;
@@ -3852,8 +3854,42 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
   lsD("ma-prof");
   lsD("ma-fav");
   /* sonuçlandırma: maç bitince sonuç ve skor favoriye yazılır (maç takvimden çıksa da kalır) */
+  /* maç kimliği: elle hazırlanmış maçla birleşen otomatik kimlik de bulunur */
+  const macBul = (id) => M.find((x) => x.id == id) || (window.ALI && ALI[id] ? M.find((x) => x.id == ALI[id]) : undefined);
+  /* 26 Aralık: bültenden düşmüş (10 günden eski) ya da sonucu gelmemiş maçların skoru sunucudan sorulur; sonuç kupona kalıcı yazılır */
+  const SNS = new Set();
+  async function eskiSonuc() {
+    const L = [],
+      lim = Date.now() - 2.5 * 36e5,
+      add = (id, o, k) => {
+        if (!k || o.r || SNS.has(id + "~" + k) || !o.g || Date.parse(`${o.g}T${o.t || "00:00"}:00+03:00`) > lim) return;
+        L.push({ id, o, k });
+      };
+    Object.values(PS.coupons).forEach((c) => (c.legs || []).forEach((l) => add(l.id, l, l.k)));
+    Object.values(PS.bets || {}).forEach((b) => add(b.id, b, b.k));
+    Object.entries(PS.matches).forEach(([id, o]) => o.sig && add(id, o, o.sig.k));
+    if (!L.length) return;
+    const ids = [...new Map(L.map((x) => [x.id, { id: x.id, g: x.o.g, h: x.o.h, a: x.o.a }])).values()];
+    let n = 0;
+    for (let i = 0; i < ids.length; i += 60) {
+      const part = ids.slice(i, i + 60),
+        j = await api("sonuc", { l: part }).catch(() => null);
+      if (!j || !j.r) return;
+      L.filter((x) => part.some((p) => p.id == x.id)).forEach((x) => {
+        SNS.add(x.id + "~" + x.k); /* aynı oturumda yeniden sorulmaz */
+        const z = j.r[x.id];
+        if (!z) return;
+        const r = evalBet(x.k, { st: "post", s: z.s, ht: z.ht || undefined, kr: z.kr });
+        x.o.s = z.s.join("-");
+        if (r == "W" || r == "L") (x.o.r = r), n++;
+      });
+    }
+    if (!n) return;
+    saveLocal();
+    if (view == "profil") profilePage();
+  }
   function matchState(id, o) {
-    const m = M.find((x) => x.id == id),
+    const m = macBul(id),
       st = m ? stOf(m) : null;
     if (st && st.st == "post" && st.s) o.s = st.s.join("-");
     if (!o.sig) return null;
@@ -3864,7 +3900,7 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
     return r;
   }
   function legState(x) {
-    const m = M.find((z) => z.id == x.id),
+    const m = macBul(x.id),
       st = m ? stOf(m) : null;
     if (st && st.st == "post" && st.s) x.s = st.s.join("-");
     if (x.r) return x.r;
@@ -4790,6 +4826,7 @@ ${PEND ? '<p class="pnote">Profil oluşunca seçtiğin favori hemen eklenecek.</
       .filter((x) => catOk(x.o))
       .sort((a, b) => (b.o.g || "").localeCompare(a.o.g || "") || (b.o.at || 0) - (a.o.at || 0));
     saveLocal();
+    eskiSonuc();
     const kd = KL.filter((x) => x.r == "W" || x.r == "L"),
       kw = kd.filter((x) => x.r == "W");
     const md = ML.filter((x) => x.r == "W" || x.r == "L"),

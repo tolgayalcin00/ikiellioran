@@ -47,6 +47,7 @@ try {
       $x = json_decode($r['x'] ?: '{}', true) ?: [];
       $o = ['s' => [(int)$r['hs'], (int)$r['as_']], 'st' => $r['st']];
       foreach (['ht', 'c', 'y', 'ev'] as $k) if (isset($x[$k])) $o[$k] = $x[$k];
+      if (!isset($o['ht']) && ($r['st'] === 'post' || ($x['per'] ?? 1) >= 2) && ($hy = ht_of($x, $r['hs'], $r['as_']))) $o['ht'] = $hy;
       if ($r['st'] === 'in') { $o['min'] = $x['min'] ?? ''; $o['per'] = $x['per'] ?? 1; }
       if (isset($lzf[$r['id']])) unset($o['ev']);
       $live[$r['id']] = $o;
@@ -108,11 +109,20 @@ try {
     if (!a.length || !b.length) return false;
     return a.some(function (p) { return b.some(function (q) { return tok(p, q); }); });
   };
+  /* 26 Aralık: elle hazırlanmış maçın günü sonradan değiştiyse (ör. 20 → 21 Aralık) gün ve saat otomatik listeden düzeltilir;
+     yoksa maç hem sonuçsuz kalır hem iki kez görünür. ALI: birleşen maçların otomatik kimliği → listedeki kimlik */
+  window.ALI = {};
+  M.forEach(function (s) {
+    if (s.auto || (LIVE[s.id] && LIVE[s.id].st == "post")) return;
+    var eq = B.m.filter(function (m) { return Math.abs(Date.parse(m.g) - Date.parse(s.g)) <= 4 * 864e5 && same(s.h, m.h) && same(s.a, m.a); });
+    if (eq.length == 1 && eq[0].g != s.g) { s.g = eq[0].g; s.t = eq[0].t; }
+  });
   B.m.forEach(function (m) {
     var d = M.find(function (s) { return !s.auto && s.g == m.g && same(s.h, m.h) && same(s.a, m.a); }) ||
       /* Türkçe ad farkı (Kızılyıldız / Red Star…): aynı gün ve saatte bir takımı tutan maç */
       M.find(function (s) { return !s.auto && s.g == m.g && s.t == m.t && (same(s.h, m.h) || same(s.a, m.a)); });
     if (d) {
+      ALI[m.id] = d.id;
       /* elle hazırlanmış maçta eksik olan bölümleri otomatik veriden doldur (sekmeler tüm maçlarda aynı olsun) */
       if (B.f[m.id] && !F[d.id]) F[d.id] = B.f[m.id];
       if (B.nm[m.id] && !NM[d.id]) NM[d.id] = B.nm[m.id];

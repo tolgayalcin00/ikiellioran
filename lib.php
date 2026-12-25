@@ -299,6 +299,20 @@ function espn_url($slug, $from, $to) {
   return 'https://site.api.espn.com/apis/site/v2/sports/soccer/' . $slug . '/scoreboard?dates=' . $from . ($to && $to !== $from ? '-' . $to : '') . '&limit=1000';
 }
 const ROUND_TR = ['Round of 64' => 'son 64 turu', 'Round of 32' => 'son 32 turu', 'Round of 16' => 'son 16 turu', 'Quarterfinals' => 'çeyrek final', 'Quarterfinal' => 'çeyrek final', 'Semifinals' => 'yarı final', 'Semifinal' => 'yarı final', 'Final' => 'final', '1st Leg' => '1. maç', '2nd Leg' => '2. maç', 'Leg 1' => '1. maç', 'Leg 2' => '2. maç', 'League Phase' => 'lig aşaması', 'Knockout Round Playoffs' => 'play-off', 'Playoff' => 'play-off', 'Round' => 'tur'];
+/* ilk yarı skoru: kaynak vermediyse (ESPN Aralık 2026'da yarı skorlarını kaldırdı) gol dakikalarından.
+   Goller maç skoruyla birebir tutmuyorsa null. */
+function ht_of($x, $hs, $as) {
+  if (isset($x['ht'])) return $x['ht'];
+  if ($hs === null || $as === null) return null;
+  if ((int)$hs + (int)$as === 0) return [0, 0];
+  $all = ['h' => 0, 'a' => 0]; $f = $all;
+  foreach (($x['ev'] ?? []) as $e) {
+    if (!in_array($e['k'] ?? '', ['g', 'p', 'o'], true) || !isset($all[$e['t'] ?? ''])) continue;
+    if (!preg_match('/^(\d+)/', (string)($e['m'] ?? ''), $m)) return null;
+    $all[$e['t']]++; if ((int)$m[1] <= 45) $f[$e['t']]++;
+  }
+  return $all['h'] === (int)$hs && $all['a'] === (int)$as ? [$f['h'], $f['a']] : null;
+}
 function espn_store($lg, $events) {
   $n = 0;
   $q = db()->prepare('INSERT INTO games(id,lg,ts,home,away,hid,aid,hs,as_,st,x,upd) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)

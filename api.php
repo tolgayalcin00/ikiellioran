@@ -33,6 +33,12 @@ try {
   }
   /* paylaşılan kuponlar (26 Aralık) */
   if ($a === 'kuponlar') { out(['l' => kupon_liste()]); exit; }
+  /* bültenden düşmüş maçların sonucu: profildeki açık kupon ve bahisler için (26 Aralık) */
+  if ($a === 'sonuc') {
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') { out(['ok' => false], 405); exit; }
+    $in = json_decode(file_get_contents('php://input', false, null, 0, 20000) ?: '{}', true);
+    out(['r' => (object)sonuc_ver($in['l'] ?? null)]); exit;
+  }
   /* Kart sayfasının listesi (25 Aralık) */
   if ($a === 'kart') { header('Cache-Control: public, max-age=120'); out(['l' => kart_liste()]); exit; }
   if ($a === 'kartmac') { $x = kart_mac(substr((string)($_GET['id'] ?? ''), 0, 24)); header('Cache-Control: public, max-age=120'); out(['x' => $x]); exit; }
