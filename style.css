@@ -4375,5 +4375,22 @@ html.dark .club i.lgo { padding: 5px; border-radius: 14px; background: #F4F0E8; 
 html .srw .sm b:has(> .tlg) { position: relative; padding-left: 22px; }
 .srw .sm b > .tlg { position: absolute; left: 3px; top: 4.5px; margin: 0; }
 .srw .sm b > .tlg.lgo { left: 0; top: 1px; width: 17px; height: 17px; }
-html .club i.lgo { width: 52px; height: 52px; }
 html .srw .sm b:has(> .tlg) { overflow: visible; padding-left: 21px; }
+/* 26 Aralık: maç sayfasının üst kutusu tek satır — ad ve logo yan yana, saat/skor ortada */
+html .mh { padding: 7px 12px 8px !important; margin: 10px 0 12px; border-radius: 14px; }
+html .mh .c { padding: 0 34px; font-size: 12px; line-height: 1.3; }
+html .mh .vs { gap: 12px !important; margin-top: 2px !important; }
+html .mh .club { display: flex; align-items: center; justify-content: flex-start; gap: 8px; }
+html .mh .club:first-child { flex-direction: row-reverse; }
+html .mh .club:first-child b { text-align: right; }
+html .mh .club:last-child b { text-align: left; }
+html .mh .club b { margin: 0; font-size: 15px; line-height: 1.15; overflow-wrap: break-word; }
+html .mh .club i { width: 28px !important; height: 28px !important; font-size: 10.5px !important; flex: none; }
+html.dark .mh .club i.lgo { padding: 3px; border-radius: 8px; }
+html .mh .kick, html .mh .kscore { padding: 0; line-height: 1.1; gap: 1px !important; }
+html .mh .kscore b { font-size: 22px !important; line-height: 1.05; }
+html .mh .fav { top: 50%; right: 6px; transform: translateY(-50%); }
+html .mh:has(.evs) .fav { top: 5px; transform: none; }
+html .mh .kick { font-size: 18px; }
+html .mh .kick small { margin-top: 1px; font-size: 11.5px; }
+html .mh .mhr { margin-top: 5px; font-size: 12px; }
