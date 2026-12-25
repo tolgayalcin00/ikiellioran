@@ -4311,3 +4311,12 @@ html .lbar.lbk { gap: 8px; padding: 6px 8px; }
 .lbk .lbh .lbc { flex-wrap: nowrap; }
 .lbk:not(.lbopen) .lbt, .lbk .lbps { display: none; }
 .trc { font-weight: 500; color: var(--soft); white-space: nowrap; }
+
+/* 26 Aralık: maçın Form sekmesinde 2,5 Üst oku */
+.ml.mf li { grid-template-columns: 3.3em 2.4em minmax(0, 1fr) 2.9em 24px 16px; }
+.mf .ou { font-size: 18px; font-weight: 800; line-height: 1; text-align: center; }
+.mf .ou.ouy { color: #1f8f50; }
+.mf .ou.oua { color: #d93a3a; }
+html.dark .mf .ou.ouy { color: #3ecf7d; }
+html.dark .mf .ou.oua { color: #ff6b6b; }
+@media (max-width: 480px) { .ml.mf li { gap: 6px; } }

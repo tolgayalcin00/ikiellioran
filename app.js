@@ -3084,9 +3084,10 @@ ${
 ${
   L.length
     ? `<div class="kp"><div><b class="num">${s.w}-${s.d}-${s.l}</b><span>G-B-M</span></div><div><b class="num">${f1(s.gf)}–${f1(s.ga)}</b><span>gol ort.</span></div><div><b class="num">${pc(s.o)}</b><span>Üst 2.5</span></div><div><b class="num">${pc(s.b)}</b><span>KG Var</span></div></div>
-<ul class="ml">${L.map((x) => {
-        const r = res(x);
-        return `<li><span class="d num">${x[0]}</span><span class="v">${x[1] == "E" ? "İÇ" : "DŞ"}</span><span class="o">${esc(x[2])}<small>${esc(x[5])}</small></span><span class="s num">${x[3]}-${x[4]}</span><span class="r r${r}">${RL[r]}</span></li>`;
+<ul class="ml mf">${L.map((x) => {
+        const r = res(x),
+          u = x[3] + x[4] > 2; /* 26 Aralık: maç 2,5 Üst bitti mi */
+        return `<li><span class="d num">${x[0]}</span><span class="v">${x[1] == "E" ? "İÇ" : "DŞ"}</span><span class="o">${esc(x[2])}<small>${esc(x[5])}</small></span><span class="s num">${x[3]}-${x[4]}</span><span class="r r${r}">${RL[r]}</span><span class="ou ${u ? "ouy" : "oua"}" role="img" aria-label="${u ? "2,5 Üst oldu" : "2,5 Üst olmadı"}" title="${u ? "2,5 Üst oldu" : "2,5 Üst olmadı"}">${u ? "↑" : "↓"}</span></li>`;
       }).join("")}</ul>`
     : '<p class="empty">Bu filtrede maç yok.</p>'
 }</div>`;
@@ -3100,7 +3101,7 @@ ${
     ]
       .map(([k, n]) => `<button data-seg="${k}" aria-pressed="${seg == k}">${n}</button>`)
       .join("")}</div>
-<div class="tw">${team(m.h, d.h)}${team(m.a, d.a)}</div><p class="hint" style="margin-top:16px">${esc(d.src || "Son 10 maç, tüm kulvarlar.")} İÇ: iç saha, DŞ: deplasman. Skorlar takımın kendi golü önce.</p>`;
+<div class="tw">${team(m.h, d.h)}${team(m.a, d.a)}</div><p class="hint" style="margin-top:16px">${esc(d.src || "Son 10 maç, tüm kulvarlar.")} İÇ: iç saha, DŞ: deplasman. Skorlar takımın kendi golü önce. Ok: maç 2,5 Üst bittiyse yeşil yukarı, bitmediyse kırmızı aşağı.</p>`;
   }
   function h2hPane(m) {
     const d = F[m.id],
