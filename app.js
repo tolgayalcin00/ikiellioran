@@ -3979,11 +3979,74 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
       e.stopPropagation();
       e.preventDefault();
       const key = b.dataset.bfav;
+      if (ROLE && TOK) return admMenu(b, key);
       if (!PS.bets[key] && needProfile({ t: "b", key })) return;
       toggleBet(key);
     },
     true,
   );
+  /* 26 Aralık: yönetici yıldıza dokununca sorulur — kendi favorisi mi, üyelerin gördüğü Öneriler sayfası mı */
+  let amBtn = null,
+    amY = 0;
+  function admMenuClose(focus) {
+    const d = document.getElementById("amenu");
+    if (d) d.remove();
+    if (focus && amBtn && amBtn.isConnected) amBtn.focus({ preventScroll: true });
+    amBtn = null;
+  }
+  function admMenu(b, key) {
+    const same = amBtn == b;
+    admMenuClose();
+    if (same) return;
+    const i0 = key.indexOf("~"),
+      id = key.slice(0, i0),
+      k = key.slice(i0 + 1),
+      m = M.find((x) => x.id == id),
+      T = tipOf(m),
+      on = !!PS.bets[key];
+    /* Öneriler listesinde karşılığı olmayan seçenek yalnızca kişisel favoriye eklenir */
+    if (!m || !TIPK.some((x) => x[0] == k)) return toggleBet(key);
+    amBtn = b;
+    amY = scrollY;
+    const d = document.createElement("div");
+    d.id = "amenu";
+    d.setAttribute("role", "menu");
+    d.innerHTML = `<small>${esc(m.h)} – ${esc(m.a)} · <b>${esc(mkName(k))}</b></small><button type="button" role="menuitem" data-am="f">${on ? "Favorilerimden çıkar" : "Favorilerime ekle"}</button><button type="button" role="menuitem" data-am="t">${T && T.k == k ? "Önerilerden kaldır" : T && T.k ? "Öneriyi bununla değiştir" : "Önerilere ekle"}<em>${T && T.k && T.k != k ? `şu an: ${esc(tipName(T.k))} · ` : ""}üyeler görür</em></button>`;
+    document.body.appendChild(d);
+    const R = b.getBoundingClientRect();
+    d.style.left = Math.max(10, Math.min(document.documentElement.clientWidth - d.offsetWidth - 10, R.right - d.offsetWidth)) + "px";
+    d.style.top = (R.bottom + d.offsetHeight + 10 > innerHeight ? Math.max(10, R.top - d.offsetHeight - 4) : R.bottom + 4) + "px";
+    d.querySelector('[data-am="f"]').onclick = () => {
+      admMenuClose(1);
+      toggleBet(key);
+      kupToast(PS.bets[key] ? "Favorilerine eklendi" : "Favorilerinden çıkarıldı");
+    };
+    d.querySelector('[data-am="t"]').onclick = () => {
+      admMenuClose(1);
+      tipQuick(m, k);
+    };
+    d.querySelector("button").focus({ preventScroll: true });
+  }
+  async function tipQuick(m, k) {
+    const T = tipOf(m),
+      del = T && T.k == k;
+    /* yazılmış not kaybolacaksa önce sorulur */
+    if (T && T.n && !confirm(del ? "Öneri ve notu silinsin mi?" : "Bu maçın öneri notu silinecek. Seçenek değiştirilsin mi?")) return;
+    const j = await api(del ? "tip_del" : "tip_set", del ? { id: m.id } : { id: m.id, k, note: "", g: m.g || DAY.today, h: m.h, a: m.a, t: m.t || "", c: comp(m) }).catch(() => null);
+    if (!j || !j.ok) return kupToast((j && (j.msg || (j.err == "yetki" ? "Yönetici yetkisi yok, yeniden giriş yap" : ""))) || "Kaydedilemedi, yeniden dene");
+    if (!window.TIPS) window.TIPS = {};
+    if (del) delete TIPS[m.id];
+    else TIPS[m.id] = { k, n: "", by: PS.name, at: Math.round(Date.now() / 1000) };
+    ADM = null; /* panel açılınca güncel liste yeniden alınır */
+    kupToast(del ? "Önerilerden kaldırıldı" : "Önerilere eklendi");
+    const y = scrollY;
+    route();
+    scrollTo(0, y);
+  }
+  document.addEventListener("click", (e) => amBtn && !e.target.closest("#amenu, [data-bfav]") && admMenuClose(), true);
+  document.addEventListener("keydown", (e) => e.key == "Escape" && amBtn && admMenuClose(1));
+  addEventListener("scroll", () => amBtn && Math.abs(scrollY - amY) > 60 && admMenuClose(), { passive: true });
+  addEventListener("popstate", () => admMenuClose());
   document.addEventListener(
     "click",
     (e) => {

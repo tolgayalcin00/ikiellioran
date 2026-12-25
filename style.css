@@ -4327,3 +4327,14 @@ html.dark .mf .ou.oua { color: #ff6b6b; }
 @media (hover: hover) { .lgo:hover { text-decoration: underline; } }
 tr.lgon td { background: color-mix(in srgb, var(--ac) 18%, transparent); font-weight: 700; }
 html .cal tr.lgon, html .cal tr.lgon td { opacity: 1; }
+
+/* 26 Aralık: bilgisayarda kupon kutusu sağ altta */
+@media (min-width: 900px) {
+  #kbar { left: auto; right: 20px; bottom: 20px; transform: none; width: 380px; box-shadow: 0 10px 30px rgba(0, 0, 0, .22); }
+}
+/* yönetici yıldız menüsü */
+#amenu { position: fixed; z-index: 65; width: min(250px, calc(100% - 20px)); padding: 6px; display: grid; gap: 2px; border-radius: 14px; border: 1px solid var(--line2); background: var(--card); box-shadow: 0 10px 30px rgba(0, 0, 0, .2); }
+#amenu > small { padding: 6px 10px 4px; font-size: 12px; color: var(--soft); }
+#amenu button { display: grid; gap: 1px; min-height: 44px; align-content: center; padding: 6px 10px; border: 0; border-radius: 10px; background: transparent; color: var(--ink); font: inherit; font-size: 14.5px; font-weight: 600; text-align: left; cursor: pointer; }
+#amenu button:hover, #amenu button:focus-visible { background: var(--chip); }
+#amenu em { font-style: normal; font-size: 12px; font-weight: 500; color: var(--soft); }
