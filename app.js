@@ -4305,7 +4305,7 @@ ${C.miss ? `<p class="kmiss">${C.miss} maçın oranı yok; oranı kendin yazabil
         won = done.filter((x) => x.r == "W").length;
       const card = ({ c, r }) => {
         const R = KLBL[r];
-        return `<li class="pkc ${R ? "b" + R[1] : ""}"><div class="pkh"><div><b>${esc(c.n || fdate(c.g) + " kuponu")}</b><small>${esc(fdate(c.g))} · ${c.legs.length} maç · toplam oran <b class="num">${oddf(c.o)}</b>${c.p != null ? ` · model ${pc(c.p)}` : ""}</small><small>Paylaşıldı: ${esc(new Date(c.at * 1000).toLocaleString("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" }))}</small></div><span class="pr">${R ? R[0] : "bekliyor"}</span></div>
+        return `<li class="pkc ${R ? "b" + R[1] : ""}"><div class="pkh"><div><b>${esc(c.n || fdate(c.g) + " kuponu")}</b><small>${esc(fdate(c.g))} · ${c.legs.length} maç · toplam oran <b class="num">${oddf(c.o)}</b>${c.p != null ? ` · model ${pc(c.p)}` : ""}</small></div><span class="pr">${R ? R[0] : "bekliyor"}</span></div>
 <ul class="plst">${c.legs
           .map((l) => {
             const m = M.find((z) => z.id == l.id),
