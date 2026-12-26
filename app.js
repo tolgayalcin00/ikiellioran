@@ -468,23 +468,29 @@
       .filter(Boolean);
     const done = L.filter((x) => x.r == "W" || x.r == "L"),
       won = done.filter((x) => x.r == "W").length;
-    /* 24 Aralık: filtre yok; ana sayfadaki gibi tıklanınca sıralayan başlıklar. Bekleyenler üstte, sonuçlananlar altta; varsayılan olasılık */
-    const row = ({ m, t, r, p, o }) => {
+    /* 24 Aralık: filtre yok; ana sayfadaki gibi tıklanınca sıralayan başlıklar; varsayılan olasılık.
+       26 Aralık: liste günlük. Bugünün önerileri maç bitince de yerinde kalır (Tuttu / Tutmadı); gün değişince Sonuçlanan'a geçer */
+    const gunOf = (x) => x.m.g || DAY.today,
+      son = done.filter((x) => gunOf(x) < DAY.today),
+      gunL = L.filter((x) => !son.includes(x)),
+      /* bugün, sonra ileri günler, en sonda sonucu gelmemiş eski günler */
+      gunler = [...new Set([DAY.today, ...gunL.map(gunOf)])].sort((a, b) => (a < DAY.today) - (b < DAY.today) || (a < b ? -1 : 1));
+    const row = ({ m, t, r, p, o }, tar) => {
       const s = stOf(m),
         sc = s && s.s && s.st != "pre" ? s.s : null,
         tm = (n, i) => `<b>${tlg(n)}<span>${esc(n)}</span>${sc ? `<em>${sc[i]}</em>` : ""}</b>`;
-      return `<li class="sgr${r ? " b" + r : ""}"><button type="button" class="srw" data-id="${m.id}"${SIDEK.has(t.k) ? ' data-oz="taraf"' : ""} style="--c1:${barCol(m, r == "W" || r == "L" ? r : null)}" aria-label="${esc(tipName(t.k))}, ${esc(m.h)} – ${esc(m.a)}${r ? ", " + BST[r][0] : ""} analizini aç"><span class="stm"><small>${esc(dayShort(m.g || DAY.today).replace(/^\S+ (?=\d)/, ""))}</small>${esc(m.t || "")}</span><span class="sk">${esc(tipName(t.k))}</span><span class="sm" title="${esc(comp(m))}">${tm(m.h, 0)}${tm(m.a, 1)}</span><span class="sp num">${p != null ? pc(p) : "—"}</span><span class="so num">${sgKup(m, t.k, o)}</span>${t.n ? `<span class="snt">${esc(t.n)}</span>` : ""}</button>${bfavBtn(m.id, t.k)}</li>`;
+      return `<li class="sgr${r ? " b" + r : ""}"><button type="button" class="srw" data-id="${m.id}"${SIDEK.has(t.k) ? ' data-oz="taraf"' : ""} style="--c1:${barCol(m, r == "W" || r == "L" ? r : null)}" aria-label="${esc(tipName(t.k))}, ${esc(m.h)} – ${esc(m.a)}${r ? ", " + BST[r][0] : ""} analizini aç"><span class="stm">${tar ? `<small>${esc(dayShort(m.g || DAY.today).replace(/^\S+ (?=\d)/, ""))}</small>` : ""}${esc(m.t || "")}</span><span class="sk">${esc(tipName(t.k))}</span><span class="sm" title="${esc(comp(m))}">${tm(m.h, 0)}${tm(m.a, 1)}</span><span class="sp num">${p != null ? pc(p) : "—"}${r == "W" || r == "L" ? `<em class="tso">${r == "W" ? "Tuttu" : "Tutmadı"}</em>` : ""}</span><span class="so num">${sgKup(m, t.k, o)}</span>${t.n ? `<span class="snt">${esc(t.n)}</span>` : ""}</button>${bfavBtn(m.id, t.k)}</li>`;
     };
-    const box = (id, h, X) => {
-      if (!X.length) return "";
+    const box = (id, h, X, tar) => {
+      if (!X.length) return id == "tip" ? `<section class="bnk tipb"><div class="bnh"><h2>${h}</h2></div><p class="hint">Bugün için öneri yok.</p></section>` : "";
       const st = sgState(id),
         O = X.filter((x) => x.o > 1.001); /* oranı olmayan öneri ortalamaya girmez */
-      return `<section class="bnk tipb"><div class="bnh"><h2>${h}</h2><span>${X.length} öneri${O.length ? ` · ort. oran <b class="num">${oddf(O.reduce((t, x) => t + x.o, 0) / O.length)}</b>` : ""}</span></div>${sgHead(st, id, "Tarih")}<ol class="sgo2">${sgSort(X, st, (x) => ({ m: x.m, p: x.p, o: x.o, t: (x.m.g || DAY.today) + (x.m.t || "") })).map(row).join("")}</ol></section>`;
+      return `<section class="bnk tipb"><div class="bnh"><h2>${h}</h2><span>${X.length} öneri${O.length ? ` · ort. oran <b class="num">${oddf(O.reduce((t, x) => t + x.o, 0) / O.length)}</b>` : ""}</span></div>${sgHead(st, id, tar && "Tarih")}<ol class="sgo2">${sgSort(X, st, (x) => ({ m: x.m, p: x.p, o: x.o, t: (x.m.g || DAY.today) + (x.m.t || "") })).map((x) => row(x, tar)).join("")}</ol></section>`;
     };
-    app.innerHTML = `<div class="w"><button class="back" id="bk">← Bülten</button><h1 class="pgt">Editör tercihleri</h1><p class="sint">Editörün seçtiği maçlar ve tercihleri. Önce oynanacak maçlar, altında sonuçlananlar.</p>
+    app.innerHTML = `<div class="w"><button class="back" id="bk">← Bülten</button><h1 class="pgt">Editör tercihleri</h1><p class="sint">Editörün seçtiği maçlar ve tercihleri. Üstte bugünün önerileri, altta önceki günlerin sonuçları.</p>
 ${golBtn(1)}
 <div class="agrid">${[[L.length, "öneri"], [done.length ? won + "/" + done.length : "—", "tutan"], [done.length ? "%" + Math.round((won / done.length) * 100) : "—", "isabet"]].map(([v, l]) => `<div class="pt"><b class="num">${v}</b><span>${l}</span></div>`).join("")}</div>
-${L.length ? box("tip", "Bekleyen", L.filter((x) => !done.includes(x))) + box("tipf", "Sonuçlanan", done) : '<p class="emptyp">Henüz editör önerisi yok.</p>'}${footHTML()}</div>`;
+${L.length ? gunler.map((g) => box(g == DAY.today ? "tip" : "tip" + g, esc(dayLong(g).split(", ")[1]), gunL.filter((x) => gunOf(x) == g))).join("") + box("tipf", "Sonuçlanan", son, 1) : '<p class="emptyp">Henüz editör önerisi yok.</p>'}${footHTML()}</div>`;
     document.getElementById("bk").onclick = () => goBack();
     wireRows(app);
     lbWire(app, null, tipsPage);
@@ -1098,6 +1104,7 @@ ${hpSec}${tpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}$
         if (day == old) day = DAY.today;
         try {
           if (view === "" || view == null) bulletin();
+          else if (view == "oneriler") tipsPage();
         } catch (e) {}
         tick();
       },
