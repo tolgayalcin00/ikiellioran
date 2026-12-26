@@ -404,6 +404,13 @@
      liste sayfa açılınca istenir ve 5 dakikada bir yenilenir. */
   let KRL = null,
     KRLt = 0;
+  /* biten maçın kart puanı (sarı 1, kırmızı 2): sunucunun kesin sayısı; o gelene kadar maç olaylarından sayılır, olayda kart yoksa bilinmiyor */
+  function kartSay(x, m) {
+    if (x.s != null) return x.s;
+    const s = m && stOf(m);
+    if (!s || s.st != "post") return null;
+    return (s.ev || []).reduce((t, e) => t + (e.k == "y" ? 1 : e.k == "r" ? 2 : 0), 0) || null;
+  }
   function kartPage() {
     const head = `<div class="w"><button class="back" id="bk">← Bülten</button><h1 class="pgt">Kart listesi</h1><p class="sint">Önümüzdeki günlerin maçları, çok kart çıkma ihtimaline göre. Sarı kart 1, kırmızı kart 2 sayılır.</p>`,
       msg = (t) => {
@@ -444,8 +451,11 @@
     app.innerHTML = `${head}${lbN(bar, L.length, "maç")}
 <ol class="xgl">${L.map((x, i) => {
       const m = M.find((z) => z.id == x.id),
-        p = x.u[ln] || 0;
-      return `<li><button type="button" class="xgr"${m ? ` data-id="${esc(x.id)}"` : ""} style="--c1:${m ? barCol(m) : "#8e8e93"}"><span class="xgn num">${i + 1}</span><span class="xgm"><small>${esc(dayShort(x.g))} ${esc(x.t)} · ${esc(x.c)}${x.s != null ? ` · <em>maçta ${x.s}</em>` : ""}</small><b>${tlg(x.h)}${esc(x.h)} – ${tlg(x.a)}${esc(x.a)}</b><small>${x.r ? `Hakem ${esc(x.r[0])}${x.r[1] ? ` · ort. ${f1(x.r[2])}` : ""}` : "Hakem henüz belli değil"}</small><i class="xgb"><i style="width:${Math.round(p * 100)}%"></i></i></span><span class="xgv"><b class="num">${pc(p)}</b><small class="num">${nl(ln)} Üst${x.o[ln] ? ` · ${oddf(x.o[ln])}` : ""}</small><small class="num">beklenen ${f1(x.m)}</small></span></button></li>`;
+        p = x.u[ln] || 0,
+        n = kartSay(x, m),
+        /* 26 Aralık: sonuç, satırda yazan kart çizgisine göre; önceden çubuk maçın gol tercihinin sonucunu gösteriyordu */
+        r = n == null ? null : n > +ln ? "W" : "L";
+      return `<li><button type="button" class="xgr"${m ? ` data-id="${esc(x.id)}"` : ""} style="--c1:${m ? barCol(m, r) : r ? BARC[r] : BARC.pre}"><span class="xgn num">${i + 1}</span><span class="xgm"><small>${esc(dayShort(x.g))} ${esc(x.t)} · ${esc(x.c)}</small><b>${tlg(x.h)}${esc(x.h)} – ${tlg(x.a)}${esc(x.a)}</b><small>${x.r ? `Hakem ${esc(x.r[0])}${x.r[1] ? ` · ort. ${f1(x.r[2])}` : ""}` : "Hakem henüz belli değil"}</small><i class="xgb"><i style="width:${Math.round(p * 100)}%"></i></i></span><span class="xgv"><b class="num">${pc(p)}</b><small class="num">${nl(ln)} Üst${x.o[ln] ? ` · ${oddf(x.o[ln])}` : ""}</small><small class="num">${r ? `<em class="${r == "W" ? "vgood" : "vbad"}">${n} kart, ${r == "W" ? "tuttu" : "tutmadı"}</em>` : `beklenen ${f1(x.m)}`}</small></span></button></li>`;
     }).join("")}</ol>${L.length ? `<p class="hint">Yüzde, maçtaki toplam kart puanının seçilen çizgiyi geçme olasılığıdır; yanında varsa oranı yazar. Tahmin takımların ve belliyse hakemin kart ortalamasından hesaplanır. Hakemin yanındaki sayı, bu ve geçen sezon yönettiği maçların kart puanı ortalamasıdır. Liste en çok 3 gün sonrasını kapsar.</p>` : '<p class="emptyp">Bu filtreye uyan maç yok.</p>'}${footHTML()}</div>`;
     document.getElementById("bk").onclick = () => goBack();
     app.querySelectorAll(".xgr[data-id]").forEach((b) => (b.onclick = () => go("mac-" + b.dataset.id, false, "kart")));
