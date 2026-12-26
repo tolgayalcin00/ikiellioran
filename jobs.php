@@ -376,7 +376,7 @@ function job_odds() {
   @set_time_limit(300);
   $j = http_json('https://sportsbookv2.iddaa.com/sportsbook/events?st=1&type=0&version=0', 40);
   $ev = $j['data']['events'] ?? null; unset($j);
-  if (!is_array($ev)) { logm('odds: iddaa bülteni okunamadı'); return 'odds: okunamadı'; }
+  if (!is_array($ev)) { logm('odds: oran bülteni okunamadı'); return 'odds: okunamadı'; }
   $now = time();
   $s = db()->prepare("SELECT g.id,g.ts,g.home,g.away,th.raw hr,ta.raw ar FROM games g LEFT JOIN teams th ON th.tid=CONCAT(LEFT(g.hid,1),':',SUBSTRING(g.hid,2)) LEFT JOIN teams ta ON ta.tid=CONCAT(LEFT(g.aid,1),':',SUBSTRING(g.aid,2)) WHERE g.ts BETWEEN ? AND ? AND g.st='pre'");
   $s->execute([$now, strtotime(addday(today(), 5) . ' 23:59')]);
@@ -441,7 +441,7 @@ function job_odds() {
   meta('iddaa_read', $now);
   meta('kart_ids', json_encode((object)$KI)); /* kart oranları için iddaa maç numaraları (kart.php) */
   $nx = idd_rest($E, $used, $now);
-  $m = 'odds: ' . count($G) . ' maçın ' . $hit . "'inde iddaa oranı · bültenin geri kalanı $nx maç";
+  $m = 'odds: ' . count($G) . ' maçın ' . $hit . "'inde oran · bültenin geri kalanı $nx maç";
   logm($m);
   return $m;
 }

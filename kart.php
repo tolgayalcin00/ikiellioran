@@ -132,7 +132,7 @@ function job_kart() {
     $a = kart_pick($p, $o) ?: [null, null, null]; if ($a[0]) $sn++;
     $q->execute([$a[0], $a[1], $a[2], $g['id']]);
   }
-  $m = "kart sinyal: $n tahmin, $r maçın oranı okundu ($ok maçta kart bahsi), $sn sinyal" . ($fail ? ", iddaa $fail kez yanıt vermedi" : '');
+  $m = "kart sinyal: $n tahmin, $r maçın oranı okundu ($ok maçta kart bahsi), $sn sinyal" . ($fail ? ", oran bülteni $fail kez yanıt vermedi" : '');
   logm($m);
   return $m;
 }

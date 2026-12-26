@@ -10,7 +10,7 @@ if (!defined('IKO')) { http_response_code(403); exit; }
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ikiellioran</title>
-<meta name="description" content="Futbol maçları için geçmiş sonuçlardan hesaplanan gol ve sonuç yüzdeleri, iddaa oranlarıyla yan yana.">
+<meta name="description" content="Futbol maçları için geçmiş sonuçlardan hesaplanan gol ve sonuç yüzdeleri, oranlarla yan yana.">
 <meta name="theme-color" content="#F4F0E8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -18,7 +18,7 @@ if (!defined('IKO')) { http_response_code(403); exit; }
 <link rel="icon" href="logo.svg?v=7" type="image/svg+xml">
 <link rel="icon" href="icon-192.png?v=7" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=7">
-<link rel="manifest" href="manifest.webmanifest?v=2">
+<link rel="manifest" href="manifest.webmanifest?v=3">
 <script>
 (function(){var d=document.documentElement;
 try{if(localStorage.getItem("ma-theme")!=="light")d.classList.add("dark")}catch(e){d.classList.add("dark")}
@@ -94,9 +94,9 @@ body { color: var(--ink); overflow-x: hidden; }
 <header class="bar"><div class="w"><div class="lft"><button class="bulb" id="bulb" type="button" aria-label="Aydınlık / karanlık mod"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/><path d="M12 2.6v2.3M12 19.1v2.3M2.6 12h2.3M19.1 12h2.3M5.4 5.4l1.6 1.6M17 17l1.6 1.6M5.4 18.6 7 17M17 7l1.6-1.6"/></svg><svg class="moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.2 14.6A8.6 8.6 0 0 1 9.4 3.8a.6.6 0 0 0-.8-.7A9.4 9.4 0 1 0 20.9 15.4a.6.6 0 0 0-.7-.8z"/></svg></button><span class="brand"><svg aria-hidden="true" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#1c1c1e"/><circle cx="32" cy="32" r="22.5" fill="none" stroke="#3a3a3e" stroke-width="4"/><path d="M32 9.5a22.5 22.5 0 1 1 -21.4 29.45" fill="none" stroke="#ff8a3d" stroke-width="4" stroke-linecap="round"/><clipPath id="lgbc"><circle cx="32" cy="32" r="13"/></clipPath><circle cx="32" cy="32" r="13" fill="#f4f1ea"/><g clip-path="url(#lgbc)" fill="#1c1c1e"><polygon points="32.00,27.70 36.09,30.67 34.53,35.48 29.47,35.48 27.91,30.67"/><polygon points="32.00,23.80 27.82,20.76 29.41,15.84 34.59,15.84 36.18,20.76"/><polygon points="39.80,29.47 41.40,24.55 46.57,24.55 48.17,29.47 43.98,32.51"/><polygon points="36.82,38.63 41.99,38.63 43.59,43.55 39.41,46.59 35.22,43.55"/><polygon points="27.18,38.63 28.78,43.55 24.59,46.59 20.41,43.55 22.01,38.63"/><polygon points="24.20,29.47 20.02,32.51 15.83,29.47 17.43,24.55 22.60,24.55"/><path d="M32.00 27.70L32.00 23.80M36.18 20.76L41.40 24.55M36.09 30.67L39.80 29.47M43.98 32.51L41.99 38.63M34.53 35.48L36.82 38.63M35.22 43.55L28.78 43.55M29.47 35.48L27.18 38.63M22.01 38.63L20.02 32.51M27.91 30.67L24.20 29.47M22.60 24.55L27.82 20.76" fill="none" stroke="#1c1c1e" stroke-width="1.3" stroke-linecap="round"/></g><circle cx="32" cy="32" r="12.4" fill="none" stroke="#f4f1ea" stroke-width="1.2"/></svg>
 ikiellioran</span></div><div class="rgt"><button type="button" class="dg" data-ac="login">Giriş yap</button></div></div></header>
 <main>
-<div class="w gust"><div class="l"><h1>Maça bakmadan önce buraya bak.</h1><p>Gol ve taraf tahmini, iddaa oranı, form ve puan durumu tek ekranda.</p><button type="button" class="dg k" data-ac="register">Ücretsiz üye ol</button><small>Örnek ekranlar 17 Aralık 2026 maçlarından.</small></div>
-<div class="gtel"><div class="a"><img src="tanitim-liste.webp?v=5" width="640" height="1385" alt="Bitmiş günün maç listesi: tutan tahminler yeşil, tutmayanlar kırmızı"></div><div class="b"><img src="tanitim-mac.webp?v=5" width="640" height="1385" alt="Maç sayfası: Ajax 1, Getafe 2 ve gol tahminleri"></div></div></div>
-<section class="gson"><div class="w"><div><img class="ac" src="tanitim-sonuc.webp?v=5" width="708" height="618" loading="lazy" alt="Bitmiş maçın gol tahminleri, yanlarında Kazandı ve Kaybetti"><img class="ko" src="tanitim-sonuc-koyu.webp?v=5" width="708" height="618" loading="lazy" alt=""></div>
+<div class="w gust"><div class="l"><h1>Maça bakmadan önce buraya bak.</h1><p>Gol ve taraf tahmini, oran, form ve puan durumu tek ekranda.</p><button type="button" class="dg k" data-ac="register">Ücretsiz üye ol</button><small>Örnek ekranlar 17 Aralık 2026 maçlarından.</small></div>
+<div class="gtel"><div class="a"><img src="tanitim-liste.webp?v=5" width="640" height="1385" alt="Bitmiş günün maç listesi: tutan tahminler yeşil, tutmayanlar kırmızı"></div><div class="b"><img src="tanitim-mac.webp?v=6" width="640" height="1385" alt="Maç sayfası: Ajax 1, Getafe 2 ve gol tahminleri"></div></div></div>
+<section class="gson"><div class="w"><div><img class="ac" src="tanitim-sonuc.webp?v=6" width="708" height="618" loading="lazy" alt="Bitmiş maçın gol tahminleri, yanlarında Kazandı ve Kaybetti"><img class="ko" src="tanitim-sonuc-koyu.webp?v=6" width="708" height="618" loading="lazy" alt=""></div>
 <div><h2>Dün ne dedik, ne oldu?</h2><p>Biten maçı aç, tahminle skoru yan yana gör.</p></div></div></section>
 <div class="w"><footer class="ft ft3"><p class="ft-small"><b>18+</b> Tahminler garanti değildir; kaybetmeyi göze alamayacağın parayla oynama. Türkiye'de yalnızca lisanslı kanallar yasaldır.</p><p class="ft-small">© <?= date('Y') ?> ikiellioran</p></footer></div>
 </main>

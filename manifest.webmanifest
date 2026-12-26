@@ -26,7 +26,7 @@
   }
  ],
  "id": "./",
- "description": "İstatistiğe dayalı gol ve taraf sinyalleri, iddaa oranları.",
+ "description": "İstatistiğe dayalı gol ve taraf sinyalleri, oranlar.",
  "scope": "./",
  "orientation": "portrait"
 }

@@ -54,7 +54,7 @@ function panel_jobs() {
   $J = [
     ['Fikstür ve sonuçlar', $T('t_full'), EVERY_FULL, ''],
     ['Tahminlerin hesabı', $base, EVERY_ODDS, ''],
-    ['iddaa oranları', $T('iddaa_read'), EVERY_ODDS, ''],
+    ['Oranlar', $T('iddaa_read'), EVERY_ODDS, ''],
     ['Canlı skor (ESPN)', $T('t_live_ok'), $live ? EVERY_LIVE : 0, $live ? '' : 'şu an maç yok'],
     ['Skorlar (Mackolik)', $T('t_mack_ok'), 3, ''],
     ["İlk 11'ler", $T('t_lu'), 10, ''],

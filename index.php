@@ -13,7 +13,7 @@ if ($tok === null) { require __DIR__ . '/giris.php'; exit; }
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ikiellioran</title>
-<meta name="description" content="Futbol maçları için istatistiğe dayalı toplam gol tahmini, Üst sinyalleri ve iddaa oranları.">
+<meta name="description" content="Futbol maçları için istatistiğe dayalı toplam gol tahmini, Üst sinyalleri ve oranlar.">
 <meta name="theme-color" content="#F4F0E8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -22,7 +22,7 @@ if ($tok === null) { require __DIR__ . '/giris.php'; exit; }
 <link rel="icon" href="logo.svg?v=7" type="image/svg+xml">
 <link rel="icon" href="icon-192.png?v=7" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=7">
-<link rel="manifest" href="manifest.webmanifest?v=2">
+<link rel="manifest" href="manifest.webmanifest?v=3">
 <script>try{if(localStorage.getItem("ma-theme")!=="light")document.documentElement.classList.add("dark")}catch(e){document.documentElement.classList.add("dark")}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -37,6 +37,6 @@ ikiellioran</a></div><nav class="tnav" aria-label="Kısayollar"><button type="bu
 <script>try{if(!localStorage.getItem("iko-tok"))localStorage.setItem("iko-tok",<?= json_encode($tok) ?>);sessionStorage.removeItem("iko-gir")}catch(e){}</script>
 <script src="data.php?s=1&amp;v=7"></script>
 <script src="data.php"></script>
-<script src="app.js?v=147"></script>
+<script src="app.js?v=148"></script>
 </body>
 </html>
