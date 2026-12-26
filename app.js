@@ -724,15 +724,15 @@ ${lbN(bar, rows.length, "takım")}
         d = D[r.g] || (D[r.g] = nw()),
         l = L[lg] || (L[lg] = nw());
       [T, d, l].forEach((x) => x.n++);
-      /* 24 Aralık: eski kuralla (gol %67, MS %60) karşılaştırma */
-      sigItems(m, RULE_OLD).forEach((x) => {
+      /* 27 Aralık: oran onayı aranmayan önceki kuralla karşılaştırma */
+      sigItems(m).filter((x) => (r.o || {})[x.k] > 1.001).forEach((x) => {
         const res = evalBet(x.k, st);
         if (res != "W" && res != "L") return;
         const h = r.g < mid ? OLD.a : OLD.b;
         OLD.s++, h[0]++;
         if (res == "W") OLD.w++, h[1]++;
       });
-      sigItems(m).forEach((x) => {
+      sigItems(m, null, r.o || {}).forEach((x) => {
         const res = evalBet(x.k, st),
           o = (r.o || {})[x.k] || null,
           won = res == "W";
@@ -795,14 +795,14 @@ ${lbN(bar, rows.length, "takım")}
     const cell = (v, l) => `<div><b class="num">${v}</b><span>${l}</span></div>`;
     app.innerHTML =
       head +
-      `<p class="sint">${esc(dayShort(GEC.from))} – ${esc(dayShort(GEC.to))} arasında biten ${T.n} maç, skorlar bilinmiyormuş gibi bugünkü algoritmayla yeniden tahmin edildi. Her maç için yalnızca o maçtan önce oynanmış maçlar kullanıldı; sinyaller ana sayfadaki kuralla seçildi (gol %70 ve üstü; taraf: maç sonucu %70 ve üstü, değilse çifte şans %80 ve üstü; ikisi varsa yüksek olan), sonra gerçek skorla karşılaştırıldı.</p>
+      `<p class="sint">${esc(dayShort(GEC.from))} – ${esc(dayShort(GEC.to))} arasında biten ${T.n} maç, skorlar bilinmiyormuş gibi bugünkü algoritmayla yeniden tahmin edildi. Her maç için yalnızca o maçtan önce oynanmış maçlar kullanıldı; sinyaller ana sayfadaki kuralla seçildi (gol %70 ve üstü; taraf: maç sonucu %70 ve üstü, değilse çifte şans %80 ve üstü; ikisi varsa yüksek olan; oranın da desteklemesi şart), sonra gerçek skorla karşılaştırıldı.</p>
 <section class="pane gec">
 <div class="karne k3 gsum">${cell(`${T.w}/${T.s}`, "<em>Tutan</em>sinyal")}${cell(T.s ? "%" + rt(T) : "—", "<em>İsabet</em>tüm sinyaller")}${cell(od(T.os, T.on), `<em>Oran</em>ortalama${T.on && T.on < T.s ? ` · ${T.on} sinyalde` : ""}`)}</div>
 <div class="karne gsum2">${cell(`${T.g[1]}/${T.g[0]}`, `<em>Gol</em>${T.g[0] ? "%" + Math.round((T.g[1] / T.g[0]) * 100) : "—"}`)}${cell(`${T.t[1]}/${T.t[0]}`, `<em>Taraf</em>${T.t[0] ? "%" + Math.round((T.t[1] / T.t[0]) * 100) : "—"}`)}</div>
-<div class="sec gcmp"><h3>Kural karşılaştırması</h3><table class="stt"><thead><tr><th>Kural</th><th>Sinyal</th><th>Tutan</th><th>İsabet</th></tr></thead><tbody><tr><td class="nohi"><b>Yeni</b><small>gol ≥ %70 · MS ≥ %70</small></td><td class="num">${T.s}</td><td class="num">${T.w}</td><td class="num"><b>${T.s ? "%" + rt(T) : "—"}</b></td></tr><tr><td class="nohi">Eski<small>gol ≥ %67 · MS ≥ %60</small></td><td class="num">${OLD.s}</td><td class="num">${OLD.w}</td><td class="num">${OLD.s ? "%" + Math.round((OLD.w / OLD.s) * 100) : "—"}</td></tr></tbody></table><p class="hint">Dönemin iki yarısı ayrı ayrı · yeni: ${pq(NEW2.a)} ve ${pq(NEW2.b)} · eski: ${pq(OLD.a)} ve ${pq(OLD.b)}. Yeni kural 24 Aralık'ta geçerli oldu; önümüzdeki günlerde iki kuralın farkı burada izlenebilir.</p></div>
+<div class="sec gcmp"><h3>Kural karşılaştırması</h3><table class="stt"><thead><tr><th>Kural</th><th>Sinyal</th><th>Tutan</th><th>İsabet</th></tr></thead><tbody><tr><td class="nohi"><b>Oran onaylı</b><small>bugünkü kural</small></td><td class="num">${T.s}</td><td class="num">${T.w}</td><td class="num"><b>${T.s ? "%" + rt(T) : "—"}</b></td></tr><tr><td class="nohi">Oran onaysız<small>27 Aralık öncesi</small></td><td class="num">${OLD.s}</td><td class="num">${OLD.w}</td><td class="num">${OLD.s ? "%" + Math.round((OLD.w / OLD.s) * 100) : "—"}</td></tr></tbody></table><p class="hint">Dönemin iki yarısı ayrı ayrı · onaylı: ${pq(NEW2.a)} ve ${pq(NEW2.b)} · onaysız: ${pq(OLD.a)} ve ${pq(OLD.b)}. Oranı kayıtlı olmayan maçlar iki satırda da yok.</p></div>
 <div class="sec"><h3>Tarihe göre</h3><div class="ghd">${sh("Gün", "g", "d")}${sh("Maç", "n", "d")}${sh("Sinyal", "s", "d")}${sh("Tutan", "w", "d")}${sh("İsabet", "r", "d")}</div>${dayRows}<p class="hint">Bir güne dokununca o günün sinyalleri ve skorları açılır.</p></div>
 <div class="sec"><h3>Lige göre</h3><table class="stt"><thead><tr>${sh("Turnuva", "c", "l", "th")}${sh("Sinyal", "s", "l", "th")}${sh("Tutan", "w", "l", "th")}${sh("İsabet", "r", "l", "th")}${sh("Ort. oran", "o", "l", "th")}</tr></thead><tbody>${lgRows || `<tr><td colspan="5">Sinyal yok.</td></tr>`}</tbody></table>${nos ? `<p class="hint">${nos} turnuvada bu dönemde sinyal çıkmadı.</p>` : ""}</div>
-<p class="hint">Yalnızca oranı kayıtlı sinyaller ortalamaya girer. Tahmin hesabında oran, xG ve sakat/cezalı bilgisi kullanılmadı. 5'ten az sinyalli satırlar renklendirilmez. Rapor günde bir kez yenilenir.</p></section>${footHTML()}</div>`;
+<p class="hint">Sinyal seçilirken oranın da desteklemesi aranır. Tahminin kendisinde oran, xG ve sakat/cezalı bilgisi kullanılmadı. 5'ten az sinyalli satırlar renklendirilmez. Rapor günde bir kez yenilenir.</p></section>${footHTML()}</div>`;
     wire();
     if (gecmisPage.open) app.querySelectorAll(".gday").forEach((d) => gecmisPage.open.has(d.dataset.g) && (d.open = true));
     app.querySelectorAll("[data-gs]").forEach(
@@ -1048,7 +1048,7 @@ ${hpSec}${tpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}$
   /* Alt bilgi — 23 Aralık: en sade hâl; üst menüde olan bağlantılar tekrar edilmez */
   const footHTML = () => `<footer class="ft ft3">
 <div class="ft-row"><a class="ft-brand" href="#" data-ft=""><img src="logo.svg?v=7" alt="" width="22" height="22">ikiellioran</a><button type="button" class="ft-up" data-ft="top">Yukarı ↑</button></div>
-<nav class="ft-links" aria-label="Alt menü"><button type="button" data-ft="gecmis">Geçmiş</button><button type="button" data-ft="dogruluk">Model doğruluğu</button><button type="button" data-ft="ozel">Kendi maçını analiz et</button>${canA2() ? `<button type="button" data-a2="1" data-a2f="1">Ana ekrana ekle</button>` : ""}</nav>
+<nav class="ft-links" aria-label="Alt menü"><button type="button" data-ft="yap">Kupon yapıcı</button><button type="button" data-ft="filtre">Kendi filtren</button><button type="button" data-ft="gecmis">Geçmiş</button><button type="button" data-ft="dogruluk">Model doğruluğu</button><button type="button" data-ft="ozel">Kendi maçını analiz et</button>${canA2() ? `<button type="button" data-a2="1" data-a2f="1">Ana ekrana ekle</button>` : ""}</nav>
 <p class="ft-small">Son güncelleme ${esc(DAY.data || "—")} · ESPN, Mackolik ve oran bülteni</p>
 <p class="ft-small"><b>18+</b> Tahminler garanti değildir; kaybetmeyi göze alamayacağın parayla oynama. Türkiye'de yalnızca lisanslı kanallar yasaldır. Sonuçlar 90 dakikaya göredir, oranlar bilgi içindir.</p>
 <p class="ft-small">© ${String(DAY.today || "").slice(0, 4) || new Date().getFullYear()} ikiellioran</p></footer>`;
@@ -1282,6 +1282,69 @@ ${hpSec}${tpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}$
   };
   
 
+  /* ===== Oran onayı, oran hareketi, benzer oranlı eski maçlar (27 Aralık) ===== */
+  const iddI = (m) => (typeof IDD != "undefined" && IDD[m.id]) || {};
+  /* oranlardan pay çıkarılınca kalan olasılık (filtre.php fair_p ile aynı); karşı seçeneğin oranı yoksa null */
+  function fairP(I, k) {
+    const v = (x) => (I[x] > 1.001 ? 1 / I[x] : 0);
+    if (SIDEK.has(k)) {
+      const a = v("1"), x = v("X"), b = v("2");
+      return a && x && b ? { 1: a, X: x, 2: b, "1X": a + x, X2: x + b, 12: a + b }[k] / (a + x + b) : null;
+    }
+    const a = v(k),
+      b = v(k == "KG Var" ? "KG Yok" : k == "KG Yok" ? "KG Var" : /^Üst/.test(k) ? k.replace("Üst", "Alt") : k.replace("Alt", "Üst"));
+    return a && b ? a / (a + b) : null;
+  }
+  /* Sinyal, oranın verdiği olasılık da bu sınırı geçerse listeye girer. 2025/26 ve 2026/27'nin 19 ligdeki maçlarında
+     isabet %78,7'den %85,7'ye çıktı (899/1142 → 665/776). KG Var'ın geçmiş oranı olmadığı için o sınır denenemedi. */
+  const ONAY = { "Üst 2.5": 0.65, "KG Var": 0.6, 1: 0.65, 2: 0.65, "1X": 0.8, X2: 0.8 };
+  const oranOk = (I, k) => {
+    const p = I[k] > 1.001 ? fairP(I, k) : null;
+    return p != null && p >= (ONAY[k] || 1) - 1e-9;
+  };
+  /* ilk okunan orandan bu yana olasılığı en az 3 puan değişen seçenek: aşağı ok oran düştü, yukarı ok yükseldi */
+  function hareket(m, k) {
+    const E = (window.IDI || {})[m.id],
+      I = iddI(m);
+    if (!E || !E[k] || !I[k]) return "";
+    const p = fairP(I, k),
+      q = fairP({ ...I, ...E }, k),
+      dn = I[k] < E[k];
+    if (p == null || q == null || Math.abs(p - q) < 0.03 || dn != p > q) return "";
+    const t = `Oran ${dn ? "düştü" : "yükseldi"}: ${oddf(E[k])} → ${oddf(I[k])}`;
+    return `<em class="ohr ${dn ? "ohd" : "ohy"}" role="img" title="${t}" aria-label="${t}">${dn ? "▼" : "▲"}</em>`;
+  }
+  /* football-data.co.uk, 19 Avrupa ligi, 2017/18'den 26 Aralık 2026'ya 64 bin maç; paysız olasılığa göre sayılar.
+     o: [ilk %, maç, 2,5 üst biten, …] %1'lik kutular · s: ev sahibi kutusu → [ilk konuk kutusu, maç, 1, X, …] %2'lik kutular */
+  const BNZ = {
+    o: [24,1,0,0,0,0,0,2,0,13,4,21,5,33,8,71,26,114,35,209,57,310,77,537,189,664,225,876,329,1153,438,1372,527,1655,655,2159,850,2311,930,2605,1107,2909,1283,3057,1334,3470,1632,3324,1573,3020,1450,3235,1606,2747,1357,2897,1470,2522,1304,2587,1397,2362,1285,2260,1288,1978,1119,1783,1033,1672,981,1535,940,1313,807,1201,737,971,626,905,577,687,437,566,397,523,360,445,315,349,232,297,208,269,186,203,146,201,150,129,91,86,69,114,87,70,56,68,58,47,39,40,30,26,20,18,15,6,6,13,12,5,5,1,1,2,2,1,1],
+    s: {"1":[44,1,0,0],"2":[41,1,0,0,10,0,1,4,0,0,6,0,1,1,0,0],"3":[38,4,0,0,19,0,2,46,4,8,50,5,5,13,1,2,2,0,0],"4":[35,1,0,0,10,1,3,50,4,5,102,7,10,87,7,7,30,1,6,3,0,0],"5":[23,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,5,0,2,21,1,4,72,8,10,151,19,24,136,6,19,36,1,5,5,2,0],"6":[31,1,0,1,23,1,5,94,7,20,196,21,41,165,17,26,50,3,4,6,2,1],"7":[29,1,1,0,19,3,6,73,12,10,179,24,38,211,26,39,96,11,22,12,2,1,2,0,0],"8":[27,2,0,1,12,0,5,56,4,11,186,24,47,244,29,35,141,22,21,25,3,2,2,0,0],"9":[26,10,1,1,56,10,18,170,34,45,284,41,65,258,36,69,57,19,9,7,0,3],"10":[23,1,0,0,6,1,2,22,3,11,90,23,19,306,57,88,343,54,77,152,27,34,32,8,5,1,0,1],"11":[9,1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,1,8,2,3,65,17,24,216,50,50,415,99,100,328,63,79,96,21,17,8,2,2],"12":[21,1,0,1,32,7,7,156,35,42,381,85,106,485,104,110,247,66,58,46,14,12,1,0,1],"13":[20,9,2,2,67,16,20,284,73,87,593,146,175,485,113,139,161,42,44,22,0,6],"14":[17,1,0,0,2,0,1,30,5,8,140,37,42,468,127,144,789,198,221,513,145,129,113,26,28,8,0,5,2,1,0],"15":[11,1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,6,3,1,47,15,15,254,70,73,669,195,183,850,287,214,408,117,104,96,29,26,5,2,1,1,0,0],"16":[7,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,0,0,1,0,1,6,3,1,80,19,33,393,128,137,879,304,252,973,292,262,425,125,108,67,15,25,4,2,1],"17":[10,1,0,1,1,0,0,0,0,0,1,1,0,0,0,0,7,1,2,99,31,39,474,149,179,1031,335,327,1111,373,296,381,121,118,52,20,14,6,3,0],"18":[8,1,0,1,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,10,6,2,99,43,33,523,183,177,1195,390,402,1144,389,332,380,125,108,42,16,14,1,1,0],"19":[10,1,0,1,1,0,1,0,0,0,3,1,2,87,38,27,590,214,203,1373,531,445,1336,495,380,341,124,87,35,15,10],"20":[12,3,3,0,50,23,18,511,233,155,1342,523,418,1478,611,407,502,185,140,35,15,8,1,0,0],"21":[6,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,23,5,12,359,150,124,1274,537,383,1617,704,468,542,230,141,48,22,14,1,0,1],"22":[7,1,0,1,0,0,0,0,0,0,0,0,0,7,4,2,218,106,59,1033,440,356,1608,707,484,612,249,176,92,46,28,4,2,0],"23":[10,8,5,3,119,54,39,778,369,229,1626,736,459,809,361,219,96,42,25,4,4,0],"24":[10,27,13,10,456,226,140,1429,692,400,1002,475,292,150,73,31,8,5,0,1,1,0],"25":[9,9,2,4,203,97,74,1017,525,310,1111,524,291,210,134,45,12,5,2],"26":[8,3,3,0,83,43,29,701,393,172,1257,676,342,360,198,92,27,11,8],"27":[8,13,6,4,364,195,105,1132,615,308,631,356,163,72,43,15],"28":[7,3,3,0,106,69,19,728,421,183,929,543,235,152,78,41,2,0,0],"29":[7,16,9,5,392,223,95,943,580,216,302,186,70,8,5,1,1,0,0],"30":[6,3,3,0,120,74,30,693,417,171,543,338,106,37,23,8],"31":[6,10,5,3,313,217,64,725,474,139,98,57,17],"32":[6,90,60,21,550,363,122,336,197,75,8,5,0],"33":[5,17,14,1,267,194,42,568,402,109,44,31,8],"34":[5,69,53,12,494,351,103,185,140,28,1,0,1],"35":[4,4,4,0,235,181,39,477,347,80,15,12,1],"36":[4,18,13,3,457,338,76,114,82,21],"37":[3,1,1,0,133,105,22,337,257,48,11,8,2],"38":[3,4,3,1,352,285,49,109,85,19],"39":[2,1,0,0,98,85,7,350,279,48,10,9,1],"40":[2,1,1,0,294,250,31,112,88,15],"41":[2,23,21,1,300,262,26,7,5,2],"42":[2,130,122,7,140,123,12],"43":[2,148,133,9,13,11,1],"44":[1,3,3,0,113,102,8],"45":[1,19,16,3,21,20,1],"46":[1,10,10,0]},
+  };
+  const bnzN = (n) => n.toLocaleString("tr-TR");
+  function benzerGol(m) {
+    const p = fairP(iddI(m), "Üst 2.5");
+    if (p == null) return "";
+    let n = 0, w = 0;
+    for (let b = Math.round(p * 100) - 1, e = b + 2; b <= e; b++) {
+      const i = 1 + (b - BNZ.o[0]) * 2;
+      if (i > 0 && i < BNZ.o.length) (n += BNZ.o[i], w += BNZ.o[i + 1]);
+    }
+    return n < 100 ? "" : `<p class="bnz">Benzer oranlı <b>${bnzN(n)}</b> eski maçta 2,5 üst <b>${pc(w / n)}</b> tuttu.</p>`;
+  }
+  function benzerTaraf(m) {
+    const I = iddI(m),
+      p = fairP(I, "1"),
+      q = fairP(I, "2");
+    if (p == null || q == null) return "";
+    const S = [0, 0, 0], x = Math.round(p * 50), y = Math.round(q * 50);
+    for (let a = x - 1; a <= x + 1; a++) for (let b = y - 1; b <= y + 1; b++) {
+      const R = BNZ.s[a], i = R ? 1 + (b - R[0]) * 3 : 0;
+      if (i > 0 && i < R.length) [0, 1, 2].forEach((z) => (S[z] += R[i + z]));
+    }
+    const n = S[0];
+    return n < 100 ? "" : `<p class="bnz">Benzer oranlı <b>${bnzN(n)}</b> eski maç: ev sahibi <b>${pc(S[1] / n)}</b>, beraberlik <b>${pc(S[2] / n)}</b>, konuk <b>${pc((n - S[1] - S[2]) / n)}</b>.</p>`;
+  }
+
   /* ana sayfa listesindeki seçenek: %70 ve üstü (24 Aralık; önce %67) sinyallerden olasılığı en yüksek olan, maç başına bir tane */
   function homePick(m) {
     const S = goalSigs(m).filter((s) => s.p >= HOMEMIN - 1e-9).sort((a, b) => b.p - a.p);
@@ -1447,10 +1510,11 @@ ${hpSec}${tpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}$
   }).join("")}</div>`;
   /* 22 Aralık: sinyal listesinden kupona ekleme; oran hücresi dokunulabilir */
   const sgKup = (m, k, o) => {
-    const t = o && o > 1.001 ? oddf(o) : "—";
+    const h = hareket(m, k),
+      t = (o && o > 1.001 ? oddf(o) : "—") + h;
     if (stK(m) != "pre" || (o != null && o <= 1.001)) return t;
     const on = kupHas(m.id, k);
-    return `<span class="ska${on ? " kin" : ""}" data-kup="${esc(m.id + "~" + k)}" role="button" aria-label="${esc(mkName(k))} kupona ekle">${o && o > 1.001 ? oddf(o) : "—"}<i aria-hidden="true">${on ? "✓" : "+"}</i></span>`;
+    return `<span class="ska${on ? " kin" : ""}" data-kup="${esc(m.id + "~" + k)}" role="button" aria-label="${esc(mkName(k))} kupona ekle">${t}<i aria-hidden="true">${on ? "✓" : "+"}</i></span>`;
   };
   function sigRow(m, k, p, o, r, H, BD) {
     const st = stOf(m),
@@ -1468,8 +1532,6 @@ ${hpSec}${tpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}$
     return `<li class="sgr sgm${r ? " b" + r : ""}${SIDEK.has(IT[0].k) ? " tf" : ""}" style="--p:${Math.round(Math.min(1, Math.max(...IT.map((x) => x.p))) * 100)}%"><button class="srw" data-id="${m.id}" style="--c1:${barCol(m, r == "W" || r == "L" ? r : null)}" aria-label="${IT.map((x) => esc(mkName(x.k))).join(" ve ")}, ${esc(m.h)} – ${esc(m.a)}${r ? ", " + BST[r][0] : ""} analizini aç"><span class="stm">${m.t ? esc(m.t) : ""}</span><span class="sk">${ln((x) => esc(mkName(x.k)) + (x.r == "W" ? " ✓" : x.r == "L" ? " ✗" : ""))}<small><span class="skt">${m.t ? esc(m.t) : ""}</span></small></span><span class="sm" title="${esc(comp(m))}"><b>${tlg(m.h)}<span>${esc(m.h)}</span>${sc ? `<em>${st.s[0]}</em>` : ""}</b><b>${tlg(m.a)}<span>${esc(m.a)}</span>${sc ? `<em>${st.s[1]}</em>` : ""}</b></span><span class="sp num">${ln((x) => pc(x.p))}</span><span class="so num">${ln((x) => sgKup(m, x.k, x.o))}</span><span class="sr${r ? " r" + r : ""}">${r ? BST[r][1] : ""}</span></button>${bfavBtn(m.id, IT[0].k)}<span class="pbar" aria-hidden="true"><i style="width:${Math.round(Math.min(1, Math.max(...IT.map((x) => x.p))) * 100)}%"></i></span></li>`;
   }
   const HOMEMIN = 0.7; /* 24 Aralık: gol sinyalleri %70 ve üstü (önce %67; Geçmiş analizinde %67–70 aralığı %64 tuttu) */
-  /* eski kural (karşılaştırma için Geçmiş sayfasında): gol %67, maç sonucu %60 */
-  const RULE_OLD = { g: 0.67, ms: 0.6 };
   /* ===== Filtrele ve sırala (20 Aralık): her listenin üstünde ortak araç çubuğu ===== */
   /* Filtre/sırala çubuğu (21 Aralık): kısa seçenekler tek dokunuşla düğme, uzun listeler açılır menü;
      sonuç sayısı, Sıfırla, yön düğmesinde yazı; seçimler tarayıcıda hatırlanır */
@@ -1612,18 +1674,19 @@ ${hpSec}${tpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}$
   };
   const ligOpts = (L, f) => [["", "Tüm ligler"], ...[...new Set(L.map(f))].sort((a, b) => a.localeCompare(b, "tr")).map((x) => [x, x])];
   /* bir maçın ana sayfa sinyali: gol (maç başına en olası seçenek, %HOMEMIN ve üstü) ya da taraf; ikisi de varsa olasılığı yüksek olan */
-  function sigItems(m, R) {
+  /* I: maçın oranları verilirse yalnızca oranın da desteklediği sinyaller kalır (oranOk) */
+  function sigItems(m, R, I) {
     const o = [],
       gm = R ? R.g : HOMEMIN;
-    const g = goalSigs(m).filter((s) => s.p >= gm - 1e-9).sort((a, b) => b.p - a.p)[0];
+    const g = goalSigs(m).filter((s) => s.p >= gm - 1e-9 && (!I || oranOk(I, s.k))).sort((a, b) => b.p - a.p)[0];
     if (g) o.push({ t: "g", k: g.k, p: g.p });
     const s = sidePick(m, R ? R.ms : 0);
-    if (s) o.push({ t: "s", k: s.k, p: s.p });
+    if (s && (!I || oranOk(I, s.k))) o.push({ t: "s", k: s.k, p: s.p });
     /* 23 Aralık: maçta iki sinyal varsa yalnızca olasılığı yüksek olan gösterilir (eşitlikte gol) */
     return o.length > 1 ? [o.reduce((a, b) => (b.p > a.p ? b : a))] : o;
   }
-  /* 25 Aralık: ana sayfadaki sinyal listesi ve karnesi yalnızca iddaa oranı olan sinyalleri gösterir */
-  const listSigs = (m) => sigItems(m).filter((x) => iddO(m, x.k));
+  /* ana sayfadaki sinyal listesi ve karnesi: oranı olan (25 Aralık) ve oranın da desteklediği (27 Aralık) sinyaller */
+  const listSigs = (m) => sigItems(m, null, iddI(m));
   /* maç başlığında hakem adı (belliyse) */
   const refLine = (m) => {
     const x = krt(m);
@@ -1638,7 +1701,7 @@ ${hpSec}${tpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}$
     const all = [...BM.values()],
       nG = all.filter((x) => x.it.some((i) => i.t == "g")).length,
       nS = all.filter((x) => x.it.some((i) => i.t == "s")).length;
-    const head = `<div class="bnh"><h2>${day == DAY.today ? "Günün sinyalleri" : esc(dayShort(day)) + " · sinyaller"}</h2><span>${all.length ? `${all.length}/${DM.length} maçta sinyal · ${nG} gol, ${nS} taraf` : "Bu gün oranı açık sinyal yok."}</span></div>`;
+    const head = `<div class="bnh"><h2>${day == DAY.today ? "Günün sinyalleri" : esc(dayShort(day)) + " · sinyaller"}</h2><span>${all.length ? `${all.length}/${DM.length} maçta sinyal · ${nG} gol, ${nS} taraf` : "Bu gün oranın da desteklediği sinyal yok."}</span></div>`;
     const kar = karne(day);
     if (!all.length) return `<section class="bnk">${head}${kar}</section>`;
     /* 24 Aralık: filtre çubuğu yok; sıralama sütun başlıklarından */
@@ -1737,7 +1800,7 @@ ${hpSec}${tpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}$
     return `<section class="pick sdc">${S ? `<div class="lb">${sinyalH([S.k])}</div>` : ""}
 <div class="sdbar" role="img" aria-label="${esc(m.h)} %${Math.round(P[1] * 100)}, beraberlik %${Math.round(P.X * 100)}, ${esc(m.a)} %${Math.round(P[2] * 100)}"><i class="sd1" style="flex-grow:${w(P[1])}"></i><i class="sdx" style="flex-grow:${w(P.X)}"></i><i class="sd2" style="flex-grow:${w(P[2])}"></i></div>
 <div class="sdlg"><span><b class="num nohi">${pc(P[1])}</b>${esc(m.h)}</span><span><b class="num nohi">${pc(P.X)}</b>Beraberlik</span><span><b class="num nohi">${pc(P[2])}</b>${esc(m.a)}</span></div>
-<table class="stt" style="margin-top:10px"><thead><tr><th>Seçenek</th><th>Olasılık</th><th>${esc(osrc(m))}</th>${durTh(st)}</tr></thead><tbody>${["1", "X", "2", "1X", "12", "X2"].map(row).join("")}</tbody></table>
+<table class="stt" style="margin-top:10px"><thead><tr><th>Seçenek</th><th>Olasılık</th><th>${esc(osrc(m))}</th>${durTh(st)}</tr></thead><tbody>${["1", "X", "2", "1X", "12", "X2"].map(row).join("")}</tbody></table>${benzerTaraf(m)}
 <p class="hint">Olasılıklar iki takımın beklenen golünden (${esc(m.h)} ${f1(m.lh)}, ${esc(m.a)} ${f1(m.la)}) hesaplanır; oran kullanılmaz. Taraf sinyali: maç sonucu ≥ %${Math.round(SIDEMS() * 100)} ya da çifte şans ≥ %${Math.round(SIDECS() * 100)}.${tstL(["1", "2", "1X", "X2"].map((k) => tst(k, P[k])).filter(Boolean).map((x) => [x[0], x[2], x[1]]))}</p></section>`;
   }
   function pickCard(m) {
@@ -1760,7 +1823,7 @@ ${hpSec}${tpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}$
       if (!T || !T.k || LINES.some((l) => "Üst " + l == T.k) || T.k == "KG Var" || T.k == "İY Üst 1.5") return "";
       const rs = evalBet(T.k, st);
       return `<tr class="${rs ? "b" + rs : ""}"><td><span class="opt"><span class="fav bfav" aria-hidden="true" style="visibility:hidden">${STAR}</span>${esc(tipName(T.k))}${admStar(m, T.k)}</span></td><td class="num">—</td><td class="num">—</td>${durTd(st, rs)}</tr>`;
-    })()}</tbody></table><p class="hint">Sinyal, geçmiş testte ortalamadan belirgin biçimde daha sık tutan eşiği geçen seçenektir.${tstL([...LINES.map((l) => ["Üst " + l, btFor("Üst " + l, G.ov[l])]), ["KG Var", btFor("KG Var", kgP(m))]].filter((x) => x[1]).map(([k, b]) => [k, b[2], b[1]]))}${(() => {
+    })()}</tbody></table>${benzerGol(m)}<p class="hint">Sinyal, geçmiş testte ortalamadan belirgin biçimde daha sık tutan eşiği geçen seçenektir. Oran da desteklerse günün sinyallerine girer. Benzer oranlı eski maçlar 2017'den beri 19 Avrupa liginden, bahis sitelerinin payı çıkarılmış oranlarına göre sayılır.${tstL([...LINES.map((l) => ["Üst " + l, btFor("Üst " + l, G.ov[l])]), ["KG Var", btFor("KG Var", kgP(m))]].filter((x) => x[1]).map(([k, b]) => [k, b[2], b[1]]))}${(() => {
       const L = typeof IDD != "undefined" && IDD[m.id] ? LINES.map((l) => [l, (IDD[m.id]["Üst " + l] || 0) > 1.001 && fairOf(m, l)]).filter((x) => x[1]) : [];
       return L.length ? ` Oranlardan pay çıkarılınca kalan olasılık: ${L.map(([l, f]) => `${esc(mkName("Üst " + l))} %${Math.round(f.p * 100)}`).join(", ")}.` : "";
     })()} <button class="sgo" data-ft="dogruluk">Model doğruluğu →</button></p></section>
@@ -1866,10 +1929,11 @@ ${(() => {
   const kupHas = (id, k) => KUP.legs.some((x) => x.id == id && x.k == k);
   /* gol tahmini tablosundaki oran hücresi: dokununca kupona ekler (maç başlamadıysa) */
   const kupBtn = (m, k, o, extra) => {
-    const txt = o == null ? "—" : o <= 1.001 ? "kapalı" : oddf(o);
+    const h = hareket(m, k),
+      txt = o == null ? "—" : o <= 1.001 ? "kapalı" : oddf(o) + h;
     if (stK(m) != "pre" || (o != null && o <= 1.001)) return txt + (extra || "");
     const on = kupHas(m.id, k);
-    return `<button type="button" class="kadd${on ? " on" : ""}" data-kup="${esc(m.id + "~" + k)}" aria-pressed="${on}" aria-label="${esc(mkName(k))} kupona ${on ? "eklendi, çıkarmak için dokun" : "ekle"}">${o != null ? oddf(o) : "—"}<i aria-hidden="true">${on ? "✓" : "+"}</i></button>${extra || ""}`;
+    return `<button type="button" class="kadd${on ? " on" : ""}" data-kup="${esc(m.id + "~" + k)}" aria-pressed="${on}" aria-label="${esc(mkName(k))} kupona ${on ? "eklendi, çıkarmak için dokun" : "ekle"}">${txt}<i aria-hidden="true">${on ? "✓" : "+"}</i></button>${extra || ""}`;
   };
   const favBtn = (id) =>
     `<button class="fav${isFav(id) ? " on" : ""}" type="button" data-fav="${id}" aria-pressed="${isFav(id)}" aria-label="${isFav(id) ? "Favorilerden çıkar" : "Favorilere ekle"}">${STAR}</button>`;
@@ -3813,6 +3877,10 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
       tipsPage();
     } else if (h == "kuponlar") {
       kuponPage();
+    } else if (h == "yap") {
+      yapPage();
+    } else if (h == "filtre") {
+      filtrePage();
     } else if (h == "seri") {
       seriPage();
     } else if (h == "gol") {
@@ -4280,7 +4348,7 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
         if (!j.ok) return j.err == "oturum" ? oturumBitti() : kupToast("Bildirim kapatılamadı, yeniden dene", 4000);
         await BILS.unsubscribe();
         BILS = null;
-        kupToast("Sonuç bildirimi kapandı", 3000);
+        kupToast("Bildirimler kapandı", 3000);
       } else {
         if ((await Notification.requestPermission()) != "granted") return kupToast("Bildirim izni kapalı. Telefonun ayarlarından ikiellioran için aç.", 5000);
         const k = await api("bilkey", {});
@@ -4293,7 +4361,7 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
           return kupToast(j.msg || "Bildirim açılamadı", 4000);
         }
         BILS = s;
-        kupToast(j.gitti == null ? "Sonuç bildirimi açık" : j.gitti ? "Açıldı, deneme bildirimi yolda" : "Açıldı, ama deneme bildirimi gönderilemedi", 4000);
+        kupToast(j.gitti == null ? "Bildirimler açık" : j.gitti ? "Açıldı, deneme bildirimi yolda" : "Açıldı, ama deneme bildirimi gönderilemedi", 4000);
       }
     } catch (er) {
       kupToast("Bildirim ayarı değiştirilemedi, yeniden dene", 4000);
@@ -4503,7 +4571,7 @@ ${C.miss ? `<p class="kmiss">${C.miss} maçın oranı yok; oranı kendin yazabil
     if (view == "profil" || view == "kuponlar") route();
   }
   function kuponPage() {
-    const head = `<div class="w"><button class="back" id="bk">← Geri</button><h1 class="pgt">Kuponlar</h1>`,
+    const head = `<div class="w"><button class="back" id="bk">← Geri</button><h1 class="pgt">Kuponlar</h1><div class="kgit"><button type="button" class="sgo" data-ft="yap">Kupon yapıcı →</button><button type="button" class="sgo" data-ft="filtre">Kendi filtren →</button></div>`,
       msg = (t) => {
         app.innerHTML = `${head}<p class="emptyp">${t}</p>${footHTML()}</div>`;
         document.getElementById("bk").onclick = () => goBack();
@@ -4545,6 +4613,228 @@ ${C.miss ? `<p class="kmiss">${C.miss} maçın oranı yok; oranı kendin yazabil
     };
     KPL ? draw() : msg("Kuponlar yükleniyor…");
     get();
+  }
+  /* ===== Kupon yapıcı ve kendi filtren (27 Aralık) ===== */
+  const FLTK = ["Üst 2.5", "Üst 3.5", "Alt 2.5", "KG Var", "MS", "ÇŞ"],
+    fltAd = (k) => (k == "MS" ? "Maç sonucu" : k == "ÇŞ" ? "Çifte şans" : mkName(k)),
+    macTs = (m) => Date.parse(`${m.g || DAY.today}T${m.t || "00:00"}:00+03:00`),
+    acikMac = (m) => stK(m) == "pre" && m.lh > 0 && m.la > 0 && macTs(m) > Date.now();
+  /* seçenek düğmeleri ve açılır liste: ikisi de listelerdeki filtre çubuğunun görünümünü kullanır */
+  const fcip = (k, l, O, v) => `<div class="lbf"><span>${l}</span><div class="lbc" role="group" aria-label="${l}">${O.map(([x, t]) => `<button type="button" data-fc="${k}" data-v="${esc(x)}" aria-pressed="${String(x) == String(v)}">${esc(t)}</button>`).join("")}</div></div>`,
+    fsec = (k, l, O, v) => `<label class="lbf lbsel"><span>${l}</span><select data-fs="${k}">${O.map(([x, t]) => `<option value="${esc(x)}"${String(x) == String(v) ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
+  function fwire(set) {
+    app.querySelectorAll("[data-fc]").forEach((b) => (b.onclick = () => set(b.dataset.fc, b.dataset.v, `[data-fc="${b.dataset.fc}"][data-v="${b.dataset.v}"]`)));
+    app.querySelectorAll("[data-fs]").forEach((s) => (s.onchange = () => set(s.dataset.fs, s.value, `[data-fs="${s.dataset.fs}"]`)));
+  }
+  const gunAd = (g) => (g == DAY.today ? "Bugün" : g == addDay(DAY.today, 1) ? "Yarın" : dayShort(g));
+  const yerinde = (ciz, odak) => {
+    const y = scrollY;
+    ciz();
+    scrollTo(0, y);
+    const f = odak && app.querySelector(odak);
+    if (f) f.focus({ preventScroll: true });
+  };
+
+  const YAPO = [["1.5-2", "1,50 – 2"], ["2-3", "2 – 3"], ["3-5", "3 – 5"], ["5-10", "5 – 10"], ["10-25", "10 – 25"]],
+    YAPK = ["Üst 2.5", "Alt 2.5", "Üst 3.5", "Alt 3.5", "KG Var", "KG Yok", "1", "2", "1X", "X2"];
+  let YAP = { n: 3, o: "2-3", g: "", lg: [] };
+  /* Her maçtan en çok bir seçenek. Olasılık, oranın verdiği (paysız) olasılıktır: testte bizim modelden daha isabetliydi.
+     Modelin oranın 10 puandan fazla altında kaldığı seçenek alınmaz. Dönen kupon, toplam oranı aralıkta kalanların en olası olanı. */
+  function yapKur(DM, n, lo, hi) {
+    const C = DM.map((m) => {
+      const I = iddI(m);
+      return YAPK.map((k) => ({ m, k, o: I[k], p: I[k] >= 1.1 && I[k] <= hi ? fairP(I, k) : null })).filter((x) => x.p != null && x.p >= 0.3 && legP(m, x.k) >= x.p - 0.1);
+    }).filter((x) => x.length);
+    if (C.length < n) return null;
+    /* T[j]: j seçimlik kuponlar; toplam oranı yakın olanlardan yalnızca en olası olanı tutulur */
+    const T = Array.from({ length: n + 1 }, () => new Map());
+    T[0].set(0, { p: 1, o: 1 });
+    C.forEach((X) => {
+      for (let j = n - 1; j >= 0; j--)
+        T[j].forEach((s) =>
+          X.forEach((x) => {
+            const o = s.o * x.o;
+            if (o > hi) return;
+            const b = Math.round(Math.log(o) * 400),
+              e = T[j + 1].get(b);
+            if (!e || s.p * x.p > e.p) T[j + 1].set(b, { p: s.p * x.p, o, x, s });
+          }),
+        );
+    });
+    let best = null;
+    T[n].forEach((s) => s.o >= lo && (!best || s.p > best.p) && (best = s));
+    if (!best) return null;
+    const L = [];
+    for (let s = best; s.x; s = s.s) L.push(s.x);
+    return { L: L.sort((a, b) => macTs(a.m) - macTs(b.m)), o: best.o, p: best.p };
+  }
+  function yapPage() {
+    const A = M.filter((m) => acikMac(m) && fairP(iddI(m), "1") != null),
+      G = [...new Set(A.map((m) => m.g || DAY.today))].sort();
+    if (YAP.g != "hep" && !G.includes(YAP.g)) YAP.g = G[0] || "";
+    const GM = A.filter((m) => YAP.g == "hep" || (m.g || DAY.today) == YAP.g),
+      LG = [...new Set(GM.map(comp))].sort((a, b) => a.localeCompare(b, "tr"));
+    YAP.lg = YAP.lg.filter((x) => LG.includes(x));
+    const DM = YAP.lg.length ? GM.filter((m) => YAP.lg.includes(comp(m))) : GM,
+      [lo, hi] = YAP.o.split("-").map(Number),
+      K = yapKur(DM, YAP.n, lo, hi);
+    app.innerHTML = `<div class="w"><button class="back" id="bk">← Geri</button><h1 class="pgt">Kupon yapıcı</h1><p class="sint">Maç sayısını ve toplam oranı seç, o aralıkta tutma ihtimali en yüksek kupon kurulur. İhtimal, oranlardan sitenin payı çıkarılarak hesaplanır; modelimizin katılmadığı seçenekler alınmaz.</p>
+${A.length ? `<section class="bnk fkr"><div class="fkg">${fcip("n", "Maç sayısı", [1, 2, 3, 4, 5, 6].map((x) => [x, String(x)]), YAP.n)}${fcip("o", "Toplam oran", YAPO, YAP.o)}${fcip("g", "Gün", [...G.map((g) => [g, gunAd(g)]), ...(G.length > 1 ? [["hep", "Hepsi"]] : [])], YAP.g)}
+<details class="fkl"${YAP.ac ? " open" : ""}><summary>Ligler <b>${YAP.lg.length ? YAP.lg.length + " seçili" : "Hepsi"}</b></summary><div class="lbc" role="group" aria-label="Ligler">${LG.map((l) => `<button type="button" data-ylg="${esc(l)}" aria-pressed="${YAP.lg.includes(l)}">${esc(l)}</button>`).join("")}</div></details></div></section>
+<section class="bnk fks">${
+      K
+        ? `<div class="bnh"><h2>Kuponun</h2><span>toplam oran <b class="num">${oddf(K.o)}</b></span></div><p class="fkp"><b class="num">${pc(K.p)}</b> tutma ihtimali<small>Böyle 100 kupondan yaklaşık ${Math.round(K.p * 100)} tanesi tutar.</small></p>
+<ul class="plst">${K.L.map((x) => `<li><button class="pli" type="button" data-open="${esc(x.m.id)}"><small>${esc(dayShort(x.m.g || DAY.today))} ${esc(x.m.t || "")} · ${esc(comp(x.m))}</small><b>${tlg(x.m.h)}${esc(x.m.h)} – ${tlg(x.m.a)}${esc(x.m.a)}</b></button><span class="po">${esc(mkName(x.k))}<small>oran ${oddf(x.o)}</small></span><span class="pr num">${pc(x.p)}</span></li>`).join("")}</ul>
+<div class="pka"><button type="button" class="fkb" id="ykul">Kuponuma aktar</button></div>`
+        : `<p class="emptyp">Bu seçimle kupon kurulamıyor. ${DM.length < YAP.n ? `Seçtiğin gün ve liglerde oranı açık ${DM.length} maç var.` : "Maç sayısını ya da oran aralığını değiştir."}</p>`
+    }</section>`
+      : `<p class="emptyp">Şu an oranı açık maç yok. Oranlar gelince kupon buradan kurulur.</p>`}${footHTML()}</div>`;
+    document.getElementById("bk").onclick = () => goBack();
+    fwire((k, v, od) => ((YAP[k] = k == "n" ? +v : v), yerinde(yapPage, od)));
+    const dt = app.querySelector(".fkl");
+    if (dt) dt.ontoggle = () => (YAP.ac = dt.open);
+    app.querySelectorAll("[data-ylg]").forEach((b) => (b.onclick = () => {
+      const l = b.dataset.ylg;
+      YAP.lg = YAP.lg.includes(l) ? YAP.lg.filter((x) => x != l) : [...YAP.lg, l];
+      yerinde(yapPage, `[data-ylg="${CSS.escape(l)}"]`);
+    }));
+    app.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => go("mac-" + b.dataset.open)));
+    const ak = document.getElementById("ykul");
+    if (ak) ak.onclick = () => {
+      kupOpen = true;
+      if (KUP.legs.length) return kupPaint(), kupToast("Önce açık kuponu kaydet ya da temizle", 3000);
+      KUP = { legs: K.L.map((x) => ({ id: x.m.id, k: x.k, o: +x.o.toFixed(2) })), st: KUP.st, n: "", eid: "" };
+      kupSave();
+      kupPaint();
+    };
+  }
+
+  /* maç kurala uyuyorsa {k, p, o}; filtre.php kural_uy ile aynı */
+  function kuralUy(m, f, I) {
+    if (!(m.lh > 0 && m.la > 0) || (f.lg && f.lg != comp(m))) return null;
+    let k = f.k;
+    if (k == "MS" || k == "ÇŞ") {
+      const P = sideP(m);
+      k = k == "MS" ? (P[1] >= P[2] ? "1" : "2") : P["1X"] >= P.X2 ? "1X" : "X2";
+    }
+    const p = legP(m, k),
+      o = I[k];
+    if (p < f.p - 1e-9 || !(o > 1.001) || o < f.o - 1e-9) return null;
+    if (f.on) {
+      const q = fairP(I, k);
+      if (q == null || q < f.p - 0.05 - 1e-9) return null;
+    }
+    return { k, p, o };
+  }
+  /* kuralın son 20 günde kaç kez tuttuğu (Geçmiş sayfasının verisi) */
+  function kuralGec(f) {
+    const z = { n: 0, w: 0, os: 0, g: 0 };
+    GEC.m.forEach((r) => {
+      const x = kuralUy(r, f, r.o || {});
+      if (!x) return;
+      const s = evalBet(x.k, { st: "post", s: r.s, ht: r.ht });
+      if (s != "W" && s != "L") return;
+      z.n++;
+      z.os += x.o;
+      if (s == "W") (z.w++, (z.g += x.o));
+    });
+    return z;
+  }
+  const kuralYaz = (f) => [fltAd(f.k), `model %${Math.round(f.p * 100)}+`, f.o > 1 ? `oran ${oddf(f.o)}+` : "", f.lg, f.on ? "oran onaylı" : ""].filter(Boolean).join(" · ");
+  let FLT = { k: "Üst 2.5", p: 0.7, o: 1.4, lg: "", on: 1 },
+    FLTL = null, /* kayıtlı filtreler */
+    GECB = 0;
+  function filtrePage() {
+    if (!GEC && !GECB) {
+      GECB = 1;
+      fetch("api.php?a=gecmis")
+        .then((r) => r.json())
+        .then((j) => j && j.m && j.m.length && (GEC = j))
+        .catch(() => {})
+        .then(() => {
+          GECB = GEC ? 0 : 2;
+          if (view == "filtre") yerinde(filtrePage);
+        });
+    }
+    if (!FLTL && TOK) {
+      FLTL = [];
+      api("filtreler", {})
+        .then((j) => {
+          if (j && j.err == "oturum") return oturumBitti();
+          if (!j || !j.ok) throw 0;
+          FLTL = j.l;
+          if (view == "filtre") yerinde(filtrePage);
+        })
+        .catch(() => {
+          FLTL = null;
+          if (view == "filtre") kupToast("Kayıtlı filtreler yüklenemedi", 3000);
+        });
+    }
+    const L = [];
+    M.forEach((m) => {
+      const x = acikMac(m) && kuralUy(m, FLT, iddI(m));
+      if (x) L.push({ m, ...x });
+    });
+    const st = sgState("flt"),
+      lig = [...new Set([...M.map(comp), ...(GEC && GEC.m ? GEC.m.map(comp) : [])])].sort((a, b) => a.localeCompare(b, "tr")),
+      z = GEC && GEC.m ? kuralGec(FLT) : null,
+      esit = (a) => ["k", "p", "o", "lg", "on"].every((k) => a[k] == FLT[k]),
+      kay = (FLTL || []).find((x) => esit(x.f)),
+      gz = (f) => {
+        if (!GEC || !GEC.m) return "";
+        const y = kuralGec(f);
+        return y.n ? `son 20 günde ${y.w}/${y.n} tuttu` : "son 20 günde uyan maç yok";
+      };
+    const R = sgSort(L, st, (x) => ({ m: x.m, p: x.p, o: x.o, t: (x.m.g || DAY.today) + x.m.t }));
+    app.innerHTML = `<div class="w"><button class="back" id="bk">← Geri</button><h1 class="pgt">Kendi filtren</h1><p class="sint">Kuralını seç: geçmişte kaç kez tuttuğunu ve şu an uyan maçları gör. Kaydedersen yeni uyan maç çıkınca bildirim gelebilir. "Oran da desteklesin" açıksa oranın verdiği ihtimal, seçtiğin yüzdenin en çok 5 puan altında olabilir.</p>
+<section class="bnk fkr"><div class="fkg">${fcip("k", "Bahis", FLTK.map((k) => [k, fltAd(k)]), FLT.k)}<div class="lbg">${fsec("p", "Model en az", [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9].map((x) => [x, pc(x)]), FLT.p)}${fsec("o", "Oran en az", [[0, "Fark etmez"], ...[1.2, 1.3, 1.4, 1.5, 1.6, 1.8, 2, 2.5].map((x) => [x, oddf(x)])], FLT.o)}${fsec("lg", "Lig", [["", "Bütün ligler"], ...lig.map((l) => [l, l])], FLT.lg)}</div>${fcip("on", "Oran da desteklesin", [[1, "Evet"], [0, "Hayır"]], FLT.on)}</div>
+<div class="fkp">${
+      z
+        ? z.n
+          ? `<b class="num">${z.w}/${z.n}</b> tuttu · %${Math.round((z.w / z.n) * 100)}<small>Son 20 gün · ortalama oran ${oddf(z.os / z.n)} · her maça 100 TL yatırılsa ${z.g >= z.n ? "kâr" : "zarar"} ${Math.abs(Math.round((z.g - z.n) * 100)).toLocaleString("tr-TR")} TL${z.n < 30 ? " · 30 maçtan az, şans payı büyük" : ""}</small>`
+          : `Son 20 günde bu kurala uyan maç yok<small>Kuralı biraz gevşet.</small>`
+        : GECB == 2 ? `Geçmiş sonuçlar şu an alınamadı<small>Biraz sonra yeniden dene.</small>` : `Geçmiş sonuçlar hesaplanıyor…`
+    }</div>
+<div class="pka">${kay ? `<span class="fkk">Bu filtre kayıtlı</span>` : `<button type="button" class="fkb" id="fkay">Filtreyi kaydet</button>`}</div></section>
+${FLTL && FLTL.length ? `<section class="bnk fkl2"><div class="bnh"><h2>Kayıtlı filtrelerin</h2><span>${FLTL.length}/10</span></div><ul>${FLTL.map((x) => `<li${esit(x.f) ? ' class="on"' : ""}><button type="button" class="fka" data-fac="${x.id}"><b>${esc(kuralYaz(x.f))}</b><small>${gz(x.f)}</small></button><button type="button" class="fkz" data-fbil="${x.id}" aria-pressed="${!!x.bil}">Bildirim ${x.bil ? "açık" : "kapalı"}</button><button type="button" class="pdel" data-fsil="${x.id}" aria-label="Filtreyi sil: ${esc(kuralYaz(x.f))}">×</button></li>`).join("")}</ul>${FLTL.some((x) => x.bil) && !BILS && (BILV || IOS) ? `<p class="pnote">Bildirimler bu cihazda kapalı. ${bilBtn()}</p>` : ""}</section>` : ""}
+<section class="bnk"><div class="bnh"><h2>Şu an uyan maçlar</h2><span>${R.length} maç</span></div>${R.length ? `${sgHead(st, "flt", "Tarih")}<ol class="sgo2">${R.map((x) => sigRow(x.m, x.k, x.p, x.o, null, null, "").replace(/<span class="stm">/, `$&<small>${(x.m.g || DAY.today) == DAY.today ? "bugün" : esc(dayShort(x.m.g).replace(/^\S+ /, ""))}</small>`)).join("")}</ol>` : `<p class="emptyp">Şu an bu kurala uyan maç yok.</p>`}</section>${footHTML()}</div>`;
+    document.getElementById("bk").onclick = () => goBack();
+    wireRows(app);
+    lbWire(app, LBS, filtrePage);
+    fwire((k, v, od) => ((FLT[k] = k == "k" || k == "lg" ? v : +v), yerinde(filtrePage, od)));
+    const kaydet = async (id, f, bil) => {
+      const j = await api("filtre_set", { id, f, bil }).catch(() => null);
+      if (j && j.err == "oturum") return oturumBitti();
+      if (!j || !j.ok) return kupToast((j && j.msg) || "Kaydedilemedi, yeniden dene", 3500);
+      FLTL = j.l;
+      if (view == "filtre") yerinde(filtrePage);
+      return true;
+    };
+    const ky = document.getElementById("fkay");
+    if (ky) ky.onclick = async () => {
+      if (!TOK) return needProfile({ t: "f" });
+      ky.disabled = true;
+      if (await kaydet(0, FLT, 0)) kupToast("Filtre kaydedildi");
+      else ky.disabled = false;
+    };
+    const bul = (id) => FLTL.find((x) => x.id == id);
+    app.querySelectorAll("[data-fac]").forEach((b) => (b.onclick = () => ((FLT = { ...bul(b.dataset.fac).f }), yerinde(filtrePage, `[data-fac="${b.dataset.fac}"]`))));
+    app.querySelectorAll("[data-fbil]").forEach((b) => (b.onclick = async () => {
+      const x = bul(b.dataset.fbil);
+      b.disabled = true;
+      /* bu cihazda bildirim hiç açılmamışsa önce izin istenir */
+      if (!x.bil && !BILS) await bilToggle(b);
+      if (!x.bil && !BILS) return void (b.disabled = false);
+      if (await kaydet(x.id, x.f, x.bil ? 0 : 1)) kupToast(x.bil ? "Bu filtrenin bildirimi kapandı" : "Yeni uyan maç çıkınca haber vereceğiz", 3000);
+      else b.disabled = false;
+    }));
+    app.querySelectorAll("[data-fsil]").forEach((b) => (b.onclick = async () => {
+      if (!confirm("Filtre silinsin mi?")) return;
+      const j = await api("filtre_sil", { id: +b.dataset.fsil }).catch(() => null);
+      if (!j || !j.ok) return kupToast("Silinemedi, yeniden dene");
+      FLTL = j.l;
+      if (view == "filtre") yerinde(filtrePage);
+    }));
   }
   /* profildeki kuponu düzenlemek için kupon çubuğuna yükle */
   function kupEdit(id) {
@@ -4718,7 +5008,7 @@ ${C.miss ? `<p class="kmiss">${C.miss} maçın oranı yok; oranı kendin yazabil
       .sort((a, b) => b[1] - a[1] || aStart(b[0]) - aStart(a[0]))
       .slice(0, 8);
   }
-  const PGN = { ana: "Ana sayfa", oneriler: "Öneriler", kuponlar: "Kuponlar", gol: "Beklenen gol", kart: "Kart", seri: "Seriler", trend: "Trendler", gecmis: "Geçmiş", dogruluk: "Doğruluk", profil: "Profil", mac: "Maç sayfası", giris: "Giriş sayfası" };
+  const PGN = { ana: "Ana sayfa", oneriler: "Öneriler", kuponlar: "Kuponlar", gol: "Beklenen gol", kart: "Kart", seri: "Seriler", trend: "Trendler", gecmis: "Geçmiş", dogruluk: "Doğruluk", profil: "Profil", mac: "Maç sayfası", giris: "Giriş sayfası", yap: "Kupon yapıcı", filtre: "Kendi filtren" };
   function admGenel(U, X) {
     const DM = M.filter((m) => (m.g || DAY.today) == DAY.today),
       sg = aSig(DM),

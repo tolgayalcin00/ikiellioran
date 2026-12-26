@@ -7,6 +7,7 @@ require_once __DIR__ . '/veri.php';
 require_once __DIR__ . '/golge.php';
 require_once __DIR__ . '/kupon.php';
 require_once __DIR__ . '/bildirim.php';
+require_once __DIR__ . '/filtre.php';
 
 /* ================= Zamanı gelen işler ================= */
 /* aynı türden işin yalnızca bir yerde yürümesi: veritabanının adlı kilidi; bağlantı koparsa kendiliğinden açılır */
@@ -40,6 +41,10 @@ function run_due($force = '') {
   /* kupon sonucu bildirimi (26 Aralık): yeni skorlardan hemen sonra, uzun işleri beklemeden */
   if (($force === 'bildirim' || $now - (int)meta('t_bil') >= 45) && lock_get('bil', 120)) {
     meta('t_bil', $now); try { $r = job_bildirim(); } catch (Throwable $e) { $r = 'kupon bildirimi: hata ' . $e->getMessage(); logm($r); } lock_free('bil'); if ($r) $out[] = $r;
+  }
+  /* üyelerin kendi filtrelerine uyan yeni maçlar (27 Aralık): bülten ve oranlar yenilendikçe, 5 dakikada bir bakılır */
+  if (($force === 'filtre' || $now - (int)meta('t_flt') >= 300) && lock_get('flt', 120)) {
+    meta('t_flt', $now); try { $r = job_filtre(); } catch (Throwable $e) { $r = 'filtre bildirimi: hata ' . $e->getMessage(); logm($r); } lock_free('flt'); if ($r) $out[] = $r;
   }
   if (!is_yeri('veri')) return $out;
   /* sezon indirmesi kaynak kaynak ve süre sınırlı (yeni eklenen ligler de böylece kendiliğinden iner) */
@@ -389,7 +394,8 @@ function odds_cache($E, $now) {
   foreach ($E as $e) {
     if (!$e['o'] || !$e['i'] || $e['d'] < $now - 3 * 3600 || $e['d'] > $hi) continue;
     if ($e['mbc'] > 2 && !$known($e['hn']) && !$known($e['an'])) continue;
-    $C[(string)$e['i']] = [$e['d'], $e['hn'], $e['an'], $e['o']];
+    /* 5. değer: ilk okunan oranlar (oran hareketi için, 27 Aralık) */
+    $C[(string)$e['i']] = [$e['d'], $e['hn'], $e['an'], $e['o'], ($C[(string)$e['i']][4] ?? []) + $e['o']];
   }
   $C = array_filter($C, function ($r) use ($now) { return $r[0] >= $now - 12 * 86400; });
   @file_put_contents($f, json_encode($C, JSON_UNESCAPED_UNICODE), LOCK_EX);
@@ -448,7 +454,7 @@ function job_odds() {
   odds_cache($E, $now);
   migrate();
   $q = db()->prepare('INSERT INTO odds(id,o25,o35,u25,u35,kgv,kgy,ms1,msx,ms2,c1x,c12,cx2,rd) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE o25=VALUES(o25),o35=VALUES(o35),u25=VALUES(u25),u35=VALUES(u35),kgv=VALUES(kgv),kgy=VALUES(kgy),ms1=VALUES(ms1),msx=VALUES(msx),ms2=VALUES(ms2),c1x=VALUES(c1x),c12=VALUES(c12),cx2=VALUES(cx2),rd=VALUES(rd)');
-  $hit = 0; $used = []; $KI = [];
+  $hit = 0; $used = []; $KI = []; $IL = [];
   foreach ($G as $g) {
     $best = null; $bs = 0;
     foreach ($E as $e) {
@@ -458,8 +464,9 @@ function job_odds() {
       if ($a + $b > $bs) { $bs = $a + $b; $best = $e; }
     }
     if ($best) { $used[$best['i']] = 1; $KI[$g['id']] = $best['i']; }
-    if ($best && $best['o']) { $q->execute([$g['id'], $best['o']['Üst 2.5'] ?? null, $best['o']['Üst 3.5'] ?? null, $best['o']['Alt 2.5'] ?? null, $best['o']['Alt 3.5'] ?? null, $best['o']['KG Var'] ?? null, $best['o']['KG Yok'] ?? null, $best['o']['1'] ?? null, $best['o']['X'] ?? null, $best['o']['2'] ?? null, $best['o']['1X'] ?? null, $best['o']['12'] ?? null, $best['o']['X2'] ?? null, $now]); $hit++; }
+    if ($best && $best['o']) { $q->execute([$g['id'], $best['o']['Üst 2.5'] ?? null, $best['o']['Üst 3.5'] ?? null, $best['o']['Alt 2.5'] ?? null, $best['o']['Alt 3.5'] ?? null, $best['o']['KG Var'] ?? null, $best['o']['KG Yok'] ?? null, $best['o']['1'] ?? null, $best['o']['X'] ?? null, $best['o']['2'] ?? null, $best['o']['1X'] ?? null, $best['o']['12'] ?? null, $best['o']['X2'] ?? null, $now]); $hit++; $IL[$g['id']] = $best['o']; }
   }
+  try { oran_ilk_yaz($IL); } catch (Throwable $e) { logm('ilk oran: ' . $e->getMessage()); }
   meta('iddaa_read', $now);
   meta('kart_ids', json_encode((object)$KI)); /* kart oranları için iddaa maç numaraları (kart.php) */
   $nx = idd_rest($E, $used, $now);

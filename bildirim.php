@@ -104,7 +104,7 @@ function bil_ac($uid, $tok, $e, $yeni) {
   $q = db()->prepare('SELECT id FROM abone WHERE uid=? ORDER BY id DESC'); $q->execute([$uid]);
   foreach (array_slice($q->fetchAll(PDO::FETCH_COLUMN), 10) as $id) db()->prepare('DELETE FROM abone WHERE id=?')->execute([$id]);
   $s->execute([$h]); $a = $s->fetch();
-  bil_yaz($a['id'], 'Kupon bildirimi açık', 'Kuponun kazanınca ya da kaybedince buradan haber vereceğiz.');
+  bil_yaz($a['id'], 'Bildirimler açık', 'Kuponun sonuçlanınca ve bildirimini açtığın filtreye maç uyunca buradan haber vereceğiz.');
   $r = bil_gonder([$a]);
   return ['ok' => true, 'on' => true, 'gitti' => $r[0] > 0];
 }
@@ -123,6 +123,9 @@ function bil_al($e) {
   else { /* önceki istek hepsini almış: son yazı yeniden gösterilir (telefon, boş geçilen bildirimde izni geri alabilir) */
     $q = db()->prepare('SELECT id,b,m FROM bildirim WHERE sid=? AND ts>? ORDER BY id DESC LIMIT 1'); $q->execute([$a['id'], time() - BIL_TTL]); $L = $q->fetchAll();
   }
+  /* dokununca açılacak sayfa (sw.js) */
+  foreach ($L as &$x) $x['u'] = strpos($x['b'], 'Filtrene') === 0 ? 'filtre' : 'profil';
+  unset($x);
   return ['l' => $L];
 }
 

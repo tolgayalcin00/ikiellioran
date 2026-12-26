@@ -2,7 +2,7 @@
 /* ikiellioran · yönetim panelinin verisi ve ziyaret sayacı (25 Aralık). Doğrudan açılmaz.
    Sayaç yalnızca günlük toplam tutar: ad, IP ya da tarayıcı kimliği kaydedilmez. */
 if (!defined('IKO')) { http_response_code(403); exit; }
-const SAY_PG = ['ana', 'oneriler', 'kuponlar', 'gol', 'kart', 'seri', 'trend', 'gecmis', 'dogruluk', 'profil', 'mac', 'giris'];
+const SAY_PG = ['ana', 'oneriler', 'kuponlar', 'gol', 'kart', 'seri', 'trend', 'gecmis', 'dogruluk', 'profil', 'mac', 'giris', 'yap', 'filtre'];
 
 function migrate10() {
   if ((int)meta('schema10') === 1) return;
@@ -68,6 +68,8 @@ function panel_jobs() {
   else $J[] = ['Sakat ve cezalılar', 0, 0, 'API-Football anahtarı girilmemiş'];
   $ab = 0; try { $ab = (int)db()->query('SELECT COUNT(*) FROM abone a JOIN sessions s ON s.token=a.tok')->fetchColumn(); } catch (Throwable $e) { }
   $J[] = ['Kupon sonucu bildirimi', $T('t_bil'), 0, $ab . ' cihazda açık'];
+  $fb = 0; try { $fb = (int)db()->query('SELECT COUNT(*) FROM filtre WHERE bil=1')->fetchColumn(); } catch (Throwable $e) { }
+  $J[] = ['Filtre bildirimi', $T('t_flt'), 0, $fb . ' filtrede açık'];
   /* komut hosting panelindeki Cron Jobs bölümüne aynen yapıştırılır */
   $cl = $T('cron_last'); $php = @is_executable(PHP_BINDIR . '/php') ? PHP_BINDIR . '/php' : 'php';
   $J[] = ['Zamanlanmış görev (cron)', $cl, $cl ? 5 : 0, ($cl ? '' : 'henüz hiç çalışmadı; işleri ziyaretler başlatıyor. ') . 'Dakikada bir çalışacak komut: ' . $php . ' ' . __DIR__ . '/cron.php'];

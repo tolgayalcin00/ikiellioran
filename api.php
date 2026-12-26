@@ -219,6 +219,22 @@ try {
       out(bil_kapat($in['e'] ?? ''));
       break;
     }
+    /* üyenin kendi filtreleri (27 Aralık) */
+    case 'filtreler': {
+      $u = $user(); if (!$u) { out(['ok' => false, 'err' => 'oturum']); break; }
+      out(['ok' => true, 'l' => filtre_liste((int)$u['id'])]);
+      break;
+    }
+    case 'filtre_set': {
+      $u = $user(); if (!$u) { out(['ok' => false, 'err' => 'oturum']); break; }
+      out(filtre_kaydet((int)$u['id'], (int)($in['id'] ?? 0), $in['f'] ?? null, empty($in['bil']) ? 0 : 1));
+      break;
+    }
+    case 'filtre_sil': {
+      $u = $user(); if (!$u) { out(['ok' => false, 'err' => 'oturum']); break; }
+      out(filtre_sil((int)$u['id'], (int)($in['id'] ?? 0)));
+      break;
+    }
     case 'rename': {
       $u = $user(); if (!$u) { out(['ok' => false, 'err' => 'oturum']); break; }
       $n = trim((string)($in['name'] ?? ''));

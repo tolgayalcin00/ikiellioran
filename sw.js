@@ -13,19 +13,20 @@ self.addEventListener("push", (e) =>
         l = (await r.json()).l || [];
       } catch (er) {}
       if (!l.length) l = [{ id: 0, b: "Kuponun sonuçlandı", m: "Sonucu görmek için dokun." }];
-      for (const x of l) await self.registration.showNotification(x.b, { body: x.m, tag: "kupon-" + x.id, icon: "icon-192.png?v=7" });
+      for (const x of l) await self.registration.showNotification(x.b, { body: x.m, tag: "kupon-" + x.id, icon: "icon-192.png?v=7", data: { git: x.u || "profil" } });
     })(),
   ),
 );
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
-  const u = new URL("./#profil", self.registration.scope).href;
+  const git = (e.notification.data || {}).git || "profil";
+  const u = new URL("./#" + git, self.registration.scope).href;
   e.waitUntil(
     (async () => {
       const w = (await self.clients.matchAll({ type: "window", includeUncontrolled: true })).find((c) => c.url.startsWith(self.registration.scope));
       if (!w) return self.clients.openWindow(u);
       await w.focus();
-      w.postMessage({ git: "profil" });
+      w.postMessage({ git });
     })(),
   );
 });

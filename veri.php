@@ -3,6 +3,7 @@
    Skor ya da bülten yenilenince jobs.php, dosya eskiyse data.php çağırır (26 Aralık'ta data.php'den ayrıldı). */
 if (!defined('IKO')) { http_response_code(403); exit; }
 require_once __DIR__ . '/kart.php';
+require_once __DIR__ . '/filtre.php';
 
 /* hazır çıktıyı döner: [metin, sıkıştırılmışı]; veritabanı okunabildiyse dosyaya da yazar */
 function veri_kur() {
@@ -43,6 +44,8 @@ function veri_kur() {
       catch (Throwable $e) { try { $s = db()->prepare("SELECT id,o25,o35,u25,u35,kgv,kgy FROM odds WHERE id IN ($in)"); $s->execute($ids); } catch (Throwable $e2) { $s = db()->prepare("SELECT id,o25,o35,u25,u35 FROM odds WHERE id IN ($in)"); $s->execute($ids); } }
       foreach ($s as $r) { $o = []; foreach (['o25' => 'Üst 2.5', 'o35' => 'Üst 3.5', 'u25' => 'Alt 2.5', 'u35' => 'Alt 3.5', 'kgv' => 'KG Var', 'kgy' => 'KG Yok', 'ms1' => '1', 'msx' => 'X', 'ms2' => '2', 'c1x' => '1X', 'c12' => '12', 'cx2' => 'X2'] as $c => $k) if (isset($r[$c]) && $r[$c] !== null) $o[$k] = (float)$r[$c]; if ($o) $idd[$r['id']] = $o; }
     }
+    /* oran hareketi (27 Aralık): ilk okunan oranı değişmiş seçenekler */
+    $IDI = []; try { if ($idd) $IDI = oran_ilk_fark(array_map('strval', array_keys($idd)), $idd); } catch (Throwable $e) { }
     $KR = []; try { if ($ids) $KR = kart_out($ids); } catch (Throwable $e) { }
     $built = (int)($B['built'] ?? 0); $ir = (int)meta('iddaa_read'); $lv = (int)meta('t_live_ok');
     $day = [
@@ -68,7 +71,7 @@ function veri_kur() {
       return false;
     };
     foreach ((json_decode(@file_get_contents(__DIR__ . '/cache/iddaa.json'), true) ?: []) as $r)
-      if (is_array($r) && $r[0] >= $lo && $uyar($r)) $IE[] = [date('Y-m-d', $r[0]), date('H:i', $r[0]), $r[1], $r[2], $r[3]];
+      if (is_array($r) && $r[0] >= $lo && $uyar($r)) $IE[] = [date('Y-m-d', $r[0]), date('H:i', $r[0]), $r[1], $r[2], $r[3], (object)array_diff_assoc(array_intersect_key($r[4] ?? [], $r[3]), $r[3])];
     $mkt = (int)meta('t_mack_ok');
     if ($mkt) $day['live'] = 'Skorlar Mackolik · ' . gunay($mkt) . ' ' . date('H:i', $mkt);
     $TP = [];
@@ -78,7 +81,7 @@ function veri_kur() {
     $LO = [];
     try { $s = db()->prepare("SELECT hid,home,aid,away FROM games WHERE ts BETWEEN ? AND ? AND id LIKE 'e%'"); $s->execute([time() - 25 * 86400, time() + 7 * 86400]);
       foreach ($s as $r) foreach ([['home', 'hid'], ['away', 'aid']] as $c) if (preg_match('/^e(\d+)$/', (string)$r[$c[1]], $mm)) $LO[$r[$c[0]]] = (int)$mm[1]; } catch (Throwable $e) { }
-    $P = ['lo' => (object)$LO, 'day' => $day, 'iddsrc' => $ir ? 'iddaa.com bülteni · ' . gunay($ir) . ' ' . date('H:i', $ir) : '', 'm' => $B['m'], 'f' => (object)$B['f'], 'nm' => (object)$B['nm'], 'gs' => (object)$B['gs'], 'ha' => (object)$B['ha'], 'st' => (object)$B['st'], 'stk' => (object)$B['stk'], 'stsrc' => (object)$B['stsrc'], 'xg' => (object)($B['xg'] ?? []), 'xgavg' => (object)($B['xgavg'] ?? []), 'sh' => (object)($B['sh'] ?? []), 'cal' => $B['cal'] ?? null, 'lu' => (object)($B['lu'] ?? []), 'ab' => (object)($B['ab'] ?? []), 'live' => (object)$live, 'idd' => (object)$idd, 'ie' => $IE, 'mk' => $MK, 'tips' => (object)$TP, 'ix' => $IX, 'lz' => $LZ, 'kr' => (object)$KR];
+    $P = ['lo' => (object)$LO, 'day' => $day, 'iddsrc' => $ir ? 'iddaa.com bülteni · ' . gunay($ir) . ' ' . date('H:i', $ir) : '', 'm' => $B['m'], 'f' => (object)$B['f'], 'nm' => (object)$B['nm'], 'gs' => (object)$B['gs'], 'ha' => (object)$B['ha'], 'st' => (object)$B['st'], 'stk' => (object)$B['stk'], 'stsrc' => (object)$B['stsrc'], 'xg' => (object)($B['xg'] ?? []), 'xgavg' => (object)($B['xgavg'] ?? []), 'sh' => (object)($B['sh'] ?? []), 'cal' => $B['cal'] ?? null, 'lu' => (object)($B['lu'] ?? []), 'ab' => (object)($B['ab'] ?? []), 'live' => (object)$live, 'idd' => (object)$idd, 'idi' => (object)$IDI, 'ie' => $IE, 'mk' => $MK, 'tips' => (object)$TP, 'ix' => $IX, 'lz' => $LZ, 'kr' => (object)$KR];
     $json = json_encode($P, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP);
   } catch (Throwable $e) {
     $cacheOk = false;
@@ -89,6 +92,7 @@ function veri_kur() {
 /* ikiellioran · otomatik veri (data.php) */
 (function (B) {
   window.KRT = {};
+  window.IDI = {}; /* ilk okunan oranlar (yalnızca değişenler) */
   window.LOGO = B.lo || {};
   if (typeof DAY == "undefined") return;
   Object.assign(DAY, B.day);
@@ -140,7 +144,7 @@ function veri_kur() {
       if (B.ab[m.id] && typeof AB != "undefined" && !AB[d.id] && !(typeof X != "undefined" && X[d.id])) AB[d.id] = B.ab[m.id];
       if (B.live[m.id] && (!LIVE[d.id] || LIVE[d.id].st != "post")) LIVE[d.id] = B.live[m.id];
       /* iddaa oranı varsa her zaman onu kullan (geçmiş maçta: maç başlamadan önce okunan son oran) */
-      if (B.idd[m.id]) { IDD[d.id] = B.idd[m.id]; IDDS[d.id] = "iddaa"; }
+      if (B.idd[m.id]) { IDD[d.id] = B.idd[m.id]; IDDS[d.id] = "iddaa"; if (B.idi && B.idi[m.id]) IDI[d.id] = B.idi[m.id]; }
       if (B.kr && B.kr[m.id]) KRT[d.id] = B.kr[m.id];
       return;
     }
@@ -152,7 +156,7 @@ function veri_kur() {
     if (B.lu[m.id]) LU[m.id] = B.lu[m.id];
     if (B.ab[m.id] && typeof AB != "undefined") AB[m.id] = B.ab[m.id];
     if (B.live[m.id]) LIVE[m.id] = B.live[m.id];
-    if (B.idd[m.id]) { IDD[m.id] = B.idd[m.id]; IDDS[m.id] = "iddaa"; }
+    if (B.idd[m.id]) { IDD[m.id] = B.idd[m.id]; IDDS[m.id] = "iddaa"; if (B.idi && B.idi[m.id]) IDI[m.id] = B.idi[m.id]; }
     if (B.kr && B.kr[m.id]) KRT[m.id] = B.kr[m.id];
   });
   /* Mackolik skorları: aynı gün, iki takım adı (ya da aynı saat + bir takım) tutan maça yazılır */
@@ -190,7 +194,7 @@ function veri_kur() {
       var r = L.find(function (r) { return r[1] == s.t && same(s.h, r[2]) && same(s.a, r[3]); }) ||
         L.find(function (r) { return same(s.h, r[2]) && same(s.a, r[3]); }) ||
         L.find(function (r) { return r[1] == s.t && (same(s.h, r[2]) || same(s.a, r[3])); });
-      if (r && r[4]) { IDD[s.id] = r[4]; IDDS[s.id] = "iddaa"; }
+      if (r && r[4]) { IDD[s.id] = r[4]; IDDS[s.id] = "iddaa"; if (r[5]) IDI[s.id] = r[5]; }
     });
   }
   Object.assign(HA, B.ha);
