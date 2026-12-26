@@ -1772,12 +1772,23 @@ ${(() => {
       })
       .join("")}</nav><button type="button" class="dok" data-dk="1" aria-label="Sonraki günler">›</button></div>${editorBant()}</div>`;
   }
-  /* editörün seçtiği, henüz bitmemiş maçlar kayan yazıda; öneri yoksa alan boş kalır */
-  function editorBant() {
-    const L = Object.entries(typeof TIPS != "undefined" ? TIPS : {})
+  /* editörün seçtiği, henüz başlamamış maçlar kayan yazıda; öneri yoksa alan boş kalır */
+  /* saati gelen maç, canlı skor henüz gelmemiş olsa da başlamış sayılır (saatler Türkiye saati) */
+  const basladi = (m) => stK(m) != "pre" || (/^\d\d:\d\d$/.test(m.t || "") && Date.now() >= Date.parse(`${m.g || DAY.today}T${m.t}:00+03:00`));
+  const bantL = () =>
+    Object.entries(typeof TIPS != "undefined" ? TIPS : {})
       .map(([id, t]) => ({ m: M.find((x) => x.id == id), t }))
-      .filter(({ m, t }) => m && t && t.k && (m.g || DAY.today) >= DAY.today && stK(m) != "post")
+      .filter(({ m, t }) => m && t && t.k && (m.g || DAY.today) >= DAY.today && !basladi(m))
       .sort((a, b) => ((a.m.g || DAY.today) + (a.m.t || "")).localeCompare((b.m.g || DAY.today) + (b.m.t || "")));
+  /* sayfa açık dururken başlayan maç da çıkar */
+  setInterval(() => {
+    const e = app.querySelector(".ebt");
+    if (!e || e.dataset.l == bantL().map((x) => x.m.id).join()) return;
+    e.outerHTML = editorBant();
+    wireRows(app);
+  }, 15e3);
+  function editorBant() {
+    const L = bantL();
     if (!L.length) return "";
     const it = ({ m, t }, x) => {
       const g = m.g || DAY.today,
@@ -1786,7 +1797,7 @@ ${(() => {
     };
     /* süre yazının uzunluğuna göre; sayfa yenilenince kaldığı yerden sürer */
     const sn = Math.max(14, Math.round(L.reduce((n, { m }) => n + m.h.length + m.a.length + 24, 0) / 5));
-    return `<section class="ebt" aria-label="Editörün seçtiği maçlar"><h2>Editörün seçtikleri</h2><div class="ebw"><div class="ebk" style="animation-duration:${sn}s;animation-delay:-${((Date.now() / 1000) % sn).toFixed(1)}s"><div>${L.map((x) => it(x)).join("")}</div><div aria-hidden="true">${L.map((x) => it(x, 1)).join("")}</div></div></div></section>`;
+    return `<section class="ebt" data-l="${esc(L.map((x) => x.m.id).join())}" aria-label="Editörün seçtiği maçlar"><h2>Editörün seçtikleri</h2><div class="ebw"><div class="ebk" style="animation-duration:${sn}s;animation-delay:-${((Date.now() / 1000) % sn).toFixed(1)}s"><div>${L.map((x) => it(x)).join("")}</div><div aria-hidden="true">${L.map((x) => it(x, 1)).join("")}</div></div></div></section>`;
   }
 
   let FAV = []; /* profil yüklenince doldurulur (bkz. Profil bölümü) */
