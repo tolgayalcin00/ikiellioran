@@ -1988,9 +1988,11 @@ ${(() => {
   let FLAT = false; /* düz (lige göre gruplanmamış) listede satırda lig adı yazılır */
   /* 22 Aralık: bülten satırı sinyal satırıyla aynı görünümde — maçın en olası gol seçeneği */
   /* 26 Aralık: sinyal listesinde duran tercih günün maçlarında tekrar yazılmaz; maç tercihsiz satır olarak kalır */
+  /* aynı gün: tercih yalnızca %60 ve üstündeyse yazılır */
+  const BULMIN = 0.6;
   function bulPick(m) {
     const pk = rowPick(m);
-    return listSigs(m).some((x) => x.k == pk.k) ? null : pk;
+    return pk.p < BULMIN - 1e-9 || listSigs(m).some((x) => x.k == pk.k) ? null : pk;
   }
   function bulRow(m) {
     const pk = bulPick(m);
