@@ -1529,7 +1529,6 @@ ${hpSec}${tpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}$
   const bulRes = (L) => {
     let w = 0, f = 0, os = 0, on = 0;
     L.forEach((m) => {
-      if (!bulPick(m)) return;
       const r = rowRes(m);
       if (!r) return;
       f++;
@@ -2016,21 +2015,10 @@ ${(() => {
   }
   let FLAT = false; /* düz (lige göre gruplanmamış) listede satırda lig adı yazılır */
   /* 22 Aralık: bülten satırı sinyal satırıyla aynı görünümde — maçın en olası gol seçeneği */
-  /* 26 Aralık: sinyal listesinde duran tercih günün maçlarında tekrar yazılmaz; maç tercihsiz satır olarak kalır */
-  /* aynı gün: en yüksek tercihi ekranda %60 ve altı yazacak maçlar Tüm maçlar listesine girmez (aramada bulunur) */
-  const bulVar = (m) => Math.round(rowPick(m).p * 100) > 60;
-  function bulPick(m) {
-    const pk = rowPick(m);
-    return listSigs(m).some((x) => x.k == pk.k) ? null : pk;
-  }
+  /* 26 Aralık: Günün sinyalleri'nde duran maçlar ve en yüksek tercihi ekranda %60 ve altı yazacak maçlar Tüm maçlar listesine girmez (aramada bulunur) */
+  const bulVar = (m) => Math.round(rowPick(m).p * 100) > 60 && !listSigs(m).length;
   function bulRow(m) {
-    const pk = bulPick(m);
-    if (!pk) {
-      const st = stOf(m),
-        sc = st && st.s && st.st != "pre";
-      const tm = (n, i) => `<b>${tlg(n)}<span>${esc(n)}</span>${sc ? `<em>${st.s[i]}</em>` : ""}</b>`;
-      return `<li class="sgr np"><button class="srw" data-id="${m.id}" style="--c1:${barCol(m, null)}" aria-label="${esc(m.h)} – ${esc(m.a)} analizini aç"><span class="stm">${m.t ? esc(m.t) : ""}</span><span class="sm" title="${esc(comp(m))}">${tm(m.h, 0)}${tm(m.a, 1)}</span></button></li>`;
-    }
+    const pk = rowPick(m);
     return sigRow(m, pk.k, pk.p, iddO(m, pk.k), evalBet(pk.k, stOf(m)));
   }
   function rowHTML(m, sd) {
@@ -2219,14 +2207,14 @@ ${(() => {
     FLAT = true;
     const BM = DM.filter(bulVar);
     const BL = sgSort(BM, bs, (m) => {
-      const pk = bulPick(m);
-      return pk ? { m, p: pk.p, o: iddO(m, pk.k) } : { m };
+      const pk = rowPick(m);
+      return { m, p: pk.p, o: iddO(m, pk.k) };
     });
     app.innerHTML = `<div class="w">${dayStrip()}<div class="sbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="q" type="search" placeholder="Takım ya da lig ara" autocomplete="off" aria-label="Maç ara" value="${esc(Q)}"><button type="button" id="qx" aria-label="Aramayı temizle" ${Q ? "" : "hidden"}>×</button></div><div id="sr">${searchHTML(Q)}</div><div id="bl" ${Q.trim() ? "hidden" : ""}><div id="favw">${favHTML()}</div>
 ${banko(DM)}
 
 ${DM.length ? "" : `<section class="empty"><b>${esc(dayLong(day))}</b><p>Kapsadığımız liglerde bu tarihte maç yok. Bazı ligler kış arasında; bültenin geri kalanı aşağıda.</p><button class="btn" id="nxd">Maç olan ilk güne git →</button></section>`}
-<section class="bnk bul">${DM.length ? `<div class="bnh"><h2>Tüm maçlar</h2><span>${BM.length} maç${bulRes(BM)}</span></div>${BM.length ? `<section class="grp">${sgHead(bs, "bul")}<ol class="sgo2">${BL.map(bulRow).join("")}</ol></section>` : '<p class="emptyp">Bu gün %60 üzerinde tercih yok.</p>'}` : ""}${restSec(day)}</section>
+<section class="bnk bul">${DM.length ? `<div class="bnh"><h2>Tüm maçlar</h2><span>${BM.length} maç${bulRes(BM)}</span></div>${BM.length ? `<section class="grp">${sgHead(bs, "bul")}<ol class="sgo2">${BL.map(bulRow).join("")}</ol></section>` : '<p class="emptyp">Bu gün %60 üzerinde başka maç yok.</p>'}` : ""}${restSec(day)}</section>
 </div>${hintBtn()}${footHTML()}</div>`;
     wireRows(app);
     lbWire(app, LBS, bulletin);
