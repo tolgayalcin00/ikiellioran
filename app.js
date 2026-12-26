@@ -499,7 +499,7 @@
     };
     app.innerHTML = `<div class="w"><button class="back" id="bk">← Geri</button><h1 class="pgt">Editör tercihleri</h1><p class="sint">Editörün seçtiği maçlar ve tercihleri. Üstte bugünün önerileri, altta önceki günlerin sonuçları.</p>
 <div class="agrid">${[[L.length, "öneri"], [done.length ? won + "/" + done.length : "—", "tutan"], [done.length ? "%" + Math.round((won / done.length) * 100) : "—", "isabet"]].map(([v, l]) => `<div class="pt"><b class="num">${v}</b><span>${l}</span></div>`).join("")}</div>
-${L.length ? gunler.map((g) => box(g == DAY.today ? "tip" : "tip" + g, esc(dayLong(g).split(", ")[1]), gunL.filter((x) => gunOf(x) == g))).join("") + box("tipf", "Sonuçlanan", son, 1) : '<p class="emptyp">Henüz editör önerisi yok.</p>'}${footHTML()}</div>`;
+${L.length ? `<div class="dk2"><div>${gunler.map((g) => box(g == DAY.today ? "tip" : "tip" + g, esc(dayLong(g).split(", ")[1]), gunL.filter((x) => gunOf(x) == g))).join("")}</div><div>${box("tipf", "Sonuçlanan", son, 1)}</div></div>` : '<p class="emptyp">Henüz editör önerisi yok.</p>'}${footHTML()}</div>`;
     document.getElementById("bk").onclick = () => goBack();
     wireRows(app);
     lbWire(app, null, tipsPage);
@@ -842,7 +842,7 @@ ${lbN(bar, rows.length, "takım")}
       ? `<div class="sec"><h3>Liglere göre · taraf sinyalleri</h3><p class="hint" style="margin:0 0 8px">Geriye dönük testte taraf sinyallerinin (maç sonucu ya da çifte şans) isabeti. Taraf sinyalinin altındaki lig yüzdesi buradan gelir.</p><table class="stt cal lgt"><thead><tr><th>Lig</th><th>Tutan</th><th>İsabet</th><th>Durum</th></tr></thead><tbody>${TP.map(([c, x]) => `<tr class="${x.n < LGMIN ? "few" : ""}" data-lg="t|${esc(c)}"><td class="nohi">${esc(c)}</td><td class="num">${x.w}/${x.n}</td><td class="num">%${Math.round(x.r * 100)}</td><td><span class="lgq lg-${lcl(x)}">${LGCN[lcl(x)]}</span></td></tr>`).join("")}</tbody></table></div>`
       : "";
     if (!C || !C.n) {
-      app.innerHTML = head + `<section class="pane">${hpSec}${tpSec}</section><p class="emptyp">Sunucunun otomatik tahminleri sonuçlandıkça canlı doğruluk tabloları da burada birikecek.</p>${footHTML()}</div>`;
+      app.innerHTML = head + `<section class="pane p-dog">${hpSec}${tpSec}</section><p class="emptyp">Sunucunun otomatik tahminleri sonuçlandıkça canlı doğruluk tabloları da burada birikecek.</p>${footHTML()}</div>`;
       document.getElementById("bk").onclick = () => goBack();
       hiNums(app.querySelector(".pane"));
       return;
@@ -877,7 +877,7 @@ ${lbN(bar, rows.length, "takım")}
     app.innerHTML =
       head +
       `<p class="sint">${C.n} maç · ${esc(dayShort(C.from))} – ${esc(dayShort(C.to))}. Tahminler maç başlamadan dondurulur; burada sonuçlarla karşılaştırılır.</p>
-<section class="pane"><div class="sec"><h3>Nasıl okunur?</h3><p class="emptyp">İyi bir modelde "Model dedi %60–70" satırındaki maçların yaklaşık %65'i tutmalı. Gerçekleşen tahminden belirgin yüksekse model temkinli, düşükse fazla iyimser demektir. Maç sayısı 15'in altındaki satırlar soluk gösterilir; az veride sapma şanstan olabilir.</p></div>
+<section class="pane p-dog"><div class="sec"><h3>Nasıl okunur?</h3><p class="emptyp">İyi bir modelde "Model dedi %60–70" satırındaki maçların yaklaşık %65'i tutmalı. Gerçekleşen tahminden belirgin yüksekse model temkinli, düşükse fazla iyimser demektir. Maç sayısı 15'in altındaki satırlar soluk gösterilir; az veride sapma şanstan olabilir.</p></div>
 ${hpSec}${tpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}${lg}
 <p class="hint">Yalnızca sunucunun otomatik hesapladığı maçlar dahildir (elle hazırlanmış eski maçlar hariç). Eksik oyuncu etkisi bu hesapta yoktur. Brier skoru: tahmin olasılığı ile sonuç (1 ya da 0) arasındaki farkın karesinin ortalaması; düşük olan iyidir.</p></section>${footHTML()}</div>`;
     document.getElementById("bk").onclick = () => goBack();
@@ -3432,7 +3432,7 @@ ${
       ["ozet", "Analiz özeti", `<div id="smx">${custom ? summary(m) : ozetSum(m)}</div>`, 0],
     ];
     if (!L.some((x) => x[0] == ozt)) ozt = "gol";
-    return `<div class="seg ozs" role="group" aria-label="Özet bölümleri">${L.map(([k, n, , s]) => `<button type="button" data-ozt="${k}" aria-pressed="${k == ozt}">${n}${s ? `<i title="Sinyal var" aria-label="sinyal var"></i>` : ""}</button>`).join("")}</div>${L.map(([k, , h]) => `<div data-ozp="${k}"${k == ozt ? "" : " hidden"}>${h}</div>`).join("")}`;
+    return `<div class="seg ozs" role="group" aria-label="Özet bölümleri">${L.map(([k, n, , s]) => `<button type="button" data-ozt="${k}" aria-pressed="${k == ozt}">${n}${s ? `<i title="Sinyal var" aria-label="sinyal var"></i>` : ""}</button>`).join("")}</div>${L.map(([k, n, h]) => `<div data-ozp="${k}"${k == ozt ? "" : " hidden"}>${custom && k == "ozet" ? "" : `<h2 class="dkh">${n}</h2>`}${h}</div>`).join("")}`;
   }
   function detail(m, custom) {
     const tabs = custom
@@ -3483,7 +3483,7 @@ ${
     })()}${stOf(m) && stOf(m).s && stOf(m).st != "pre" ? "" : `<div class="kick num">${m.t ? esc(m.t) : "vs"}<small>${m.t ? ((m.g || DAY.today) == DAY.today ? "bugün" : esc(dayShort(m.g))) : ""}</small></div>`}<div class="club" style="--k1:${tcol(m.a, 1)[0]};--k2:${tcol(m.a, 1)[1]};--kt:${txt(tcol(m.a, 1)[0])}">${clg(m.a)}<b>${esc(m.a)}</b></div></div>${evList(m)}${custom ? "" : refLine(m)}</section>${custom ? "" : tipBox(m)}
 ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${esc(C.h)}"></label><label>Deplasman<input id="c_a" value="${esc(C.a)}"></label><label>Ev sahibi attığı / maç<input id="c_hS" class="num" type="number" step="0.05" min="0" inputmode="decimal" value="${C.hS}"></label><label>Deplasman attığı / maç<input id="c_aS" class="num" type="number" step="0.05" min="0" inputmode="decimal" value="${C.aS}"></label><label>Ev sahibi yediği / maç<input id="c_hC" class="num" type="number" step="0.05" min="0" inputmode="decimal" value="${C.hC}"></label><label>Deplasman yediği / maç<input id="c_aC" class="num" type="number" step="0.05" min="0" inputmode="decimal" value="${C.aC}"></label></form>` : ""}
 <nav class="tabs" role="tablist">${tabs.map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="${tab == k}">${n}</button>`).join("")}</nav>
-<section class="pane">${paneX}</section>${hintBtn()}${footHTML()}</div>`;
+<section class="pane p-${tab}">${paneX}</section>${hintBtn()}${footHTML()}</div>`;
     hiNums(app.querySelector(".pane"));
     document.getElementById("bk").onclick = () => goBack();
     app.querySelectorAll("[data-tab]").forEach(
@@ -5100,9 +5100,9 @@ ${chips}
 <div class="ptiles">${tile(KL.length, "kupon")}${tile(kd.length ? `${kw.length}/${kd.length}` : "–", "kupon tuttu", kd.length ? (kw.length * 2 >= kd.length ? "g" : "r") : "")}${tile(BL.length, "favori bahis")}${tile(bd.length ? `${bw.length}/${bd.length}` : "–", "bahis tuttu", bd.length ? (bw.length * 2 >= bd.length ? "g" : "r") : "")}${tile(ML.length, "favori maç")}${tile(md.length ? `${mw}/${md.length}` : "–", "maç sinyali tuttu", md.length ? (mw * 2 >= md.length ? "g" : "r") : "")}${tile(KL.filter((x) => !x.r || x.r == "w" || x.r == "l").length + BL.filter((x) => !x.r || x.r == "w" || x.r == "l").length, "bekleyen")}</div>
 ${PCF != "all" ? `<p class="pnote">İstatistikler seçili kategoriye göre.</p>` : ""}</section>
 ${catEd}
-${KL.length ? `<section class="pcard"><h2>Kuponlarım <span>${KL.length}</span></h2>${bilBtn()}${cards ? `<ul class="pkl">${cards}</ul>` : `<p class="pnote">Bu kategoride kupon yok.</p>`}</section>` : ""}
+<div class="dk2"><div>${KL.length ? `<section class="pcard"><h2>Kuponlarım <span>${KL.length}</span></h2>${bilBtn()}${cards ? `<ul class="pkl">${cards}</ul>` : `<p class="pnote">Bu kategoride kupon yok.</p>`}</section>` : ""}</div><div>
 <section class="pcard"><h2>Favori bahislerim <span>${BL.length}</span></h2>${bd.length ? `<p class="pnote">Sonuçlanan ${bd.length} bahsin ${bw.length}'i tuttu.</p>` : ""}${bts ? `<ul class="plst">${bts}</ul>` : `<p class="pnote">${PCF == "all" ? "Maç sayfasındaki seçenek tablosunda ya da bültendeki gol sinyallerinde seçeneğin yanındaki ☆ ile bahis favorile." : "Bu kategoride bahis yok."}</p>`}</section>
-<section class="pcard"><h2>Favori maçlarım <span>${ML.length}</span></h2>${md.length ? `<p class="pnote">Favori maçlarında gol sinyali ${md.length} maçın ${mw}'inde tuttu.</p>` : ""}${mts ? `<ul class="plst">${mts}</ul>` : `<p class="pnote">${PCF == "all" ? "Bültende ya da maç sayfasında maçların yanındaki ☆ ile maç favorile." : "Bu kategoride maç yok."}</p>`}</section>
+<section class="pcard"><h2>Favori maçlarım <span>${ML.length}</span></h2>${md.length ? `<p class="pnote">Favori maçlarında gol sinyali ${md.length} maçın ${mw}'inde tuttu.</p>` : ""}${mts ? `<ul class="plst">${mts}</ul>` : `<p class="pnote">${PCF == "all" ? "Bültende ya da maç sayfasında maçların yanındaki ☆ ile maç favorile." : "Bu kategoride maç yok."}</p>`}</section></div></div>
 <p class="pnote pfoot">${TOK ? "Profil ve favoriler hesabında saklanır; aynı ad ve şifreyle başka cihazdan da girebilirsin." : "Profil ve favoriler yalnızca bu tarayıcıda saklanır; tarayıcı verilerini silersen kaybolur."}<br>${ROLE ? '<button class="pedit padm" type="button" data-ft="admin">Yönetim paneli</button> ' : ""}<button class="pedit" id="preset" type="button">${TOK ? "Çıkış yap" : "Profili sil"}</button></p>${footHTML()}</div>`;
     /* kategori ve düzenleme olayları */
     app.querySelectorAll("[data-pcf]").forEach((b) => (b.onclick = () => ((PCF = b.dataset.pcf), profilePage())));
