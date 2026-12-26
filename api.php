@@ -55,6 +55,11 @@ try {
     $in = json_decode(file_get_contents('php://input', false, null, 0, 4000) ?: '{}', true);
     out(bil_al(is_string($in['e'] ?? null) ? $in['e'] : '')); exit;
   }
+  /* biten maçların eksik oranlarını tamamlama durumu (27 Aralık; yalnızca gün ve sayılar) */
+  if ($a === 'orandurum') {
+    $L = array_values(preg_grep('/eski oran/', array_slice(explode("\n", (string)meta('log')), 0, 400)));
+    out(['gun' => meta('eo_son'), 'son_deneme' => (int)meta('t_eo') ? date('Y-m-d H:i:s', (int)meta('t_eo')) : null, 'kalan' => count(eski_oran_gun()), 'gecmis' => meta('gecmis_day'), 'kayit' => array_slice($L, 0, 10)]); exit;
+  }
   /* gizli model denemesi: iki modelin sinyal toplamları (yalnızca sayılar) */
   if ($a === 'golge') { out(golge_ozet()); exit; }
   /* kart verisi toplama durumu (24 Aralık; yalnızca sayılar) */
