@@ -73,7 +73,11 @@ function run_due($force = '') {
   }
   if ($reb) build_base(); elseif ($lu) base_lineups();
   if ($reb || $lu) veri_kur();
-  /* Geçmiş sayfası (23 Aralık): son 20 günün biten maçları, günde bir kez kör olarak yeniden hesaplanır */
+  /* biten maçların eksik iddaa oranları (27 Aralık): önce son 60 gün parça parça, sonra her sabah bir önceki gün */
+  if (($force === 'eskioran' || $now - (int)meta('t_eo') >= 60) && eski_oran_gun() && lock_get('eo', 300)) {
+    meta('t_eo', $now); try { $r = job_eski_oran(); } catch (Throwable $e) { $r = 'eski oran: hata ' . $e->getMessage(); logm($r); } lock_free('eo'); if ($r) $out[] = $r;
+  }
+  /* Geçmiş sayfası (23 Aralık): son 60 günün biten maçları, günde bir kez kör olarak yeniden hesaplanır */
   if (($force === 'gecmis' || meta('gecmis_day') !== today()) && lock_get('gecmis', 600)) {
     $r = build_gecmis(); if ($r >= 0) meta('gecmis_day', today()); $out[] = "geçmiş: $r maç"; lock_free('gecmis');
   }
@@ -881,7 +885,7 @@ function base_lineups() {
    Son $days günün biten maçları, skor bilinmiyormuş gibi bugünkü algoritmayla yeniden tahmin edilir:
    modeller (M3, kupa, Avrupa) yalnızca maç saatinden ÖNCEKİ maçları kullanır; xG verisi oynanmış maçlarda hiç kullanılmaz.
    Sinyal seçimi tarayıcıda, ana sayfadaki kuralın aynısıyla yapılır. Çıktı: cache/gecmis.json */
-function build_gecmis($days = 20) {
+function build_gecmis($days = 60) {
   @set_time_limit(600);
   $now = time(); $t0 = today();
   $from = strtotime(addday($t0, -$days) . ' 00:00'); $to = strtotime($t0 . ' 00:00');
@@ -926,6 +930,67 @@ function build_gecmis($days = 20) {
   file_put_contents(__DIR__ . '/cache/gecmis.json.tmp', json_encode(['built' => $now, 'from' => addday($t0, -$days), 'to' => addday($t0, -1), 'days' => $days, 'm' => $R], JSON_UNESCAPED_UNICODE));
   rename(__DIR__ . '/cache/gecmis.json.tmp', __DIR__ . '/cache/gecmis.json');
   return count($R);
+}
+
+/* ================= Biten maçların iddaa oranları (27 Aralık) =================
+   Mackolik gün listesi: [18] 1, [19] X, [20] 2, [21] 2,5 alt, [22] 2,5 üst (iddaa'nın maç öncesi son oranı; oran yoksa 0).
+   Bültenden okunmuş oran değişmez, yalnızca eksik bahisler yazılır. Listede KG ve çifte şans yok; iddaa'nın çifte şans oranı
+   maç sonucu oranlarından çıktığı için (1 / (1/a + 1/b)) burada da öyle hesaplanır, 1,01'in altı bültendeki gibi kapalı sayılır. */
+function eski_oran_gun() { /* sıradaki günler (en çok 12) */
+  $son = addday(today(), (int)date('G') >= 6 ? -1 : -2);
+  $d = max((string)meta('eo_son'), addday(today(), -62)); $L = [];
+  while ($d < $son && count($L) < 12) { $d = addday($d, 1); $L[] = $d; }
+  return $L;
+}
+function job_eski_oran() {
+  $L = eski_oran_gun(); if (!$L) return '';
+  @set_time_limit(300); http_prefetch(array_map('mk_url', $L), 30);
+  $n = 0; $tm = 0; $bad = '';
+  foreach ($L as $d) {
+    $j = http_json(mk_url($d), 30);
+    if (!$j || !isset($j['m'])) { $bad = $d; break; } /* sonraki turda aynı günden sürer */
+    list($y, $t) = eski_oran_yaz($d, $j['m']); unset($j); $n += $y; $tm += $t;
+    meta('eo_son', $d);
+  }
+  if (!$bad && !eski_oran_gun()) meta('gecmis_day', ''); /* Geçmiş, tamamlanan oranlarla yeniden hesaplansın */
+  $r = "eski oran: $tm maçın $n tanesi eşleşti, " . meta('eo_son') . ' gününe kadar' . ($bad ? " · alınamayan gün: $bad" : '');
+  logm($r); return $r;
+}
+/* bir günün biten maçlarını saat, skor ve takım adıyla eşler: [eşleşen, biten maç] */
+function eski_oran_yaz($d, $rows) {
+  $a = strtotime("$d 00:00");
+  $s = db()->prepare("SELECT g.id,g.ts,g.home,g.away,g.hs,g.as_,th.raw hr,ta.raw ar FROM games g LEFT JOIN teams th ON th.tid=CONCAT(LEFT(g.hid,1),':',SUBSTRING(g.hid,2)) LEFT JOIN teams ta ON ta.tid=CONCAT(LEFT(g.aid,1),':',SUBSTRING(g.aid,2)) WHERE g.ts>=? AND g.ts<? AND g.st='post' AND g.hs IS NOT NULL");
+  $s->execute([$a, $a + 86400]); $G = $s->fetchAll(); if (!$G) return [0, 0];
+  $C = [];
+  foreach ($rows as $r) {
+    if (!is_array($r) || count($r) < 37 || !is_array($r[36]) || (string)($r[36][11] ?? '1') !== '1') continue;
+    if (preg_match('/\((K|U\d\d)\)|\bU\d\d\b|Kadın/u', $r[2] . ' ' . $r[4] . ' ' . ($r[36][3] ?? '')) || !((float)$r[18] > 1 || (float)$r[22] > 1)) continue;
+    $t = strtotime($d . ' ' . $r[16]); if ($t) $C[] = [$t, $r];
+  }
+  $P = [];
+  foreach ($G as $i => $g) foreach ($C as $c => list($t, $r)) {
+    if (abs($t - (int)$g['ts']) > 1800 || (int)$r[12] !== (int)$g['hs'] || (int)$r[13] !== (int)$g['as_']) continue;
+    $h = max(iddaa_side($r[2], $g['home']), $g['hr'] ? iddaa_side($r[2], $g['hr']) : 0); $w = max(iddaa_side($r[4], $g['away']), $g['ar'] ? iddaa_side($r[4], $g['ar']) : 0);
+    if ($h + $w >= 2) $P[] = [$h + $w, $i, $c];
+  }
+  usort($P, function ($x, $y) { return $y[0] <=> $x[0]; });
+  $gi = $ci = []; $n = 0;
+  foreach ($P as list(, $i, $c)) {
+    if (isset($gi[$i]) || isset($ci[$c])) continue;
+    $gi[$i] = $ci[$c] = 1; $n++; $r = $C[$c][1]; $id = $G[$i]['id'];
+    $q = db()->prepare('SELECT * FROM odds WHERE id=?'); $q->execute([$id]); $e = $q->fetch() ?: []; $V = [];
+    $x = [(float)$r[18], (float)$r[19], (float)$r[20]]; $al = (float)$r[21]; $us = (float)$r[22];
+    if ($al > 1 && $us > 1 && (empty($e['o25']) || empty($e['u25']))) $V += ['o25' => $us, 'u25' => $al];
+    if (min($x) >= 1 && $x[1] > 1 && (empty($e['ms1']) || empty($e['msx']) || empty($e['ms2']))) {
+      $V += ['ms1' => $x[0], 'msx' => $x[1], 'ms2' => $x[2]];
+      foreach (['c1x' => [0, 1], 'c12' => [0, 2], 'cx2' => [1, 2]] as $k => $z) { $o = round(1 / (1 / $x[$z[0]] + 1 / $x[$z[1]]), 2); $V[$k] = $o >= 1.01 ? $o : null; }
+    }
+    if (!$V) continue;
+    if (!$e) $V['rd'] = time();
+    $K = array_keys($V);
+    db()->prepare('INSERT INTO odds(id,' . implode(',', $K) . ') VALUES(?' . str_repeat(',?', count($K)) . ') ON DUPLICATE KEY UPDATE ' . implode(',', array_map(function ($k) { return "$k=VALUES($k)"; }, $K)))->execute(array_merge([$id], array_values($V)));
+  }
+  return [$n, count($G)];
 }
 
 /* ================= Eski sezonlar (aralarındaki maçlar için, son 5 yıl) =================

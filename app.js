@@ -682,7 +682,7 @@ ${lbN(bar, rows.length, "takım")}
   }
 
   /* ===== Geçmiş (23 Aralık) =====
-     Son 20 günün biten maçları sunucuda skorlar bilinmiyormuş gibi bugünkü algoritmayla yeniden hesaplanır
+     Son 60 günün biten maçları sunucuda skorlar bilinmiyormuş gibi bugünkü algoritmayla yeniden hesaplanır
      (modeller yalnızca maç saatinden önceki maçları kullanır). Sinyal, ana sayfadaki kuralın aynısıyla (sigItems) seçilir,
      sonra gerçek skorla karşılaştırılır. Rapor: özet, tarihe göre ve lige göre. */
   let GEC = null;
@@ -695,7 +695,7 @@ ${lbN(bar, rows.length, "takım")}
       if (b) b.onclick = () => goBack();
     };
     if (!GEC) {
-      app.innerHTML = head + `<p class="sint">Son 20 günün maçları hesaplanıyor…</p></div>`;
+      app.innerHTML = head + `<p class="sint">Son 60 günün maçları hesaplanıyor…</p></div>`;
       wire();
       fetch("api.php?a=gecmis")
         .then((r) => r.json())
@@ -799,10 +799,10 @@ ${lbN(bar, rows.length, "takım")}
 <section class="pane gec">
 <div class="karne k3 gsum">${cell(`${T.w}/${T.s}`, "<em>Tutan</em>sinyal")}${cell(T.s ? "%" + rt(T) : "—", "<em>İsabet</em>tüm sinyaller")}${cell(od(T.os, T.on), `<em>Oran</em>ortalama${T.on && T.on < T.s ? ` · ${T.on} sinyalde` : ""}`)}</div>
 <div class="karne gsum2">${cell(`${T.g[1]}/${T.g[0]}`, `<em>Gol</em>${T.g[0] ? "%" + Math.round((T.g[1] / T.g[0]) * 100) : "—"}`)}${cell(`${T.t[1]}/${T.t[0]}`, `<em>Taraf</em>${T.t[0] ? "%" + Math.round((T.t[1] / T.t[0]) * 100) : "—"}`)}</div>
-<div class="sec gcmp"><h3>Kural karşılaştırması</h3><table class="stt"><thead><tr><th>Kural</th><th>Sinyal</th><th>Tutan</th><th>İsabet</th></tr></thead><tbody><tr><td class="nohi"><b>Oran onaylı</b><small>bugünkü kural</small></td><td class="num">${T.s}</td><td class="num">${T.w}</td><td class="num"><b>${T.s ? "%" + rt(T) : "—"}</b></td></tr><tr><td class="nohi">Oran onaysız<small>27 Aralık öncesi</small></td><td class="num">${OLD.s}</td><td class="num">${OLD.w}</td><td class="num">${OLD.s ? "%" + Math.round((OLD.w / OLD.s) * 100) : "—"}</td></tr></tbody></table><p class="hint">Dönemin iki yarısı ayrı ayrı · onaylı: ${pq(NEW2.a)} ve ${pq(NEW2.b)} · onaysız: ${pq(OLD.a)} ve ${pq(OLD.b)}. Oranı kayıtlı olmayan maçlar iki satırda da yok.</p></div>
+<div class="sec gcmp"><h3>Kural karşılaştırması</h3><table class="stt"><thead><tr><th>Kural</th><th>Sinyal</th><th>Tutan</th><th>İsabet</th></tr></thead><tbody><tr><td class="nohi"><b>Oran onaylı</b><small>bugünkü kural</small></td><td class="num">${T.s}</td><td class="num">${T.w}</td><td class="num"><b>${T.s ? "%" + rt(T) : "—"}</b></td></tr><tr><td class="nohi">Oran onaysız<small>27 Aralık öncesi</small></td><td class="num">${OLD.s}</td><td class="num">${OLD.w}</td><td class="num">${OLD.s ? "%" + Math.round((OLD.w / OLD.s) * 100) : "—"}</td></tr></tbody></table><p class="hint">Dönemin iki yarısı ayrı ayrı · onaylı: ${pq(NEW2.a)} ve ${pq(NEW2.b)} · onaysız: ${pq(OLD.a)} ve ${pq(OLD.b)}. Oranı bilinmeyen maçlar iki satırda da yok.</p></div>
 <div class="sec"><h3>Tarihe göre</h3><div class="ghd">${sh("Gün", "g", "d")}${sh("Maç", "n", "d")}${sh("Sinyal", "s", "d")}${sh("Tutan", "w", "d")}${sh("İsabet", "r", "d")}</div>${dayRows}<p class="hint">Bir güne dokununca o günün sinyalleri ve skorları açılır.</p></div>
 <div class="sec"><h3>Lige göre</h3><table class="stt"><thead><tr>${sh("Turnuva", "c", "l", "th")}${sh("Sinyal", "s", "l", "th")}${sh("Tutan", "w", "l", "th")}${sh("İsabet", "r", "l", "th")}${sh("Ort. oran", "o", "l", "th")}</tr></thead><tbody>${lgRows || `<tr><td colspan="5">Sinyal yok.</td></tr>`}</tbody></table>${nos ? `<p class="hint">${nos} turnuvada bu dönemde sinyal çıkmadı.</p>` : ""}</div>
-<p class="hint">Sinyal seçilirken oranın da desteklemesi aranır. Tahminin kendisinde oran, xG ve sakat/cezalı bilgisi kullanılmadı. 5'ten az sinyalli satırlar renklendirilmez. Rapor günde bir kez yenilenir.</p></section>${footHTML()}</div>`;
+<p class="hint">Sinyal seçilirken oranın da desteklemesi aranır. Tahminin kendisinde oran, xG ve sakat/cezalı bilgisi kullanılmadı. Oranlar maç öncesi son oranlardır; KG oranı yalnızca son günlerin maçlarında kayıtlı. 5'ten az sinyalli satırlar renklendirilmez. Rapor günde bir kez yenilenir.</p></section>${footHTML()}</div>`;
     wire();
     if (gecmisPage.open) app.querySelectorAll(".gday").forEach((d) => gecmisPage.open.has(d.dataset.g) && (d.open = true));
     app.querySelectorAll("[data-gs]").forEach(
@@ -4726,7 +4726,7 @@ ${A.length ? `<section class="bnk fkr"><div class="fkg">${fcip("n", "Maç sayıs
     }
     return { k, p, o };
   }
-  /* kuralın son 20 günde kaç kez tuttuğu (Geçmiş sayfasının verisi) */
+  /* kuralın son 60 günde kaç kez tuttuğu (Geçmiş sayfasının verisi) */
   function kuralGec(f) {
     const z = { n: 0, w: 0, os: 0, g: 0 };
     GEC.m.forEach((r) => {
@@ -4783,7 +4783,7 @@ ${A.length ? `<section class="bnk fkr"><div class="fkg">${fcip("n", "Maç sayıs
       gz = (f) => {
         if (!GEC || !GEC.m) return "";
         const y = kuralGec(f);
-        return y.n ? `son 20 günde ${y.w}/${y.n} tuttu` : "son 20 günde uyan maç yok";
+        return y.n ? `son ${GEC.days} günde ${y.w}/${y.n} tuttu` : `son ${GEC.days} günde uyan maç yok`;
       };
     const R = sgSort(L, st, (x) => ({ m: x.m, p: x.p, o: x.o, t: (x.m.g || DAY.today) + x.m.t }));
     app.innerHTML = `<div class="w"><button class="back" id="bk">← Geri</button><h1 class="pgt">Kendi filtren</h1><p class="sint">Kuralını seç: geçmişte kaç kez tuttuğunu ve şu an uyan maçları gör. Kaydedersen yeni uyan maç çıkınca bildirim gelebilir. "Oran da desteklesin" açıksa oranın verdiği ihtimal, seçtiğin yüzdenin en çok 5 puan altında olabilir.</p>
@@ -4791,8 +4791,8 @@ ${A.length ? `<section class="bnk fkr"><div class="fkg">${fcip("n", "Maç sayıs
 <div class="fkp">${
       z
         ? z.n
-          ? `<b class="num">${z.w}/${z.n}</b> tuttu · %${Math.round((z.w / z.n) * 100)}<small>Son 20 gün · ortalama oran ${oddf(z.os / z.n)} · her maça 100 TL yatırılsa ${z.g >= z.n ? "kâr" : "zarar"} ${Math.abs(Math.round((z.g - z.n) * 100)).toLocaleString("tr-TR")} TL${z.n < 30 ? " · 30 maçtan az, şans payı büyük" : ""}</small>`
-          : `Son 20 günde bu kurala uyan maç yok<small>Kuralı biraz gevşet.</small>`
+          ? `<b class="num">${z.w}/${z.n}</b> tuttu · %${Math.round((z.w / z.n) * 100)}<small>Son ${GEC.days} gün · ortalama oran ${oddf(z.os / z.n)} · her maça 100 TL yatırılsa ${z.g >= z.n ? "kâr" : "zarar"} ${Math.abs(Math.round((z.g - z.n) * 100)).toLocaleString("tr-TR")} TL${z.n < 30 ? " · 30 maçtan az, şans payı büyük" : ""}</small>`
+          : `Son ${GEC.days} günde bu kurala uyan maç yok<small>Kuralı biraz gevşet.</small>`
         : GECB == 2 ? `Geçmiş sonuçlar şu an alınamadı<small>Biraz sonra yeniden dene.</small>` : `Geçmiş sonuçlar hesaplanıyor…`
     }</div>
 <div class="pka">${kay ? `<span class="fkk">Bu filtre kayıtlı</span>` : `<button type="button" class="fkb" id="fkay">Filtreyi kaydet</button>`}</div></section>
