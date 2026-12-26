@@ -389,7 +389,7 @@
     if (st.f.st) L = L.filter((m) => stK(m) == st.f.st);
     L = lbSort(L, (m) => (st.s == "t" ? (m.g || "") + (m.t || "") : st.s == "h" ? m.lh : st.s == "a" ? m.la : st.s == "u25" ? u25(m) : m.lh + m.la), st.d);
     const mx = Math.max(4, ...L.map((m) => m.lh + m.la));
-    app.innerHTML = `<div class="w"><button class="back" id="bk">← Bülten</button><h1 class="pgt">Beklenen gol listesi</h1><p class="sint">Önümüzdeki günlerin maçları, modelin beklediği toplam gole göre. Sayılar maçta atılması beklenen ortalama gol sayısıdır; ev sahibi ve deplasmanın payı altında yazar.</p>${lbN(bar, L.length, "maç")}
+    app.innerHTML = `<div class="w"><button class="back" id="bk">← Geri</button><h1 class="pgt">Beklenen gol listesi</h1><p class="sint">Önümüzdeki günlerin maçları, modelin beklediği toplam gole göre. Sayılar maçta atılması beklenen ortalama gol sayısıdır; ev sahibi ve deplasmanın payı altında yazar.</p>${lbN(bar, L.length, "maç")}
 <ol class="xgl">${L.map((m, i) => {
       const s = stOf(m),
         sc = s && s.s && s.st != "pre" ? `${s.s[0]}-${s.s[1]}` : "",
@@ -412,7 +412,7 @@
     return (s.ev || []).reduce((t, e) => t + (e.k == "y" ? 1 : e.k == "r" ? 2 : 0), 0) || null;
   }
   function kartPage() {
-    const head = `<div class="w"><button class="back" id="bk">← Bülten</button><h1 class="pgt">Kart listesi</h1><p class="sint">Önümüzdeki günlerin maçları, çok kart çıkma ihtimaline göre. Sarı kart 1, kırmızı kart 2 sayılır.</p>`,
+    const head = `<div class="w"><button class="back" id="bk">← Geri</button><h1 class="pgt">Kart listesi</h1><p class="sint">Önümüzdeki günlerin maçları, çok kart çıkma ihtimaline göre. Sarı kart 1, kırmızı kart 2 sayılır.</p>`,
       msg = (t) => {
         app.innerHTML = `${head}<p class="emptyp">${t}</p>${footHTML()}</div>`;
         document.getElementById("bk").onclick = () => goBack();
@@ -497,7 +497,7 @@
         O = X.filter((x) => x.o > 1.001); /* oranı olmayan öneri ortalamaya girmez */
       return `<section class="bnk tipb"><div class="bnh"><h2>${h}</h2><span>${X.length} öneri${O.length ? ` · ort. oran <b class="num">${oddf(O.reduce((t, x) => t + x.o, 0) / O.length)}</b>` : ""}</span></div>${sgHead(st, id, tar && "Tarih")}<ol class="sgo2">${sgSort(X, st, (x) => ({ m: x.m, p: x.p, o: x.o, t: (x.m.g || DAY.today) + (x.m.t || "") })).map((x) => row(x, tar)).join("")}</ol></section>`;
     };
-    app.innerHTML = `<div class="w"><button class="back" id="bk">← Bülten</button><h1 class="pgt">Editör tercihleri</h1><p class="sint">Editörün seçtiği maçlar ve tercihleri. Üstte bugünün önerileri, altta önceki günlerin sonuçları.</p>
+    app.innerHTML = `<div class="w"><button class="back" id="bk">← Geri</button><h1 class="pgt">Editör tercihleri</h1><p class="sint">Editörün seçtiği maçlar ve tercihleri. Üstte bugünün önerileri, altta önceki günlerin sonuçları.</p>
 ${golBtn(1)}
 <div class="agrid">${[[L.length, "öneri"], [done.length ? won + "/" + done.length : "—", "tutan"], [done.length ? "%" + Math.round((won / done.length) * 100) : "—", "isabet"]].map(([v, l]) => `<div class="pt"><b class="num">${v}</b><span>${l}</span></div>`).join("")}</div>
 ${L.length ? gunler.map((g) => box(g == DAY.today ? "tip" : "tip" + g, esc(dayLong(g).split(", ")[1]), gunL.filter((x) => gunOf(x) == g))).join("") + box("tipf", "Sonuçlanan", son, 1) : '<p class="emptyp">Henüz editör önerisi yok.</p>'}${footHTML()}</div>`;
@@ -537,7 +537,7 @@ ${L.length ? gunler.map((g) => box(g == DAY.today ? "tip" : "tip" + g, esc(dayLo
     );
     T = lbSort(T, (x) => x.k, -1);
     const when = (m) => `${esc(dayShort(m.g || DAY.today))} ${esc(m.t || "")} · ${esc(comp(m))}`;
-    app.innerHTML = `<div class="w"><button class="back" id="bk">← Bülten</button><h1 class="pgt">Seriler</h1>
+    app.innerHTML = `<div class="w"><button class="back" id="bk">← Geri</button><h1 class="pgt">Seriler</h1>
 <section class="bnk srbx"><div class="bnh"><h2>Bahse yarayan seriler</h2><span>${B.length ? B.length + " maç · " : ""}iki takım da aynı yönde</span></div>
 ${B.length ? `<ol class="srl">${B.slice(0, 60).map((x) => `<li><button type="button" class="srr" data-id="${x.m.id}"><span class="srm"><small>${when(x.m)}</small><b>${tlg(x.m.h)}${esc(x.m.h)} – ${tlg(x.m.a)}${esc(x.m.a)}</b><span class="srk"><em>${esc(x.n)}</em> ${esc(x.m.h)} <b class="num">${x.h}</b> · ${esc(x.m.a)} <b class="num">${x.a}</b> maçtır</span></span><span class="srv"><b class="num">${x.sum}</b><small>toplam</small><small class="num ${x.p >= 0.6 ? "vgood" : x.p < 0.45 ? "vbad" : ""}">model ${pc(x.p)}</small>${x.o ? `<small class="num">oran ${oddf(x.o)}</small>` : ""}</span></button></li>`).join("")}</ol>` : '<p class="emptyp">Şu an böyle bir maç yok.</p>'}</section>
 <section class="bnk srbx"><div class="bnh"><h2>En uzun seriler</h2><span>${T.length ? T.length + " seri · " : ""}en az 3 maçtır süren</span></div>
@@ -548,7 +548,7 @@ ${T.length ? `<ol class="srl">${T.slice(0, 80).map((x) => `<li><button type="but
   function trendPage() {
     /* 21 Aralık: trend verisi yalnızca bu sayfa açılınca yüklenir */
     if (!window.TRD_OK && !(typeof TRD != "undefined" && Object.keys(TRD).length)) {
-      app.innerHTML = `<div class="w"><button class="back" id="bk">← Bülten</button><h1 class="pgt">Trendler</h1><p class="emptyp">Yükleniyor…</p></div>`;
+      app.innerHTML = `<div class="w"><button class="back" id="bk">← Geri</button><h1 class="pgt">Trendler</h1><p class="emptyp">Yükleniyor…</p></div>`;
       document.getElementById("bk").onclick = () => goBack();
       fetch("data.php?tr=1")
         .then((r) => r.json())
@@ -562,7 +562,7 @@ ${T.length ? `<ol class="srl">${T.slice(0, 80).map((x) => `<li><button type="but
     }
     const T = typeof TRD != "undefined" ? TRD : {},
       ks = Object.keys(T).filter((k) => k != "__all");
-    const head = `<div class="w"><button class="back" id="bk">← Bülten</button><h1 class="pgt">Trendler</h1>`;
+    const head = `<div class="w"><button class="back" id="bk">← Geri</button><h1 class="pgt">Trendler</h1>`;
     if (!ks.length) {
       app.innerHTML = head + `<p class="emptyp">Trend verisi henüz yok; sunucudaki ilk güncellemeden sonra görünür.</p>${footHTML()}</div>`;
       document.getElementById("bk").onclick = () => goBack();
@@ -690,7 +690,7 @@ ${lbN(bar, rows.length, "takım")}
   /* 23 Aralık: tablo başlıklarına dokununca sıralama (aynı başlığa tekrar dokununca yön değişir) */
   const GSORT = { d: { k: "g", dir: -1 }, l: { k: "s", dir: -1 } };
   function gecmisPage() {
-    const head = `<div class="w"><button class="back" id="bk">← Bülten</button><h1 class="pgt">Geçmiş</h1>`;
+    const head = `<div class="w"><button class="back" id="bk">← Geri</button><h1 class="pgt">Geçmiş</h1>`;
     const wire = () => {
       const b = document.getElementById("bk");
       if (b) b.onclick = () => goBack();
@@ -831,7 +831,7 @@ ${lbN(bar, rows.length, "takım")}
   
   function calPage() {
     const C = typeof CAL != "undefined" ? CAL : null;
-    const head = `<div class="w"><button class="back" id="bk">← Bülten</button><h1 class="pgt">Model doğruluğu</h1>`;
+    const head = `<div class="w"><button class="back" id="bk">← Geri</button><h1 class="pgt">Model doğruluğu</h1>`;
     const HP = Object.entries(lgRecs()).sort((p, q) => (q[1].n >= LGMIN) - (p[1].n >= LGMIN) || q[1].r - p[1].r || q[1].n - p[1].n);
     const hpSec = HP.length
       ? `<div class="sec"><h3>Liglere göre · ana sayfa listesi</h3><p class="hint" style="margin:0 0 8px">Her biten maçta ana sayfada gösterilen tek seçenek (%${Math.round(HOMEMIN * 100)} ve üstü). En az ${LGMIN} sinyal olan liglerde isabet %${Math.round(LGOK * 100)} ve üstüyse başarılı, %${Math.round(LGBAD * 100)}'in altındaysa başarısız sayılır.</p><table class="stt cal lgt"><thead><tr><th>Lig</th><th>Tutan</th><th>İsabet</th><th>Durum</th></tr></thead><tbody>${HP.map(([c, x]) => `<tr class="${x.n < LGMIN ? "few" : ""}" data-lg="g|${esc(c)}"><td class="nohi">${esc(c)}</td><td class="num">${x.w}/${x.n}</td><td class="num">%${Math.round(x.r * 100)}</td><td><span class="lgq lg-${x.cls}">${LGCN[x.cls]}</span></td></tr>`).join("")}</tbody></table></div>`
@@ -3485,7 +3485,7 @@ ${
                       : emptyPane("Aralarındaki maçlar", F[m.id] ? "Bu iki takım bu sezon ve geçen sezon programın kapsadığı turnuvalarda karşılaşmadı." : "Bu maç için aralarındaki maç verisi yok.")
                     : "";
     const paneX = pane && pane.replace(/<[^>]+>/g, "").trim() ? pane : emptyPane({ ozel: "Özel durumlar", dakika: "Dakika · Canlı", puan: "Puan durumu", analiz: "Analiz" }[tab] || "Bilgi", tab == "ozel" ? "Bu maç için öne çıkan bir seri, rekor ya da özel durum yok." : tab == "dakika" ? "Bu maç için gol dakikası dağılımı verisi yok; maç başlayınca canlı olaylar burada görünür." : "Bu bölüm için veri yok.");
-    app.innerHTML = `<div class="w"><section class="mh" style="--t1:${tcol(m.h, 0)[0]}22;--t2:${tcol(m.a, 1)[0]}22"><button class="back" id="bk">← Bülten</button>${custom ? "" : favBtn(m.id)}<div class="c">${esc(m.c)}</div><div class="vs"><div class="club" style="--k1:${tcol(m.h, 0)[0]};--k2:${tcol(m.h, 0)[1]};--kt:${txt(tcol(m.h, 0)[0])}">${clg(m.h)}<b>${esc(m.h)}</b></div>${(() => {
+    app.innerHTML = `<div class="w"><section class="mh" style="--t1:${tcol(m.h, 0)[0]}22;--t2:${tcol(m.a, 1)[0]}22"><button class="back" id="bk">← Geri</button>${custom ? "" : favBtn(m.id)}<div class="c">${esc(m.c)}</div><div class="vs"><div class="club" style="--k1:${tcol(m.h, 0)[0]};--k2:${tcol(m.h, 0)[1]};--kt:${txt(tcol(m.h, 0)[0])}">${clg(m.h)}<b>${esc(m.h)}</b></div>${(() => {
       const st = stOf(m);
       return st && st.s && st.st != "pre"
         ? `<div class="kscore"><b class="num">${st.s[0]} - ${st.s[1]}</b><span class="lsc${st.st == "in" ? " on" : ""}">${st.st == "in" ? "<i></i>" + esc(st.min || "canlı") : "MS"}${st.ht ? ` · İY ${st.ht[0]}-${st.ht[1]}` : ""}</span></div>`
@@ -3495,7 +3495,7 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
 <nav class="tabs" role="tablist">${tabs.map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="${tab == k}">${n}</button>`).join("")}</nav>
 <section class="pane">${paneX}</section>${hintBtn()}${footHTML()}</div>`;
     hiNums(app.querySelector(".pane"));
-    document.getElementById("bk").onclick = () => go("");
+    document.getElementById("bk").onclick = () => goBack();
     app.querySelectorAll("[data-tab]").forEach(
       (b) =>
         (b.onclick = () => {
@@ -4324,7 +4324,7 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
     if (b) golToggle(b);
   });
   if (GOLV) {
-    navigator.serviceWorker.addEventListener("message", (e) => e.data && e.data.git && (location.hash = e.data.git));
+    navigator.serviceWorker.addEventListener("message", (e) => e.data && e.data.git && go(e.data.git));
     /* yeniden giriş yapıldıysa cihaz yeni oturuma bağlanır */
     navigator.serviceWorker.ready
       .then((r) => r.pushManager.getSubscription())
@@ -4519,7 +4519,7 @@ ${C.miss ? `<p class="kmiss">${C.miss} maçın oranı yok; oranı kendin yazabil
     if (view == "profil" || view == "kuponlar") route();
   }
   function kuponPage() {
-    const head = `<div class="w"><button class="back" id="bk">← Bülten</button><h1 class="pgt">Kuponlar</h1>`,
+    const head = `<div class="w"><button class="back" id="bk">← Geri</button><h1 class="pgt">Kuponlar</h1>`,
       msg = (t) => {
         app.innerHTML = `${head}${KPL ? golBtn(2) : ""}<p class="emptyp">${t}</p>${footHTML()}</div>`;
         document.getElementById("bk").onclick = () => goBack();
@@ -4688,7 +4688,7 @@ ${golBtn(2)}
   function tipBox(m) {
     if (!ROLE) return "";
     const T = tipOf(m);
-    return `<div class="atb0"><button class="atbe" type="button" onclick="location.hash='admin';window.__tipFocus='${esc(m.id)}'">${T ? "Editör önerisini düzenle" : "+ Editör önerisi ekle"}</button></div>`;
+    return `<div class="atb0"><button class="atbe" type="button" data-ft="admin" onclick="window.__tipFocus='${esc(m.id)}'">${T ? "Editör önerisini düzenle" : "+ Editör önerisi ekle"}</button></div>`;
   }
   let ADM = null,
     ADT = "genel",
@@ -4805,7 +4805,8 @@ ${bos.length ? `<p class="pnote"><b>Bu sezon hiç maç gelmeyen turnuvalar:</b> 
   function adminPage() {
     if (!window.TIPS) window.TIPS = {};
     if (!ROLE || !TOK) {
-      app.innerHTML = `<div class="w"><button class="back" onclick="location.hash=''">← Bülten</button><h1 class="pgt">Yönetim paneli</h1><section class="pcard"><p class="pnote">Bu sayfa yalnızca yönetici hesabıyla açılır. Profil sayfasından yönetici hesabınla giriş yap.</p></section>${footHTML()}</div>`;
+      app.innerHTML = `<div class="w"><button class="back" id="bk">← Geri</button><h1 class="pgt">Yönetim paneli</h1><section class="pcard"><p class="pnote">Bu sayfa yalnızca yönetici hesabıyla açılır. Profil sayfasından yönetici hesabınla giriş yap.</p></section>${footHTML()}</div>`;
+      document.getElementById("bk").onclick = () => goBack();
       return;
     }
     if (!ADD) ADD = DAY.today;
@@ -4900,7 +4901,8 @@ ${TP.length ? `<details class="aold"><summary>Tüm öneriler (${TP.length})</sum
           )
           .join("")}</tbody></table></div><p class="pnote">Gün: siteye giriş yaptığı farklı gün sayısı (bu özellik eklendikten sonra sayılır). Bahis: profiline eklediği favori bahisler; satıra dokununca bahisleri açılır. Birim, her bahse 1 birim yatırılmış gibi hesaplanan kâr ya da zarardır.</p>`;
       }
-      app.innerHTML = `<div class="w"><section class="pcard adm"><div class="ahd"><button class="back" onclick="location.hash=''">← Bülten</button><h1>Yönetim paneli</h1><button type="button" class="atgl" id="adr">Yenile</button></div><div class="seg atabs">${tabs}</div>${ADM ? body : '<p class="pnote">Yükleniyor…</p>'}</section>${footHTML()}</div>`;
+      app.innerHTML = `<div class="w"><section class="pcard adm"><div class="ahd"><button class="back" id="bk">← Geri</button><h1>Yönetim paneli</h1><button type="button" class="atgl" id="adr">Yenile</button></div><div class="seg atabs">${tabs}</div>${ADM ? body : '<p class="pnote">Yükleniyor…</p>'}</section>${footHTML()}</div>`;
+      document.getElementById("bk").onclick = () => goBack();
       app.querySelectorAll("[data-adt]").forEach((b) => (b.onclick = () => ((ADT = b.dataset.adt), draw())));
       app.querySelectorAll("[data-add]").forEach((b) => (b.onclick = () => ((ADD = b.dataset.add), (window.__tipFocus = null), draw())));
       app.querySelectorAll("[data-tgl]").forEach(
@@ -4995,9 +4997,8 @@ ${TP.length ? `<details class="aold"><summary>Tüm öneriler (${TP.length})</sum
   }
   function profilePage() {
     const H = PBACK && PBACK != "profil" ? PBACK : "";
-    const backTxt = H.startsWith("mac-") ? "Maça dön" : "Bülten";
     if (!PS.name) {
-      app.innerHTML = `<div class="w"><button class="back" id="bk">← ${backTxt}</button><h1 class="pgt">Profil</h1>
+      app.innerHTML = `<div class="w"><button class="back" id="bk">← Geri</button><h1 class="pgt">Profil</h1>
 <section class="pcard pnew"><div class="pav">${PICON}</div>
 <h1>Profil</h1><p>Favori kuponların ve favori maçların profilinde toplanır; hangilerinin tuttuğunu burada izlersin. Hesabın sunucuda saklanır; aynı ad ve şifreyle her cihazdan girebilirsin.</p>
 <form id="pform" autocomplete="on"><label for="pname">Kullanıcı adı</label><input id="pname" maxlength="24" placeholder="Örn. Kartal" autocomplete="username" required><label for="ppass" style="margin-top:10px">Şifre</label><input id="ppass" type="password" minlength="6" maxlength="72" placeholder="En az 6 karakter" autocomplete="current-password" required><p class="pnote" id="perr" hidden></p><button class="pgo" type="submit" data-mode="login">Giriş yap</button><button class="pgo pgo2" type="submit" data-mode="register" style="margin-top:8px;background:transparent;border:1px solid currentColor;color:inherit">Yeni hesap oluştur</button></form>
@@ -5110,7 +5111,7 @@ ${PEND ? '<p class="pnote">Profil oluşunca seçtiğin favori hemen eklenecek.</
 <form id="cnew" class="pcn"><input id="cnm" maxlength="20" placeholder="Yeni kategori adı"><button class="pgo" type="submit">Ekle</button></form>
 <div class="pbulk"><button type="button" class="pedit" data-clr="done">Sonuçlanmış favorileri sil</button><button type="button" class="pedit" data-clr="all">${PCF == "all" ? "Tüm favorileri sil" : "Bu kategorideki favorileri sil"}</button></div></section>`
       : "";
-    app.innerHTML = `<div class="w"><button class="back" id="bk">← ${backTxt}</button><h1 class="pgt">Profil</h1>
+    app.innerHTML = `<div class="w"><button class="back" id="bk">← Geri</button><h1 class="pgt">Profil</h1>
 <section class="pcard"><div class="phd"><div class="pav"><i>${esc(PS.name.charAt(0).toLocaleUpperCase("tr"))}</i></div><div><h2 id="pnm">${esc(PS.name)}</h2><small>${since ? "Üye: " + esc(since) + " · " : ""}${TOK ? "hesabında saklanıyor" : "bu tarayıcıda saklanıyor"}</small></div><button class="pedit" id="pedit" type="button">Adı değiştir</button></div>
 ${chips}
 <div class="ptiles">${tile(KL.length, "kupon")}${tile(kd.length ? `${kw.length}/${kd.length}` : "–", "kupon tuttu", kd.length ? (kw.length * 2 >= kd.length ? "g" : "r") : "")}${tile(BL.length, "favori bahis")}${tile(bd.length ? `${bw.length}/${bd.length}` : "–", "bahis tuttu", bd.length ? (bw.length * 2 >= bd.length ? "g" : "r") : "")}${tile(ML.length, "favori maç")}${tile(md.length ? `${mw}/${md.length}` : "–", "maç sinyali tuttu", md.length ? (mw * 2 >= md.length ? "g" : "r") : "")}${tile(KL.filter((x) => !x.r || x.r == "w" || x.r == "l").length + BL.filter((x) => !x.r || x.r == "w" || x.r == "l").length, "bekleyen")}</div>
@@ -5119,7 +5120,7 @@ ${catEd}
 ${KL.length ? `<section class="pcard"><h2>Kuponlarım <span>${KL.length}</span></h2>${golBtn(4)}${cards ? `<ul class="pkl">${cards}</ul>` : `<p class="pnote">Bu kategoride kupon yok.</p>`}</section>` : ""}
 <section class="pcard"><h2>Favori bahislerim <span>${BL.length}</span></h2>${bd.length ? `<p class="pnote">Sonuçlanan ${bd.length} bahsin ${bw.length}'i tuttu.</p>` : ""}${bts ? `<ul class="plst">${bts}</ul>` : `<p class="pnote">${PCF == "all" ? "Maç sayfasındaki seçenek tablosunda ya da bültendeki gol sinyallerinde seçeneğin yanındaki ☆ ile bahis favorile." : "Bu kategoride bahis yok."}</p>`}</section>
 <section class="pcard"><h2>Favori maçlarım <span>${ML.length}</span></h2>${md.length ? `<p class="pnote">Favori maçlarında gol sinyali ${md.length} maçın ${mw}'inde tuttu.</p>` : ""}${mts ? `<ul class="plst">${mts}</ul>` : `<p class="pnote">${PCF == "all" ? "Bültende ya da maç sayfasında maçların yanındaki ☆ ile maç favorile." : "Bu kategoride maç yok."}</p>`}</section>
-<p class="pnote pfoot">${TOK ? "Profil ve favoriler hesabında saklanır; aynı ad ve şifreyle başka cihazdan da girebilirsin." : "Profil ve favoriler yalnızca bu tarayıcıda saklanır; tarayıcı verilerini silersen kaybolur."}<br>${ROLE ? '<button class="pedit padm" type="button" onclick="location.hash=\'admin\'">Yönetim paneli</button> ' : ""}<button class="pedit" id="preset" type="button">${TOK ? "Çıkış yap" : "Profili sil"}</button></p>${footHTML()}</div>`;
+<p class="pnote pfoot">${TOK ? "Profil ve favoriler hesabında saklanır; aynı ad ve şifreyle başka cihazdan da girebilirsin." : "Profil ve favoriler yalnızca bu tarayıcıda saklanır; tarayıcı verilerini silersen kaybolur."}<br>${ROLE ? '<button class="pedit padm" type="button" data-ft="admin">Yönetim paneli</button> ' : ""}<button class="pedit" id="preset" type="button">${TOK ? "Çıkış yap" : "Profili sil"}</button></p>${footHTML()}</div>`;
     /* kategori ve düzenleme olayları */
     app.querySelectorAll("[data-pcf]").forEach((b) => (b.onclick = () => ((PCF = b.dataset.pcf), profilePage())));
     document.getElementById("ped").onclick = () => ((PED = !PED), profilePage());

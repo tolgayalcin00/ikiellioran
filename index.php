@@ -37,6 +37,6 @@ ikiellioran</a></div><nav class="tnav" aria-label="Kısayollar"><button type="bu
 <script>try{if(!localStorage.getItem("iko-tok"))localStorage.setItem("iko-tok",<?= json_encode($tok) ?>);sessionStorage.removeItem("iko-gir")}catch(e){}</script>
 <script src="data.php?s=1&amp;v=7"></script>
 <script src="data.php"></script>
-<script src="app.js?v=160"></script>
+<script src="app.js?v=161"></script>
 </body>
 </html>
