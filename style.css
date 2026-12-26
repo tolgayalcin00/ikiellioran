@@ -4607,3 +4607,23 @@ html .mh .back { background: none !important; border: 0 !important; }
 .ttn p { margin: 0; padding: 1px 6px 4px 36px; font-size: 12px; color: var(--soft); }
 .ttn .ttx { position: absolute; right: 2px; top: 2px; width: 36px; height: 36px; border: 0; background: none; color: var(--soft); font-size: 20px; line-height: 1; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .ttn { transition: none; } }
+/* 26 Aralık: gol, taraf ve özet bölümleri sadeleşti; Durum rozetleri aynı boyda ve aynı hizada */
+html .pick > .stt .rs { display: block; box-sizing: border-box; width: 78px; margin: 0 0 0 auto; padding: 0 4px; line-height: 20px; text-align: center; }
+html .pick > .stt th:nth-child(4) { width: 78px; text-align: center; padding-right: 5px; }
+html .pick > .stt td { height: 34px; }
+html .pick > .stt .opt { white-space: nowrap; }
+html .pick .gkb { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
+.gsl { list-style: none; margin: 8px 0 0; padding: 0; font-size: 14.5px; }
+.gsl li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); line-height: 1.35; }
+.gsl li > span:first-child { color: var(--mut); }
+html .pick .gdh { font-weight: 700; }
+html .pane .sdlg .pv i { display: none; }
+html .pane .sdlg .pv { padding-bottom: 0; }
+@media (max-width: 385px) {
+  html .pick > .stt .rs, html .pick > .stt th:nth-child(4) { width: 70px; }
+  html .pick > .stt .rs { padding: 0 2px; }
+  html .pick .opt .ast { margin-left: 2px; padding: 2px 5px; }
+  html .pick .opt .ast::after { font-size: 9px; letter-spacing: .02em; }
+  .gsl li { grid-template-columns: 84px minmax(0, 1fr); }
+  .gsl { font-size: 14px; }
+}
