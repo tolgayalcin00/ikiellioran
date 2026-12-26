@@ -1740,11 +1740,22 @@ ${hpSec}${tpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}$
 <table class="stt" style="margin-top:10px"><thead><tr><th>Seçenek</th><th>Olasılık</th><th>${esc(osrc(m))}</th>${durTh(st)}</tr></thead><tbody>${["1", "X", "2", "1X", "12", "X2"].map(row).join("")}</tbody></table>
 <p class="hint">Olasılıklar iki takımın beklenen golünden (${esc(m.h)} ${f1(m.lh)}, ${esc(m.a)} ${f1(m.la)}) hesaplanır; oran kullanılmaz. Taraf sinyali: maç sonucu ≥ %${Math.round(SIDEMS() * 100)} ya da çifte şans ≥ %${Math.round(SIDECS() * 100)}.${tstL(["1", "2", "1X", "X2"].map((k) => tst(k, P[k])).filter(Boolean).map((x) => [x[0], x[2], x[1]]))}</p></section>`;
   }
+  /* maçta kaç gol olur: dağılım, olası skorlar (maç sayfası ve bilgisayardaki açılan satır) */
+  function golDag(m) {
+    const G = goalPred(m),
+      mx = Math.max(...G.d),
+      lab = ["0", "1", "2", "3", "4", "5+"];
+    return `<section class="pick gdc"><p class="gdh">Maçta kaç gol olur?</p>
+<div class="gdb">${G.d.map((p, i) => `<div${p == mx ? ' class="on"' : ""}><b class="nohi">%${Math.round(p * 100)}</b><div class="gdc1"><i style="height:${((p / mx) * 100).toFixed(0)}%"></i></div><small class="nohi">${lab[i]}</small></div>`).join("")}</div>
+${(() => {
+      const SP = scorePred(m);
+      return `<ul class="gsl"><li><span>En olası skor</span><span>${SP.slice(0, 3).map((x) => `<b class="nohi">${x[1]}-${x[2]}</b> ${pc(x[0])}`).join(" · ")}</span></li>
+<li><span>Takım golü</span><span>${esc(m.h)} <b class="nohi">${f1(m.lh)}</b> · ${esc(m.a)} <b class="nohi">${f1(m.la)}</b></span></li>${iyBlock(m)}</ul>`;
+    })()}</section>`;
+  }
   function pickCard(m) {
     const G = goalPred(m),
       st = stOf(m),
-      mx = Math.max(...G.d),
-      lab = ["0", "1", "2", "3", "4", "5+"],
       S = goalSigs(m),
       fin = st && st.s && st.st != "pre" ? st.s[0] + st.s[1] : null;
     const row = (l) => {
@@ -1764,13 +1775,7 @@ ${hpSec}${tpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}$
       const L = typeof IDD != "undefined" && IDD[m.id] ? LINES.map((l) => [l, (IDD[m.id]["Üst " + l] || 0) > 1.001 && fairOf(m, l)]).filter((x) => x[1]) : [];
       return L.length ? ` Oranlardan pay çıkarılınca kalan olasılık: ${L.map(([l, f]) => `${esc(mkName("Üst " + l))} %${Math.round(f.p * 100)}`).join(", ")}.` : "";
     })()} <button class="sgo" data-ft="dogruluk">Model doğruluğu →</button></p></section>
-<section class="pick gdc"><p class="gdh">Maçta kaç gol olur?</p>
-<div class="gdb">${G.d.map((p, i) => `<div${p == mx ? ' class="on"' : ""}><b class="nohi">%${Math.round(p * 100)}</b><div class="gdc1"><i style="height:${((p / mx) * 100).toFixed(0)}%"></i></div><small class="nohi">${lab[i]}</small></div>`).join("")}</div>
-${(() => {
-      const SP = scorePred(m);
-      return `<ul class="gsl"><li><span>En olası skor</span><span>${SP.slice(0, 3).map((x) => `<b class="nohi">${x[1]}-${x[2]}</b> ${pc(x[0])}`).join(" · ")}</span></li>
-<li><span>Takım golü</span><span>${esc(m.h)} <b class="nohi">${f1(m.lh)}</b> · ${esc(m.a)} <b class="nohi">${f1(m.la)}</b></span></li>${iyBlock(m)}</ul>`;
-    })()}</section>`;
+${golDag(m)}`;
   }
 
   const oddf = (x) => x.toFixed(2).replace(".", ",");
@@ -1951,7 +1956,7 @@ ${(() => {
   }
   /* önce hepsi tam adla ölçülür, sonra yalnızca taşanlar kısalır */
   function adSigdir() {
-    const L = [...app.querySelectorAll(".srw .sm > b > span, .rw .tm .n > .nm")];
+    const L = [...app.querySelectorAll(".srw .sm > b > span, .tbm b > span, .rw .tm .n > .nm")];
     if (!L.length) return;
     L.forEach((e) => {
       e.classList.remove("dar");
@@ -2188,40 +2193,176 @@ ${(() => {
       )
       .join("")}</details>`;
   }
-  /* ===== Bilgisayarda ana sayfa (27 Aralık): solda günün listesi, sağda seçilen maç =====
-     Satıra tıklayınca maç sayfası açılmaz, maç sağda açılır; tüm analiz oradaki düğmeyle açılır. Telefon ve tablette sahne yoktur. */
+  /* ===== Bilgisayarda ana sayfa (27 Aralık): karşılaştırma tablosu =====
+     Her maç tek satır, her bahis bir sütun. Hücredeki orana dokunmak kupona ekler, satıra dokunmak maçın ayrıntısını satırın altında açar
+     (birden çok maç aynı anda açık kalabilir). Telefon ve tablette eski listeler görünür. */
   const GENIS = matchMedia("(min-width: 1100px)");
-  let SHN = null; /* sahnedeki maçın numarası */
-  function sahneHTML(m) {
-    const st = stOf(m),
+  const TBK = ["Üst 2.5", "Üst 3.5", "KG Var", "1", "X", "2", "1X", "X2"];
+  const TBO = new Set(); /* açık satırlar */
+  const TBS = { s: "p", d: -1 };
+  const tbP = (m) => {
+    const G = goalPred(m),
+      P = m.lh > 0 && m.la > 0 ? sideP(m) : {};
+    return { "Üst 2.5": G.o25, "Üst 3.5": G.o35, "KG Var": kgP(m), ...P, lam: G.lam };
+  };
+  /* sıralama değeri: saat, maç, gol beklentisi ya da bir bahsin olasılığı; başta satırın en güçlü bahsi */
+  const tbSort = (L) => {
+    const v = (x) => (TBS.s == "t" ? x.m.t || "" : TBS.s == "m" ? x.m.h : TBS.s == "p" ? x.top : (x.P[TBS.s] ?? -1));
+    return L.sort((a, b) => {
+      const p = v(a),
+        q = v(b);
+      return (typeof p == "string" ? p.localeCompare(q, "tr") : p - q) * TBS.d || b.top - a.top;
+    });
+  };
+  const tbHead = () => {
+    const h = (k, l, t, c) => {
+      const on = TBS.s == k;
+      return `<th scope="col"${c ? ` class="${c}"` : ""}${on ? ` aria-sort="${TBS.d > 0 ? "ascending" : "descending"}"` : ""}><button type="button" data-tbs="${k}" title="${t} göre sırala">${l}<i aria-hidden="true">${on ? (TBS.d > 0 ? "↑" : "↓") : ""}</i></button></th>`;
+    };
+    return `<thead><tr>${h("t", "Saat", "Saate")}${h("m", "Maç", "Maça", "tbl")}<th scope="col" class="tbf">Son 5 maç</th>${h("lam", "Gol", "Beklenen gole")}${TBK.map((k) => h(k, esc(mkName(k)), "Olasılığa")).join("")}<th></th></tr></thead>`;
+  };
+  function tbRow(x) {
+    const { m, P, sg } = x,
+      st = stOf(m),
       on = st && st.s && st.st != "pre",
-      sg = listSigs(m).sort((a, b) => b.p - a.p)[0],
-      pk = sg || rowPick(m),
-      rs = evalBet(pk.k, st),
-      o = iddO(m, pk.k),
-      P = m.lh > 0 && m.la > 0 ? sideP(m) : null,
-      w = (x) => (x * 100).toFixed(1),
-      tk = (n, i) => `<div class="sht">${clg(n)}<b>${esc(n)}</b>${on ? `<em class="num">${st.s[i]}</em>` : ""}</div>`;
-    return `<div class="shb"><div class="shu"><span>${esc(m.c)}</span><span class="num">${on ? (st.st == "in" ? esc(st.min || "canlı") : "Maç bitti") : `${esc(dayShort(m.g || DAY.today))} ${esc(m.t || "")}`}</span></div>
-<div class="shm"><div class="shk">${tk(m.h, 0)}${tk(m.a, 1)}</div><div class="shp${rs == "W" || rs == "L" ? " b" + rs : ""}"><b class="num">${pc(pk.p)}</b><span>${esc(tipName(pk.k))}${rs ? ` <i>${BST[rs][0]}</i>` : ""}</span></div></div>
-<div class="sha"><button type="button" class="shd" data-tam="${esc(m.id)}"${SIDEK.has(pk.k) ? ' data-oz="taraf"' : ""}>Tüm analizi aç</button>${stK(m) == "pre" && o ? `<span class="sho">Oran ${kupBtn(m, pk.k, o)}</span>` : o ? `<span class="sho">Oran <b class="num">${oddf(o)}</b></span>` : ""}${favBtn(m.id)}</div></div>
-<div class="shg">${pickCard(m)}</div>
-${P ? `<div class="shs"><p class="gdh">Kim kazanır?</p><div class="sdbar" aria-hidden="true"><i class="sd1" style="flex-grow:${w(P[1])}"></i><i class="sdx" style="flex-grow:${w(P.X)}"></i><i class="sd2" style="flex-grow:${w(P[2])}"></i></div><div class="sdlg"><span><b class="num nohi">${pc(P[1])}</b>${esc(m.h)}</span><span><b class="num nohi">${pc(P.X)}</b>Beraberlik</span><span><b class="num nohi">${pc(P[2])}</b>${esc(m.a)}</span></div></div>` : ""}`;
+      f = F[m.id] || {},
+      open = TBO.has(m.id),
+      tk = (n, i) => `<b>${tlg(n)}<span>${esc(n)}</span>${on ? `<em class="num">${st.s[i]}</em>` : ""}</b>`,
+      dt = (L) => `<span class="dots">${(L || []).slice(0, 5).map((y) => `<i class="r${res(y)}" title="${esc(y[2])} ${y[3]}-${y[4]}"></i>`).join("")}</span>`,
+      cell = (k) => {
+        const p = P[k];
+        if (p == null) return "<td></td>";
+        const o = iddO(m, k),
+          rs = evalBet(k, st),
+          s = sg.some((y) => y.k == k),
+          pre = stK(m) == "pre" && o,
+          kin = pre && kupHas(m.id, k),
+          t = `<b class="num">${pc(p)}</b><span class="num">${o ? oddf(o) : "—"}</span>`;
+        return `<td class="tbc${s ? " tsg" : ""}${rs ? " b" + rs : ""}" style="--p:${Math.round(Math.max(0, p - 0.35) * 45)}%">${pre ? `<button type="button" class="${kin ? "on" : ""}" data-kup="${esc(m.id + "~" + k)}" aria-pressed="${!!kin}" aria-label="${esc(m.h)} – ${esc(m.a)}, ${esc(mkName(k))}, olasılık ${pc(p)}, oran ${oddf(o)}${s ? ", sinyal" : ""}. Kupona ekle">${t}</button>` : `<div>${t}</div>`}</td>`;
+      };
+    return `<tr class="tbr${open ? " open" : ""}" data-tbr="${esc(m.id)}"><td class="tbt num">${on ? (st.st == "in" ? `<em>${esc(st.min || "canlı")}</em>` : "MS") : esc(m.t || "")}</td><td class="tbm"><button type="button" aria-expanded="${open}" title="${esc(comp(m))}">${tk(m.h, 0)}${tk(m.a, 1)}</button></td><td class="tbf">${dt(f.h)}${dt(f.a)}</td><td class="tbg num">${f1(P.lam)}</td>${TBK.map(cell).join("")}<td class="tbs">${favBtn(m.id)}</td></tr>${open ? tbDetay(m) : ""}`;
   }
-  function sahne(id) {
-    const el = document.getElementById("shn");
-    if (!el || !GENIS.matches) return;
-    const R = [...app.querySelectorAll("#bl .srw[data-id]")],
-      sec = R.find((b) => b.dataset.id == (id || SHN)) || R[0],
-      m = sec && M.find((x) => x.id == sec.dataset.id);
-    el.hidden = !m;
-    if (!m) return;
-    SHN = m.id;
-    R.forEach((b) => (b === sec ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current")));
-    el.innerHTML = sahneHTML(m);
-    el.querySelector("[data-tam]").onclick = (e) => go("mac-" + m.id, false, e.currentTarget.dataset.oz || "gol");
+  /* kısa puan tablosu: iki takımın çevresi (kisa) ya da ligin tamamı */
+  function puanTb(k, h, a, kisa) {
+    if (!k || !ST[k]) return "";
+    const Z = zones(k, ST[k].rows.length),
+      R = ST[k].rows,
+      I = [h, a].map((n) => R.findIndex((r) => r[0] == n)).filter((i) => i >= 0),
+      gor = (i) => !kisa || I.some((x) => Math.abs(x - i) <= 2);
+    let once = -1;
+    return `<table class="stt tbp"><thead><tr><th>#</th><th>Takım</th><th>O</th><th>G</th><th>B</th><th>M</th><th>Av</th><th>P</th></tr></thead><tbody>${R.map((r, i) => {
+      if (!gor(i)) return "";
+      const ara = kisa && i - once > 1 ? '<tr class="tbk" aria-hidden="true"><td colspan="8">⋯</td></tr>' : "",
+        av = r[5] - r[6];
+      once = i;
+      return `${ara}<tr class="${zoneOf(Z, i + 1)[3]}${r[0] == h || r[0] == a ? " me" : ""}"><td class="num">${i + 1}</td><td>${esc(r[0])}</td><td class="num">${r[1]}</td><td class="num">${r[2]}</td><td class="num">${r[3]}</td><td class="num">${r[4]}</td><td class="num">${av > 0 ? "+" : ""}${av}</td><td class="num"><b>${r[7]}</b></td></tr>`;
+    }).join("")}</tbody></table>`;
   }
-  GENIS.addEventListener("change", () => (view === "" || view == null) && bulletin());
+  /* satırın altında açılan ayrıntı: iki takımın geçmiş maçları, aralarındaki maçlar ve puan durumu */
+  function tbDetay(m) {
+    const d = F[m.id] || {},
+      I = stInfo(m),
+      son = (n, L) => {
+        const S = L && L.length ? sum(L) : null;
+        return `<div><h4>${tlg(n)}${esc(n)}</h4>${S ? `<p class="tbo">Son ${L.length} maç: 2,5 Üst <b>${pc(S.o)}</b>, KG Var <b>${pc(S.b)}</b></p><ul>${L.slice(0, 8).map((x) => `<li><span class="r r${res(x)}">${RL[res(x)]}</span><span class="num">${x[3]}-${x[4]}</span><span class="tbn">${esc(x[2])}</span><small>${x[1] == "E" ? "iç" : "dış"}</small></li>`).join("")}</ul>` : '<p class="emptyp">Son maç listesi yok.</p>'}</div>`;
+      },
+      h2 = d.h2 && d.h2.length && NM[m.id] ? d.h2.slice(0, 8) : [];
+    return `<tr class="tbd"><td colspan="13"><div class="tbx">${son(m.h, d.h)}${son(m.a, d.a)}<div><h4>Aralarındaki maçlar</h4>${h2.length ? `<p class="tbo">${h2hOK(m) ? `Son ${h2.length} maç` : "Son 5 yılda karşılaşmadılar, eski maçlar"}</p><ul class="tb2">${h2.map((x) => `<li><small class="num">${esc(x[0])}</small><span class="tbn${x[2] > x[3] ? " wn" : ""}" title="${esc(x[1])}">${esc(kisaAd(x[1]))}</span><span class="num">${x[2]}-${x[3]}</span><span class="tbn${x[3] > x[2] ? " wn" : ""}" title="${esc(x[4])}">${esc(kisaAd(x[4]))}</span></li>`).join("")}</ul>` : '<p class="emptyp">Aralarında kayıtlı maç yok.</p>'}</div><div><h4>Puan durumu</h4>${I ? puanTb(I.k, m.h, m.a, true) : '<p class="emptyp">Bu turnuvanın puan tablosu yok.</p>'}</div></div><button type="button" class="tba" data-tam="${esc(m.id)}">Bütün analiz →</button></td></tr>`;
+  }
+  /* Lig ve maç seçimi (27 Aralık): solda günün ligleri. Ana sayfada seçilen lig tabloyu süzer ve ligin bütün maçlarını,
+     altında puan durumunu gösterir; maç sayfasında lig açılır, başka maça geri dönmeden geçilir. */
+  let LIG = null;
+  function ligList(DM, mc) {
+    const G = new Map();
+    DM.forEach((m) => (G.get(comp(m)) || G.set(comp(m), []).get(comp(m))).push(m));
+    const sec = mc ? comp(mc) : LIG;
+    return `<nav class="lgs" aria-label="Lig ve maç seç"><h2>Ligler</h2>${mc ? "" : `<button type="button" data-lig="" aria-pressed="${!LIG}">Tüm ligler<em class="num">${DM.length}</em></button>`}${[...G.entries()]
+      .map(([l, L]) =>
+        mc
+          ? `<details${l == sec ? " open" : ""}><summary>${esc(l)}<em class="num">${L.length}</em></summary>${L.slice()
+              .sort((a, b) => (a.t || "").localeCompare(b.t || ""))
+              .map((m) => `<button type="button" class="lgm" data-id="${esc(m.id)}"${m.id == mc.id ? ' aria-current="true"' : ""}><small class="num">${esc(m.t || "")}</small><span><b>${esc(m.h)}</b><b>${esc(m.a)}</b></span></button>`)
+              .join("")}</details>`
+          : `<button type="button" data-lig="${esc(l)}" aria-pressed="${l == LIG}">${esc(l)}<em class="num">${L.length}</em></button>`,
+      )
+      .join("")}</nav>`;
+  }
+  function tablo(DM) {
+    if (LIG && !DM.some((m) => comp(m) == LIG)) LIG = null;
+    if (LIG) DM = DM.filter((m) => comp(m) == LIG);
+    const X = DM.map((m) => {
+        const P = tbP(m),
+          sg = listSigs(m);
+        return { m, P, sg, top: sg.length ? Math.max(...sg.map((y) => y.p)) : rowPick(m).p };
+      }),
+      S = tbSort(X.filter((x) => x.sg.length)),
+      T = tbSort(X.filter((x) => bulVar(x.m))),
+      A = LIG && tbSort(X.slice()),
+      grp = (h, n, L, bos) => `<tbody><tr class="tbh1"><th colspan="13" scope="colgroup"><div><h2>${h}</h2>${n}</div></th></tr>${L.length ? L.map(tbRow).join("") : `<tr><td colspan="13" class="emptyp">${bos}</td></tr>`}</tbody>`;
+    /* lig seçiliyken %60 kuralı uygulanmaz: ligi seçen o ligin bütün maçlarını görür */
+    if (LIG) {
+      const k = STK[LIG],
+        pt = k && ST[k] ? puanTb(k) : "";
+      return `<table class="tbt0">${tbHead()}${grp(esc(LIG), `<span>${A.length} maç</span>`, A, "")}</table>${pt ? `<section class="sec lgp"><h3>Puan durumu</h3>${pt}</section>` : ""}`;
+    }
+    return `<table class="tbt0">${tbHead()}${grp(day == DAY.today ? "Günün sinyalleri" : esc(dayShort(day)) + " · sinyaller", `<span>${S.length}/${DM.length} maç</span>${karne(day)}`, S, "Bu gün oranı açık sinyal yok.")}${grp("Tüm maçlar", `<span>${T.length} maç${bulRes(T.map((x) => x.m))}</span>`, T, "Bu gün %60 üzerinde başka maç yok.")}</table>`;
+  }
+  function tabloWire() {
+    const again = () => {
+      const y = scrollY;
+      bulletin();
+      scrollTo(0, y);
+    };
+    app.querySelectorAll("[data-tbs]").forEach(
+      (b) =>
+        (b.onclick = () => {
+          const k = b.dataset.tbs;
+          if (TBS.s == k) TBS.d *= -1;
+          else (TBS.s = k), (TBS.d = k == "t" || k == "m" ? 1 : -1);
+          again();
+          const n = app.querySelector(`[data-tbs="${k}"]`);
+          if (n) n.focus({ preventScroll: true });
+        }),
+    );
+    app.querySelectorAll("[data-lig]").forEach(
+      (b) =>
+        (b.onclick = () => {
+          LIG = b.dataset.lig || null;
+          bulletin();
+          scrollTo(0, 0);
+          const n = [...app.querySelectorAll("[data-lig]")].find((x) => x.dataset.lig == (LIG || ""));
+          if (n) n.focus({ preventScroll: true });
+        }),
+    );
+    const tam = (r) =>
+      (r.querySelector("[data-tam]").onclick = () => go("mac-" + r.previousElementSibling.dataset.tbr, false, "gol"));
+    app.querySelectorAll("tr.tbd").forEach((r) => (hiNums(r), tam(r)));
+    app.querySelectorAll("tr.tbr").forEach((r) => {
+      r.onclick = (e) => {
+        if (e.target.closest(".tbc button, .fav")) return;
+        const id = r.dataset.tbr,
+          m = M.find((x) => x.id == id),
+          op = !TBO.has(id);
+        op ? TBO.add(id) : TBO.delete(id);
+        r.classList.toggle("open", op);
+        r.querySelector(".tbm button").setAttribute("aria-expanded", op);
+        if (!op) return r.nextElementSibling && r.nextElementSibling.classList.contains("tbd") && r.nextElementSibling.remove();
+        const ac = () => {
+          if (!r.isConnected || !TBO.has(id) || (r.nextElementSibling || r).classList.contains("tbd")) return;
+          r.insertAdjacentHTML("afterend", tbDetay(m));
+          hiNums(r.nextElementSibling);
+          tam(r.nextElementSibling);
+        };
+        macEksik(m) ? macYukle(m).then(ac) : ac();
+      };
+    });
+  }
+  /* maç sayfasında (bilgisayar) bölüme kaydırır */
+  const bolumeGit = (k) => {
+    const el = document.getElementById("bl-" + k);
+    if (el) scrollTo({ top: el.getBoundingClientRect().top + scrollY - 118 });
+  };
+  GENIS.addEventListener("change", () => (view === "" || view == null ? bulletin() : view.startsWith("mac-") && route()));
   function bulletin() {
     document.getElementById("dl").textContent = dayLong(day);
     const DM = M.filter((m) => (m.g || DAY.today) == day).sort(
@@ -2230,27 +2371,19 @@ ${P ? `<div class="shs"><p class="gdh">Kim kazanır?</p><div class="sdbar" aria-
     /* 24 Aralık: filtre çubuğu yok; sıralama sütun başlıklarından */
     const bs = sgState("bul");
     FLAT = true;
+    const gn = GENIS.matches;
     const BM = DM.filter(bulVar);
     const BL = sgSort(BM, bs, (m) => {
       const pk = rowPick(m);
       return { m, p: pk.p, o: iddO(m, pk.k) };
     });
     app.innerHTML = `<div class="w">${dayStrip()}<div class="sbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="q" type="search" placeholder="Takım ya da lig ara" autocomplete="off" aria-label="Maç ara" value="${esc(Q)}"><button type="button" id="qx" aria-label="Aramayı temizle" ${Q ? "" : "hidden"}>×</button></div><div id="sr">${searchHTML(Q)}</div><div id="bl" ${Q.trim() ? "hidden" : ""}><div id="favw">${favHTML()}</div>
-${banko(DM)}
+${gn ? (DM.length ? `<div class="lgw">${ligList(DM)}<div>${tablo(DM)}</div></div>` : "") : banko(DM)}
 
 ${DM.length ? "" : `<section class="empty"><b>${esc(dayLong(day))}</b><p>Kapsadığımız liglerde bu tarihte maç yok. Bazı ligler kış arasında; bültenin geri kalanı aşağıda.</p><button class="btn" id="nxd">Maç olan ilk güne git →</button></section>`}
-<section class="bnk bul">${DM.length ? `<div class="bnh"><h2>Tüm maçlar</h2><span>${BM.length} maç${bulRes(BM)}</span></div>${BM.length ? `<section class="grp">${sgHead(bs, "bul")}<ol class="sgo2">${BL.map(bulRow).join("")}</ol></section>` : '<p class="emptyp">Bu gün %60 üzerinde başka maç yok.</p>'}` : ""}${restSec(day)}</section>
-<section id="shn" aria-label="Seçilen maç" hidden></section></div>${hintBtn()}${footHTML()}</div>`;
-    /* geniş ekranda satır maçı sağda açar (oran hücresi yine kupona ekler) */
-    app.querySelectorAll("#bl .srw[data-id]").forEach((b) => {
-      b.addEventListener("click", (e) => {
-        if (!GENIS.matches || e.target.closest("[data-kup]")) return;
-        e.stopImmediatePropagation();
-        sahne(b.dataset.id);
-      });
-    });
+${gn ? (restSec(day) ? `<section class="bnk bul">${restSec(day)}</section>` : "") : `<section class="bnk bul">${DM.length ? `<div class="bnh"><h2>Tüm maçlar</h2><span>${BM.length} maç${bulRes(BM)}</span></div>${BM.length ? `<section class="grp">${sgHead(bs, "bul")}<ol class="sgo2">${BL.map(bulRow).join("")}</ol></section>` : '<p class="emptyp">Bu gün %60 üzerinde başka maç yok.</p>'}` : ""}${restSec(day)}</section>`}</div>${hintBtn()}${footHTML()}</div>`;
     wireRows(app);
-    sahne();
+    if (gn) tabloWire();
     lbWire(app, LBS, bulletin);
     {
       const rd = app.querySelector("details.rest");
@@ -2438,7 +2571,8 @@ ${HN.length ? `<h4 class="ozh">Sezondan öne çıkanlar · ${esc(HA[m.h].lg)}</h
 ${sh.length || sa.length ? `<h4 class="ozh">Güncel seriler · son 10 maç, tüm kulvarlar</h4><div class="ozg">${col(m.h, sh, 0)}${col(m.a, sa, 1)}</div>` : ""}
 ${m.lite ? `<p class="hint">${HN.length ? "Sezon notları iç saha/deplasman tablolarından otomatik çıkarıldı. " : ""}Son 10 maç serileri, eksikler ve maç önü haberleri maç günü güncellemesiyle eklenir.</p>` : ""}<p class="hint" ${m.lite ? "hidden" : ""}>Seriler Form sekmesindeki son 10 maçtan otomatik hesaplanır; iç saha/deplasman serisi yalnızca bu 10 maç içindeki maçlara dayanır. Diğer notlar ${esc(DAY.news)} maç önü haberlerinden derlendi.</p></div>`;
   }
-  function analysis(m) {
+  /* tek: maç sayfasında bütün bölümler alt alta dururken üstteki tahmin tablolarında yazan olasılıklar tekrarlanmaz */
+  function analysis(m, tek) {
     const r = calc(m.lh, m.la),
       mx = Math.max(r.h, r.d, r.a),
       H = tcol(m.h, 0)[0],
@@ -2447,8 +2581,8 @@ ${m.lite ? `<p class="hint">${HN.length ? "Sezon notları iç saha/deplasman tab
       `<div class="${p == mx ? "top" : ""}" style="--bc:${c};--bt:${txt(c)}"><small>${esc(k)}</small><b class="num">${pc(p)}</b></div>`;
     const mr = (n, p) =>
       `<div class="mr"><span>${n}</span><div class="tr"><i style="width:${(p * 100).toFixed(1)}%"></i></div><b class="num">${pc(p)}</b><em></em></div>`;
-    return `<div class="sec"><h3>Maç sonucu · 90 dakika</h3><div class="prob">${P(m.h, r.h, H)}${P("Beraberlik", r.d, "#0c0c0e")}${P(m.a, r.a, A)}</div>
-<div class="stack"><span style="width:${r.h * 100}%;background:${H}"></span><span style="width:${r.d * 100}%;background:#c9c9cf"></span><span style="width:${r.a * 100}%;background:${A}"></span></div></div>
+    return `${tek ? "" : `<div class="sec"><h3>Maç sonucu · 90 dakika</h3><div class="prob">${P(m.h, r.h, H)}${P("Beraberlik", r.d, "#0c0c0e")}${P(m.a, r.a, A)}</div>
+<div class="stack"><span style="width:${r.h * 100}%;background:${H}"></span><span style="width:${r.d * 100}%;background:#c9c9cf"></span><span style="width:${r.a * 100}%;background:${A}"></span></div></div>`}
 ${goals(m)}
 ${xgSec(m)}
 ${shotSec(m)}
@@ -2457,7 +2591,7 @@ ${fhSec(m)}
 ${corners(m)}
 ${impact(m)}
 ${lineups(m)}
-<div class="sec"><h3>Gol olasılıkları</h3><div class="mk">${mr("Üst 1.5", r.o[1.5])}${mr("Üst 2.5", r.o[2.5])}${mr("Üst 3.5", r.o[3.5])}${mr("KG Var", r.btts)}</div></div>
+${tek ? "" : `<div class="sec"><h3>Gol olasılıkları</h3><div class="mk">${mr("Üst 1.5", r.o[1.5])}${mr("Üst 2.5", r.o[2.5])}${mr("Üst 3.5", r.o[3.5])}${mr("KG Var", r.btts)}</div></div>`}
 `;
   }
 
@@ -3067,7 +3201,7 @@ ${F_ && F_.sh ? `<div class="xm"><span>İsabetli şutlara göre bu maç</span><b
 <div class="sec"><h3>${esc(I.S.n)} · puan durumu</h3><div class="zl">${Z.filter((z) => z[3] != "z0")
       .map((z) => `<span class="${z[3]}"><i></i>${esc(z[2])}</span>`)
       .join("")}</div>
-<table class="stt"><thead><tr><th>#</th><th>Takım</th><th>O</th><th>Av</th><th>P</th></tr></thead><tbody>${rows}</tbody></table>
+${GENIS.matches ? puanTb(I.k, m.h, m.a) : `<table class="stt"><thead><tr><th>#</th><th>Takım</th><th>O</th><th>Av</th><th>P</th></tr></thead><tbody>${rows}</tbody></table>`}
 <p class="hint">Kaynak: ${(typeof STSRC != "undefined" && STSRC[I.k]) || (I.k == "uecl" ? "sportsmole Konferans Ligi tablosu" : "soccerstats iç saha ve deplasman tabloları (toplanarak)")}, ${esc(DAY.data)}. Resmî tablodan bir maç geride olabilir.</p></div>`;
   }
   const LV = {};
@@ -3243,8 +3377,8 @@ ${F_ && F_.sh ? `<div class="xm"><span>İsabetli şutlara göre bu maç</span><b
     };
     return `<div class="sec"><h3>Aktif seriler</h3><div class="srsw">${col(m.h, f.h)}${col(m.a, f.a)}</div><p class="hint">Son maçtan geriye kesintisiz süren seriler (en az 2 maç). Tüm turnuvalardaki son 10 maç üzerinden; yeşil olumlu, kırmızı olumsuz, gri gol eğilimi.</p></div>`;
   }
-  function analysisPane(m, custom) {
-    return `<div id="calc">${analysis(m)}</div>
+  function analysisPane(m, custom, tek) {
+    return `<div id="calc">${analysis(m, tek)}</div>
 ${custom ? "" : histSec(m) + modelSec(m)}
 ${m.notes ? `<div class="sec"><h3>İstatistik notları</h3><ul class="notes">${m.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>` : ""}
 ${
@@ -3311,7 +3445,8 @@ ${
     const d = F[m.id],
       [hn, an] = NM[m.id],
       L = d.h2,
-      ok = h2hOK(m);
+      ok = h2hOK(m),
+      kad = (n) => (GENIS.matches ? kisaAd(n) : n); /* bilgisayarda dar sütunda durur */
     let hw = 0,
       aw = 0,
       dr = 0,
@@ -3331,7 +3466,7 @@ ${
     const n = L.length;
     return `${ok ? "" : `<div class="ex"><b>Analize dahil değil.</b> Takımlar son 5 yılda karşılaşmadı (son maç ${esc(L[0][0])}). Bu eski sonuçlar bugünkü kadroları yansıtmadığı için tahminlerde ve özette kullanılmıyor; yalnızca bilgi için gösteriliyor.</div>`}<div class="sec${ok ? "" : " hl dim"}"><h3>Aralarındaki son ${n} maç</h3><div class="kp"><div><b class="num">${hw}</b><span>${esc(hn)}</span></div><div><b class="num">${dr}</b><span>beraberlik</span></div><div><b class="num">${aw}</b><span>${esc(an)}</span></div><div><b class="num">${f1(g / n)}</b><span>maç başı gol</span></div></div>
 <p class="hint" style="margin:0 0 14px">Üst 2.5 ${pc(o / n)} · KG Var ${pc(b / n)}. ${esc(d.hn)}</p>
-<ul class="ml hl">${L.map((x) => `<li><span class="d num">${x[0]}</span><span class="o ${x[2] > x[3] ? "wn" : ""}">${esc(x[1])}</span><span class="s num">${x[2]}-${x[3]}</span><span class="o a ${x[3] > x[2] ? "wn" : ""}">${esc(x[4])}</span></li>`).join("")}</ul></div>`;
+<ul class="ml hl">${L.map((x) => `<li><span class="d num">${x[0]}</span><span class="o ${x[2] > x[3] ? "wn" : ""}">${esc(kad(x[1]))}</span><span class="s num">${x[2]}-${x[3]}</span><span class="o a ${x[3] > x[2] ? "wn" : ""}">${esc(kad(x[4]))}</span></li>`).join("")}</ul></div>`;
   }
   function formLam(m) {
     const d = F[m.id],
@@ -3477,7 +3612,23 @@ ${
     if (!L.some((x) => x[0] == ozt)) ozt = "gol";
     return `<div class="seg ozs" role="group" aria-label="Özet bölümleri">${L.map(([k, n, , s]) => `<button type="button" data-ozt="${k}" aria-pressed="${k == ozt}">${n}${s ? `<i title="Sinyal var" aria-label="sinyal var"></i>` : ""}</button>`).join("")}</div>${L.map(([k, n, h]) => `<div data-ozp="${k}"${k == ozt ? "" : " hidden"}>${custom && k == "ozet" ? "" : `<h2 class="dkh">${n}</h2>`}${h}</div>`).join("")}`;
   }
+  /* Bilgisayarda maç sayfası (27 Aralık): sekme yok, verisi olan bütün bölümler aynı sayfada; üstteki çubuk bölüme kaydırır */
+  function tekSayfa(m) {
+    const d = F[m.id],
+      dolu = (h) => h && h.replace(/<[^>]+>/g, "").trim();
+    return [
+      ["ozet", "Tahmin", ozetPane(m)],
+      ["form", "Geçmiş maçlar", d && ((d.h && d.h.length) || (d.a && d.a.length)) ? formPane(m) : ""],
+      ["h2h", "Aralarındaki maçlar", d && d.h2 && d.h2.length && NM[m.id] ? h2hPane(m) : emptyPane("Aralarındaki maçlar", "Aralarında kayıtlı maç yok.")],
+      ["puan", "Puan durumu", stInfo(m) ? standPane(m) : ""],
+      ["ozel", "Özel durumlar", special(m) + seriesSec(m)],
+      ["analiz", "Analiz", analysisPane(m, false, true)],
+      ["dakika", "Dakika · Canlı", timePane(m)],
+    ].filter((x) => dolu(x[2]));
+  }
+  let bolumIz = null;
   function detail(m, custom) {
+    const TS = !custom && GENIS.matches ? tekSayfa(m) : null;
     const tabs = custom
       ? [
           ["ozet", "Özet"],
@@ -3518,20 +3669,43 @@ ${
                       : emptyPane("Aralarındaki maçlar", F[m.id] ? "Bu iki takım bu sezon ve geçen sezon programın kapsadığı turnuvalarda karşılaşmadı." : "Bu maç için aralarındaki maç verisi yok.")
                     : "";
     const paneX = pane && pane.replace(/<[^>]+>/g, "").trim() ? pane : emptyPane({ ozel: "Özel durumlar", dakika: "Dakika · Canlı", puan: "Puan durumu", analiz: "Analiz" }[tab] || "Bilgi", tab == "ozel" ? "Bu maç için öne çıkan bir seri, rekor ya da özel durum yok." : tab == "dakika" ? "Bu maç için gol dakikası dağılımı verisi yok; maç başlayınca canlı olaylar burada görünür." : "Bu bölüm için veri yok.");
-    app.innerHTML = `<div class="w"><section class="mh" style="--t1:${tcol(m.h, 0)[0]}22;--t2:${tcol(m.a, 1)[0]}22"><button class="back" id="bk">← Geri</button>${custom ? "" : favBtn(m.id)}<div class="c">${esc(m.c)}</div><div class="vs"><div class="club" style="--k1:${tcol(m.h, 0)[0]};--k2:${tcol(m.h, 0)[1]};--kt:${txt(tcol(m.h, 0)[0])}">${clg(m.h)}<b>${esc(m.h)}</b></div>${(() => {
+    app.innerHTML = `<div class="w">${TS ? `<div class="lgw">${ligList(M.filter((x) => (x.g || DAY.today) == (m.g || DAY.today)).sort((a, b) => lgi(a) - lgi(b)), m)}<div>` : ""}<section class="mh" style="--t1:${tcol(m.h, 0)[0]}22;--t2:${tcol(m.a, 1)[0]}22"><button class="back" id="bk">← Geri</button>${custom ? "" : favBtn(m.id)}<div class="c">${esc(m.c)}</div><div class="vs"><div class="club" style="--k1:${tcol(m.h, 0)[0]};--k2:${tcol(m.h, 0)[1]};--kt:${txt(tcol(m.h, 0)[0])}">${clg(m.h)}<b>${esc(m.h)}</b></div>${(() => {
       const st = stOf(m);
       return st && st.s && st.st != "pre"
         ? `<div class="kscore"><b class="num">${st.s[0]} - ${st.s[1]}</b><span class="lsc${st.st == "in" ? " on" : ""}">${st.st == "in" ? "<i></i>" + esc(st.min || "canlı") : "MS"}${st.ht ? ` · İY ${st.ht[0]}-${st.ht[1]}` : ""}</span></div>`
         : "";
     })()}${stOf(m) && stOf(m).s && stOf(m).st != "pre" ? "" : `<div class="kick num">${m.t ? esc(m.t) : "vs"}<small>${m.t ? ((m.g || DAY.today) == DAY.today ? "bugün" : esc(dayShort(m.g))) : ""}</small></div>`}<div class="club" style="--k1:${tcol(m.a, 1)[0]};--k2:${tcol(m.a, 1)[1]};--kt:${txt(tcol(m.a, 1)[0])}">${clg(m.a)}<b>${esc(m.a)}</b></div></div>${evList(m)}${custom ? "" : refLine(m)}</section>${custom ? "" : tipBox(m)}
 ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${esc(C.h)}"></label><label>Deplasman<input id="c_a" value="${esc(C.a)}"></label><label>Ev sahibi attığı / maç<input id="c_hS" class="num" type="number" step="0.05" min="0" inputmode="decimal" value="${C.hS}"></label><label>Deplasman attığı / maç<input id="c_aS" class="num" type="number" step="0.05" min="0" inputmode="decimal" value="${C.aS}"></label><label>Ev sahibi yediği / maç<input id="c_hC" class="num" type="number" step="0.05" min="0" inputmode="decimal" value="${C.hC}"></label><label>Deplasman yediği / maç<input id="c_aC" class="num" type="number" step="0.05" min="0" inputmode="decimal" value="${C.aC}"></label></form>` : ""}
-<nav class="tabs" role="tablist">${tabs.map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="${tab == k}">${n}</button>`).join("")}</nav>
-<section class="pane p-${tab}">${paneX}</section>${hintBtn()}${footHTML()}</div>`;
-    hiNums(app.querySelector(".pane"));
+${TS ? `<nav class="tabs" aria-label="Bölümler">${TS.map(([k, n], i) => `<button type="button" data-tab="${k}"${i ? "" : ' aria-current="true"'}>${n}</button>`).join("")}</nav>
+<div class="tks">${TS.map(([k, n, h]) => `<section class="pane p-${k}" id="bl-${k}">${h}</section>`).join("")}</div>` : `<nav class="tabs" role="tablist">${tabs.map(([k, n]) => `<button role="tab" data-tab="${k}" aria-selected="${tab == k}">${n}</button>`).join("")}</nav>
+<section class="pane p-${tab}">${paneX}</section>`}${TS ? "</div></div>" : ""}${hintBtn()}${footHTML()}</div>`;
+    app.querySelectorAll(".pane").forEach(hiNums);
+    if (bolumIz) removeEventListener("scroll", bolumIz);
+    bolumIz = null;
+    if (TS) {
+      wireRows(app.querySelector(".lgs"));
+      const sc = app.querySelector(".lgs [aria-current]"),
+        nv = app.querySelector(".lgs");
+      if (sc) nv.scrollTop = sc.offsetTop - nv.clientHeight / 2;
+      const B = TS.map(([k]) => [document.getElementById("bl-" + k), app.querySelector(`.tabs [data-tab="${k}"]`)]);
+      bolumIz = () => {
+        if (!B[0][0].isConnected) return removeEventListener("scroll", bolumIz);
+        const son = scrollY + innerHeight >= document.documentElement.scrollHeight - 4;
+        let on = B[0];
+        B.forEach((x) => {
+          const y = x[0].getBoundingClientRect().top;
+          if (y < 140 && y > on[0].getBoundingClientRect().top + 8) on = x;
+        });
+        if (son) on = B[B.length - 1];
+        B.forEach((x) => (x === on ? x[1].setAttribute("aria-current", "true") : x[1].removeAttribute("aria-current")));
+      };
+      addEventListener("scroll", bolumIz, { passive: true });
+    }
     document.getElementById("bk").onclick = () => goBack();
     app.querySelectorAll("[data-tab]").forEach(
       (b) =>
         (b.onclick = () => {
+          if (TS) return bolumeGit(b.dataset.tab);
           tab = b.dataset.tab;
           detail(custom ? cm() : m, custom);
           const pn = app.querySelector(".pane");
@@ -3558,7 +3732,9 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
       (b) =>
         (b.onclick = () => {
           seg = b.dataset.seg;
+          const y = scrollY;
           detail(m, custom);
+          if (TS) scrollTo(0, y);
         }),
     );
     const refresh = (x) => {
@@ -3843,6 +4019,22 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
     if (mc) SAYQ.m.push(h.slice(4));
   }
   addEventListener("pagehide", sayGo);
+  /* 21 Aralık: dünden eski maçların ayrıntısı ayrıca yüklenir */
+  const macEksik = (m) => typeof LZ != "undefined" && LZ.has(m.id) && !F[m.id];
+  const macYukle = (m) =>
+    fetch("data.php?d=" + encodeURIComponent(m.id))
+      .then((r) => r.json())
+      .then((o) => {
+        F[m.id] = o.f || {};
+        if (o.nm) NM[m.id] = o.nm;
+        if (o.gs) GS[m.id] = o.gs;
+        if (o.lu) LU[m.id] = o.lu;
+        if (o.fm && !m.fm) m.fm = o.fm;
+        if (o.notes && !m.notes) m.notes = o.notes;
+        const s = stOf(m);
+        if (o.ev && s) s.ev = o.ev;
+      })
+      .catch(() => (F[m.id] = {}));
   function route() {
     const h = view;
     say(h);
@@ -3873,23 +4065,9 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
       detail(custom, true);
     } else if (h.startsWith("mac-")) {
       const m = macBul(h.slice(4));
-      /* 21 Aralık: dünden eski maçların ayrıntısı ayrıca yüklenir */
-      if (m && typeof LZ != "undefined" && LZ.has(m.id) && !F[m.id]) {
+      if (m && macEksik(m)) {
         app.innerHTML = `<div class="w"><p class="emptyp">Maç yükleniyor…</p></div>`;
-        fetch("data.php?d=" + encodeURIComponent(m.id))
-          .then((r) => r.json())
-          .then((o) => {
-            F[m.id] = o.f || {};
-            if (o.nm) NM[m.id] = o.nm;
-            if (o.gs) GS[m.id] = o.gs;
-            if (o.lu) LU[m.id] = o.lu;
-            if (o.fm && !m.fm) m.fm = o.fm;
-            if (o.notes && !m.notes) m.notes = o.notes;
-            const s = stOf(m);
-            if (o.ev && s) s.ev = o.ev;
-          })
-          .catch(() => (F[m.id] = {}))
-          .then(() => view == h && route());
+        macYukle(m).then(() => view == h && route());
         return;
       }
       if (m) {

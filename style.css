@@ -4461,167 +4461,167 @@ html .bnk li.sgr.bW .srw .sk, html .bnk li.sgr.bw .srw .sk { color: var(--wtx); 
 html .bnk li.sgr.bL .srw .sk, html .bnk li.sgr.bl .srw .sk { color: var(--ltx); }
 
 /* ===== 27 Aralık: bilgisayar düzeni (Tolga istedi). Telefon ve tablet bu bloktan etkilenmez. =====
-   Ana sayfa: solda günün listesi, sağda seçilen maç (app.js sahne). Koyu üst alan her sayfada aynı: menü ve maç başlığı.
-   Kutular çerçevesiz; bölümleri üstteki kalın çizgi ayırır. */
-.dkh, #shn { display: none; }
+   Ana sayfa: her maç tek satır, her bahis bir sütun (app.js tablo); satır altında ayrıntı açılır. Maç sayfası: sekme yok, bölümler tek sayfada (tekSayfa). */
+.dkh { display: none; }
 @media (min-width: 1100px) {
-  html { --gk: #1F1B17; --gy: #F3EDE1; --gs: #A89E8F; --gc: #3B352D; --gv: #C6D494; }
-  html.dark { --gk: #100E0C; --gc: #2E2923; }
-  body:has(#app) .bar .w, #app > .w { max-width: 1360px; padding: 0 32px; }
+  body:has(#app) .bar .w, #app > .w { max-width: 1560px; padding: 0 32px; }
+  html .bar .tnav { gap: 24px; margin-left: 20px; }
+  html .w > .back { margin-top: 14px; }
 
-  /* koyu alanlar */
-  body:has(#app) .bar, #shn .shb, html .mh { --ink: var(--gy); --mut: #D5CCBD; --soft: var(--gs); --line: var(--gc); --line2: #575044; --card: var(--gk); --chip: #2F2A23; --ac: var(--gv); --acf: var(--gy); --acx: var(--gk);
-    --kin: #38402A; --kinb: #6D7A48; --kinf: #DCE7B4; --wtx: #B5D08A; --ltx: #EDA898; color: var(--gy); }
-  body:has(#app) .bar { background: var(--gk); border-bottom: 1px solid var(--gc); }
-  body:has(#app) .bar .w { min-height: 68px; }
-  html .bar .tnav { gap: 30px; margin-left: 22px; }
-  html .bar .tnav button { min-height: 68px; font-size: 15.5px; }
-  html .bar .tnav button[aria-current="page"] { box-shadow: inset 0 -3px 0 var(--gv); }
-  body:has(#app) .bar .brand, body:has(#app) .bar .date { color: var(--gy); }
-  body:has(#app) .bar .brand { font-size: 24px; }
-  body:has(#app) .bar .bulb, body:has(#app) .bar .bulb svg { color: var(--gy); opacity: 1; }
-
-  /* bölümler: çerçeve yerine üst çizgi */
-  html .pick, html .sec, html .pane .sec, html .bnk, html .pcard { border: 0 !important; border-top: 2px solid var(--ink) !important; border-radius: 0; background: transparent; padding: 14px 0 10px !important; }
-  html .pane .sec h3, html .bnh h2, html .pcard h2 { font-size: 19px !important; line-height: 1.25; }
-  html .w > .back + .pgt, html .pgt { font-size: 40px; line-height: 1.1; letter-spacing: -.03em; }
-
-  /* ana sayfa */
-  #app > .w:has(> .dsr) { display: grid; grid-template-columns: minmax(0, 1fr) 340px; column-gap: 28px; align-items: center; }
+  /* ana sayfa: gün, öneriler ve arama tek satırda */
+  #app > .w:has(> .dsr) { display: grid; grid-template-columns: minmax(0, 1fr) 320px; column-gap: 24px; align-items: center; }
   #app > .w:has(> .dsr) > * { grid-column: 1 / -1; }
-  #app > .w > .dsr { grid-column: 1; margin: 14px 0; }
-  #app > .w > .dsr + .sbox { grid-column: 2; margin: 14px 0; }
-  #bl:not([hidden]) { display: grid; grid-template-columns: 488px minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; gap: 0 36px; align-items: start; }
-  #bl > * { grid-column: 1; min-width: 0; }
-  #bl > #shn:not([hidden]) { display: block; grid-column: 2; grid-row: 1 / span 4; }
-  #bl:has(> #shn[hidden]) > * { grid-column: 1 / -1; }
-  html #bl > .bnk { margin: 0 0 22px !important; }
-  html #bl .srw { min-height: 58px; }
-  html #bl .srw .sm b { font-size: 15.5px; }
-  html #bl .srw .sp { font-size: 20px; }
-  html #bl li.sgr:has(.srw:hover) { background: var(--chip); }
-  html #bl li.sgr:has(.srw[aria-current]) { background: var(--acf); --ink: var(--acx); --soft: var(--acx); --ac: var(--acx); --tf: var(--acx); --wtx: var(--acx); --ltx: var(--acx); --mut: var(--acx); --chip: transparent; --card: transparent; }
-  html #bl li.sgr:has(.srw[aria-current]) .srw, html #bl li.sgr:has(.srw[aria-current]) .fav { color: var(--acx); }
-  html #bl li.sgr:has(.srw[aria-current]) .sm b em { color: var(--acx) !important; }
-  html #bl li.sgr:has(.srw[aria-current]) .ska.kin { --kin: transparent; --kinf: var(--acx); }
+  #app > .w > .dsr { grid-column: 1; margin: 10px 0; }
+  #app > .w > .dsr + .sbox { grid-column: 2; margin: 10px 0; }
 
-  /* sahne */
-  #shn .shb { padding: 18px 30px 20px; background: var(--gk); border-radius: 6px; }
-  html.dark #shn .shb, html.dark .mh { box-shadow: inset 0 0 0 1px var(--gc); }
-  .shu { display: flex; justify-content: space-between; gap: 20px; font-size: 14.5px; color: var(--gs); }
-  .shm { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 28px; align-items: end; margin: 16px 0 18px; }
-  .shk { display: grid; gap: 14px; }
-  .sht { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; gap: 16px; align-items: center; }
-  .sht i { display: grid; place-items: center; width: 58px; height: 58px; border-radius: 12px; background: #F4F0E8; color: #1F1B17; font-style: normal; font-weight: 800; font-size: 17px; }
-  .sht i.lgo { padding: 7px; }
-  .sht i.lgo span { display: none; }
-  .sht i img { display: block; width: 100%; height: 100%; object-fit: contain; }
-  .sht b { font-size: 36px; font-weight: 700; line-height: 1.05; letter-spacing: -.025em; overflow-wrap: anywhere; }
-  .sht em { font-style: normal; font-size: 40px; font-weight: 800; line-height: 1; }
-  .shp { display: grid; justify-items: end; text-align: right; color: var(--gv); }
-  .shp b { font-size: 116px; font-weight: 800; line-height: .82; letter-spacing: -.05em; }
-  .shp span { margin-top: 16px; font-size: 21px; font-weight: 700; line-height: 1.1; color: var(--gy); }
-  .shp i { margin-left: 6px; font-style: normal; color: var(--wtx); }
-  .shp.bL, .shp.bL i { color: var(--ltx); }
-  .sha { display: flex; align-items: center; gap: 22px; padding-top: 16px; border-top: 1px solid var(--gc); }
-  .shd { min-height: 44px; padding: 0 22px; border: 0; border-radius: 6px; background: var(--gy); color: var(--gk); font-size: 15.5px; font-weight: 700; }
-  .shd:hover { background: #FFFFFF; }
-  .sho { display: inline-flex; align-items: center; gap: 10px; font-size: 14.5px; color: var(--gs); }
-  .sho b { font-size: 18px; color: var(--gy); }
-  html .sho .kadd { min-height: 44px; border-radius: 6px; font-size: 17px; }
-  html .sha .fav { position: static; margin-left: auto; transform: none; }
-  .shg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; margin-top: 16px; }
-  #shn .pick { margin: 0; }
-  #shn .pick .ibtn, #shn .pick .hint { display: none !important; }
-  #shn .gdb .gdc1 { height: 84px; }
-  .p-ozet .gdb .gdc1 { height: 104px; }
-  html #shn .pick > .stt td { height: 34px; }
-  #shn .stt .kadd { min-height: 26px; height: 26px; }
-  #shn .gdh, .p-ozet .gdh { margin: 0 0 10px; font-size: 16px; color: var(--ink); }
-  .shs { margin-top: 6px; padding-top: 12px; border-top: 2px solid var(--ink); }
-  .shs .sdbar { display: flex; height: 10px; }
-  .shs .sdlg { display: flex; justify-content: space-between; margin-top: 8px; font-size: 14px; }
-  .shs .sdlg b { margin-right: 7px; font-size: 21px; }
+  /* karşılaştırma tablosu */
+  .tbt0 { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; margin-bottom: 20px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  .tbt0 > thead th { position: sticky; top: 58px; z-index: 3; height: 40px; padding: 0; background: var(--chip); border-bottom: 1px solid var(--line2); font-size: 14px; font-weight: 600; color: var(--mut); text-align: center; }
+  .tbt0 > thead th:first-child { width: 58px; border-top-left-radius: 11px; }
+  .tbt0 > thead th:last-child { width: 44px; border-top-right-radius: 11px; }
+  .tbt0 > thead .tbl { text-align: left; }
+  .tbt0 > thead .tbf { width: 104px; }
+  .tbt0 > thead .tbf + th { width: 58px; }
+  .tbt0 > thead .tbf + th ~ th:not(:last-child) { width: 94px; }
+  .tbt0 > thead button { width: 100%; height: 40px; padding: 0 4px; border: 0; background: none; font: inherit; color: inherit; text-align: inherit; white-space: nowrap; cursor: pointer; }
+  .tbt0 > thead button:hover, .tbt0 > thead [aria-sort] button { color: var(--ink); }
+  .tbt0 > thead [aria-sort] button { font-weight: 800; }
+  .tbt0 > thead i { margin-left: 3px; font-style: normal; }
+  .tbt0 > thead .tbl button { padding-left: 10px; }
+  .tbh1 th { padding: 14px 14px 8px; text-align: left; font-weight: 400; }
+  .tbh1 > th > div { display: flex; align-items: baseline; gap: 18px; }
+  .tbh1 h2 { margin: 0; font-size: 18px; font-weight: 800; }
+  .tbh1 span { font-size: 13.5px; color: var(--mut); }
+  html .tbh1 .karne.k3.kln { display: flex; gap: 18px; margin: 0 0 0 auto; padding: 0; border: 0; background: none; }
+  html .tbh1 .karne.k3.kln > div, html .tbh1 .karne.k3.kln > div:first-child { flex: none; display: block; padding: 0; border: 0 !important; background: none; }
+  html .tbh1 .karne.k3.kln b { margin-right: 5px; font-size: 15px; }
+  html .tbh1 .karne.k3.kln span { font-size: 13.5px; }
+  .tbr > td { height: 50px; padding: 0 3px; border-top: 1px solid var(--line); text-align: center; vertical-align: middle; }
+  .tbr { cursor: pointer; }
+  .tbr:hover > td { background: var(--hover); }
+  .tbr.open > td { background: var(--chip); border-top-color: var(--line2); }
+  .tbr .tbt { font-size: 14.5px; font-weight: 600; color: var(--mut); }
+  .tbr .tbt em { font-style: normal; color: var(--ac); font-weight: 800; }
+  .tbm button { display: grid; gap: 3px; width: 100%; padding: 5px 10px; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+  .tbm b { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 15px; font-weight: 600; line-height: 1.25; }
+  .tbm b span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tbm b em { margin-left: auto; font-style: normal; font-weight: 800; }
+  .tbt0 .lgo, .tbm i, .tbx h4 i { flex: 0 0 18px; width: 18px; height: 18px; }
+  .tbt0 .lgo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .tbr .dots { display: flex; justify-content: center; gap: 4px; margin: 0; }
+  .tbr .dots + .dots { margin-top: 10px; }
+  .tbr .dots i { width: 10px; height: 10px; }
+  .tbr .tbg { font-size: 15px; font-weight: 700; }
+  /* bahis hücresi: solda olasılık, sağda oran; zemin olasılık arttıkça koyulaşır, sinyal dolu renktedir */
+  .tbc > * { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 36px; padding: 0 9px; border: 1px solid transparent; border-radius: 7px; background: color-mix(in srgb, var(--ac) var(--p), transparent); font: inherit; color: var(--ink); }
+  .tbc button { cursor: pointer; }
+  .tbc button:hover { border-color: var(--ac); }
+  .tbc b { font-size: 15.5px; font-weight: 700; }
+  .tbc span { font-size: 14px; }
+  .tbc.tsg > * { background: var(--ac); color: var(--card); }
+  .tbc button.on { border-color: var(--ink); background: var(--ink); color: var(--card); }
+  .tbc.bW > * { background: var(--wbg); color: var(--wtx); }
+  .tbc.bL > * { background: none; color: var(--ltx); }
+  .tbc.tsg.bW > * { background: var(--wtx); color: var(--card); }
+  .tbc.tsg.bL > * { background: var(--ltx); color: var(--card); }
+  html .tbs .fav { position: static; transform: none; margin: 0; }
 
-  /* maç sayfası */
-  html .mh { margin: 18px 0 8px; padding: 22px 32px 28px !important; border-radius: 6px; background: var(--gk) !important; }
-  html .mh .c { font-size: 14.5px; color: var(--gs); }
-  html .mh .vs { gap: 38px !important; margin-top: 18px !important; }
-  html .mh .club { gap: 20px !important; }
-  html .mh .club b { font-size: 34px !important; font-weight: 700; letter-spacing: -.025em; line-height: 1.05; color: var(--gy); }
-  html .mh .club i { width: 72px !important; height: 72px !important; font-size: 20px !important; }
-  html .mh .club i.lgo, html.dark .mh .club i.lgo { padding: 8px; border-radius: 14px; background: #F4F0E8; }
-  html .mh .kick { font-size: 46px !important; font-weight: 800; letter-spacing: -.03em; line-height: 1; color: var(--gv); }
-  html .mh .kick small { margin-top: 4px; font-size: 14px; letter-spacing: 0; color: var(--gs); }
-  html .mh .kscore b { font-size: 60px !important; letter-spacing: -.03em; line-height: 1; color: var(--gy); }
-  html .mh .back { left: 26px; top: 18px; font-size: 14.5px; color: var(--gy); }
-  html .mh .fav { top: 20px; right: 22px; transform: none; }
-  html .mh .mhr { margin-top: 14px; font-size: 13.5px; color: var(--gs); }
-  html .tabs { top: 68px; margin-bottom: 20px; background: var(--bg) !important; border-bottom: 1px solid var(--line2); }
-  html .tabs > button { flex: 0 0 auto; min-height: 52px; margin-right: 26px; padding-left: 0; padding-right: 0; background: none; font-size: 16px; }
-  .p-ozet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto 1fr; gap: 0 40px; align-items: start; }
-  html .pane .seg.ozs { display: none; }
-  .p-ozet > [data-ozp] { display: block !important; grid-column: 2; }
-  .p-ozet > [data-ozp="gol"] { grid-column: 1; grid-row: 1 / span 4; }
-  html .pane .dkh { display: block; margin: 0 0 10px; font-size: 24px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; color: var(--ink); }
-  .p-ozet > [data-ozp] + [data-ozp]:not([data-ozp="taraf"]) > .dkh { margin-top: 26px; }
-  html .pick .pk b { font-size: 44px; line-height: 1; }
-  html .pick .pk span { font-size: 16px; }
-  html .pick > .stt td { height: 40px; font-size: 15.5px; }
-  html .pane:not(.p-puan) .stt:not(.gcmp .stt) td:first-child, #shn .stt td:first-child { width: 38%; }
+  /* açılan ayrıntı */
+  .tbd > td { padding: 14px 16px 16px; background: var(--bg); border-top: 1px solid var(--line2); border-bottom: 1px solid var(--line2); }
+  .tbx { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1.25fr); gap: 0 24px; align-items: start; }
+  .tbx h4 { display: flex; align-items: center; gap: 7px; margin: 0 0 4px; font-size: 15px; font-weight: 700; color: var(--ink); }
+  .tbo { margin: 0 0 6px; font-size: 13.5px; color: var(--mut); }
+  .tbx > div > ul { list-style: none; margin: 0; padding: 0; }
+  .tbx > div > ul > li { display: grid; grid-template-columns: 22px 30px minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 30px; border-top: 1px solid var(--line); font-size: 14px; }
+  .tbx > div > ul.tb2 > li { grid-template-columns: 56px minmax(0, 1fr) 28px minmax(0, 1fr); gap: 6px; }
+  .tb2 li > :last-child { text-align: right; }
+  .tb2 .wn { font-weight: 700; }
+  .tbx li small { color: var(--mut); font-size: 12.5px; }
+  .tbn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html .tbp.stt { width: 100%; margin: 0; table-layout: auto; }
+  html .tbp.stt th, html .tbp.stt td { height: 28px; padding: 0 5px; font-size: 14px; text-align: right; white-space: nowrap; }
+  html .tbp.stt :is(th, td):nth-child(2) { width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+  html .tbp.stt .tbk td { height: 16px; text-align: center; color: var(--soft); }
+  .lgp { max-width: 620px; padding: 14px; background: var(--card); }
+  .lgp h3 { margin: 0 0 6px; }
 
-  /* sayfa başındaki sayılar: kutusuz, büyük, sola yaslı */
-  html .agrid { display: flex; gap: 56px; margin: 10px 0 24px; }
-  html .agrid .pt { display: flex; align-items: baseline; gap: 9px; padding: 0; border: 0 !important; background: none; }
-  html .agrid .pt b { font-size: 40px; letter-spacing: -.03em; line-height: 1; }
-  html .agrid .pt span { font-size: 15px; }
-  html .gec > .karne { gap: 24px; margin-bottom: 18px; }
-  html .gec > .karne div { padding: 0; border: 0 !important; background: none; }
-  html .gec > .karne b { font-size: 40px; letter-spacing: -.03em; line-height: 1; }
-  html .gec > .karne span { font-size: 14px; }
-  html .w > .back { margin-top: 18px; }
-  html .w > .back + .pgt { margin-top: 16px; margin-bottom: 14px; }
+  /* lig ve maç seçimi: solda, ekranda sabit */
+  .lgw { display: grid; grid-template-columns: 224px minmax(0, 1fr); gap: 0 20px; align-items: start; }
+  .lgs { position: sticky; top: 70px; max-height: calc(100vh - 82px); overflow-y: auto; scrollbar-width: thin; padding: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  .lgs h2 { margin: 6px 8px; font-size: 15px; font-weight: 800; }
+  .lgs button, .lgs summary { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 5px 8px; border: 0; border-radius: 7px; background: none; font: inherit; font-size: 14.5px; line-height: 1.2; color: var(--ink); text-align: left; cursor: pointer; list-style: none; }
+  .lgs summary::-webkit-details-marker { display: none; }
+  .lgs button:hover, .lgs summary:hover { background: var(--hover); }
+  .lgs em { margin-left: auto; font-style: normal; font-size: 13px; color: var(--mut); }
+  .lgs button[aria-pressed="true"], .lgs .lgm[aria-current] { background: var(--acf); color: var(--acx); }
+  .lgs button[aria-pressed="true"] em, .lgs .lgm[aria-current] small { color: inherit; }
+  .lgs details[open] > summary { font-weight: 800; }
+  .lgs .lgm small { flex: 0 0 36px; font-size: 13px; color: var(--mut); }
+  .lgs .lgm span { display: grid; gap: 1px; min-width: 0; }
+  .lgs .lgm b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; }
+  .lgw > div > .mh { margin-top: 0; }
+  #app > .w > .lgw { margin-top: 12px; }
+  .tba { display: block; margin: 12px 0 0 auto; min-height: 36px; padding: 0 16px; border: 0; border-radius: 8px; background: var(--acf); color: var(--acx); font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; }
 
-  /* listeler iki sütun, sıra soldan sağa; satırlar kutusuz */
-  .srch, .favs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; align-items: start; }
-  #favw .favs { grid-template-columns: minmax(0, 1fr); }
+  /* maç sayfası: bölümler alt alta, her bölüm üç sütun */
+  html .tabs { top: 58px; margin-bottom: 0; }
+  html .tabs > button[aria-current] { color: var(--ac); border-bottom-color: var(--ac); }
+  .tks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0 20px; align-items: start; }
+  .tks > .pane { grid-column: 1 / -1; padding: 16px 0 4px; }
+  .tks > .p-form:has(+ .p-h2h) { grid-column: span 4; }
+  .tks > .p-h2h { grid-column: span 2; }
+  .tks > .p-puan, .tks > .p-puan + .p-ozel { grid-column: span 3; }
+  .tks > .p-dakika { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; align-items: start; }
+  .tks > .p-dakika > :first-child:nth-last-child(3) { grid-column: 1 / -1; }
+  html .tks .pane .tw { gap: 20px; }
+  .tks .seg.ozs, .tks .ozl { display: none; }
+  .tks .dkh { display: block; margin: 0 0 8px; font-size: 18px; font-weight: 800; line-height: 1.2; }
+  /* tahmin: gol tablosu, taraf tablosu ve özet yan yana; gol dağılımı ilk ikisinin altında */
+  .tks > .p-ozet { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: 30px auto 1fr; gap: 0 20px; align-items: start; }
+  .tks .p-ozet > [data-ozp] { display: block !important; }
+  .tks .p-ozet > [data-ozp="gol"], .tks #pkx { display: contents !important; }
+  .tks .p-ozet > [data-ozp="taraf"] { grid-area: 1 / 2 / span 2 / auto; }
+  .tks .p-ozet > [data-ozp="ozet"] { grid-area: 1 / 3 / span 3 / auto; }
+  html .tks .p-ozet .pick { margin-top: 0; margin-bottom: 14px; }
+  .tks #pkx > .gdc { grid-area: 3 / 1 / auto / span 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; align-items: center; }
+  .tks #pkx > .gdc > .gdh { grid-column: 1 / -1; }
+  .tks #pkx > .gdc > .gsl { margin: 0; }
+  .tks .p-analiz { columns: 3; column-gap: 20px; }
+  .tks .sec { break-inside: avoid; margin-bottom: 14px; }
+  .tks .gg { grid-template-columns: minmax(0, 1fr); }
+  html .tks .p-analiz .stt td:first-child { width: 44%; }
+
+  /* diğer sayfalar: listeler iki sütun, sıra soldan sağa */
+  .srch, .favs, .trl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; align-items: start; }
   .srch > .gh, .favs > .gh, .srch > .emptyp { grid-column: 1 / -1; }
-  .xgl, .srl, .kpl { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; align-items: start; }
-  .kpl { row-gap: 20px; }
-  html .xgr, html .srr { min-height: 76px; padding: 10px 4px 10px 14px; border: 0; border-bottom: 1px solid var(--line2); border-left: 4px solid var(--c1, var(--ac)); border-radius: 0; background: transparent; }
-  html .srr.sr-g { border-left-color: #1f9d55; } html .srr.sr-b { border-left-color: #d93a3a; } html .srr.sr-n { border-left-color: var(--soft); }
-  html .xgr:hover, html .srr:hover { background: var(--chip); }
-  html .xgm b, html .srm > b { font-size: 17px; }
-  html .xgv b, html .srv > b, html .srn { font-size: 30px; letter-spacing: -.03em; }
-  .trl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; }
-  .dk2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; align-items: start; }
+  .xgl, .srl, .kpl { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; align-items: start; }
+  .dk2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; align-items: start; }
   .dk2 > div:not(:has(*)) { display: none; }
-  .dk2 > div:not(:has(*)) + div { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; align-items: start; }
-
-  /* uzun bölümler iki sütuna akar */
-  .p-analiz, .p-dog { columns: 2; column-gap: 40px; }
-  .p-analiz .sec, .p-dog > .sec { break-inside: avoid; }
-  .p-puan, .p-dakika { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; align-items: start; }
-  .p-puan > *, .p-dakika > * { grid-column: 2; margin-top: 0; }
-  .p-puan > :first-child, .p-dakika > :first-child { grid-column: 1; grid-row: 1 / span 9; }
-  .p-puan > :only-child, .p-dakika > :only-child { grid-column: 1 / -1; }
-  html .pane .tw { gap: 40px; }
+  .dk2 > div:not(:has(*)) + div { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; align-items: start; }
+  .p-dog, #app > .w > .p-analiz { columns: 2; column-gap: 20px; }
+  .p-dog > .sec, .p-analiz .sec { break-inside: avoid; }
 
   /* geçmiş: solda kural ve günler, sağda ligler */
-  .gec { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto 1fr; gap: 0 40px; align-items: start; }
+  .gec { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto 1fr; gap: 0 20px; align-items: start; }
   .gec > * { grid-column: 1 / -1; }
   .gec > .ibtn { justify-self: start; }
   .gec > .gsum, .gec > .sec { grid-column: 1; }
   .gec > .gsum2, .gec > .sec:last-of-type { grid-column: 2; }
   .gec > .sec:last-of-type { grid-row: 2 / span 2; }
 }
-@media (min-width: 1100px) and (min-height: 860px) {
-  #bl > #shn { position: sticky; top: 84px; }
+@media (min-width: 1100px) and (max-width: 1519px) {
+  .tbt0 > thead .tbf + th ~ th:not(:last-child) { width: 82px; }
+  .tbc > * { padding: 0 6px; }
+  .tbt0 > thead .tbf + th { width: 46px; }
+  .tbt0 > thead .tbf { width: 84px; }
 }
-@media (min-width: 1100px) and (max-width: 1279px) {
-  #bl:not([hidden]) { grid-template-columns: 420px minmax(0, 1fr); column-gap: 28px; }
-  .shg { column-gap: 24px; }
-  .shp b { font-size: 96px; }
-  .sht b { font-size: 30px; }
-  #shn .stt .ast { display: none; }
+@media (min-width: 1100px) and (max-width: 1379px) {
+  .lgw { grid-template-columns: minmax(0, 1fr); }
+  .lgs { position: static; display: flex; flex-wrap: wrap; gap: 4px; max-height: none; margin-bottom: 12px; }
+  .lgs h2, .lgs em { display: none; }
+  .lgs button { width: auto; min-height: 32px; }
+  .lgs summary { width: auto; min-height: 32px; }
+  .lgs details[open] { display: flex; flex-wrap: wrap; align-items: center; width: 100%; order: 1; }
+  .lgs details::details-content { display: contents; }
+
 }
