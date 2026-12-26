@@ -27,7 +27,7 @@ try{if(localStorage.getItem("iko-tok")&&!sessionStorage.getItem("iko-gir"))d.cla
 </script>
 <link rel="preload" href="fonts/rc-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/rc-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=138">
+<link rel="stylesheet" href="style.css?v=139">
 <style>
 body { color: var(--ink); overflow-x: hidden; }
 .bek main { visibility: hidden; }

@@ -498,7 +498,6 @@
       return `<section class="bnk tipb"><div class="bnh"><h2>${h}</h2><span>${X.length} öneri${O.length ? ` · ort. oran <b class="num">${oddf(O.reduce((t, x) => t + x.o, 0) / O.length)}</b>` : ""}</span></div>${sgHead(st, id, tar && "Tarih")}<ol class="sgo2">${sgSort(X, st, (x) => ({ m: x.m, p: x.p, o: x.o, t: (x.m.g || DAY.today) + (x.m.t || "") })).map((x) => row(x, tar)).join("")}</ol></section>`;
     };
     app.innerHTML = `<div class="w"><button class="back" id="bk">← Geri</button><h1 class="pgt">Editör tercihleri</h1><p class="sint">Editörün seçtiği maçlar ve tercihleri. Üstte bugünün önerileri, altta önceki günlerin sonuçları.</p>
-${golBtn(1)}
 <div class="agrid">${[[L.length, "öneri"], [done.length ? won + "/" + done.length : "—", "tutan"], [done.length ? "%" + Math.round((won / done.length) * 100) : "—", "isabet"]].map(([v, l]) => `<div class="pt"><b class="num">${v}</b><span>${l}</span></div>`).join("")}</div>
 ${L.length ? gunler.map((g) => box(g == DAY.today ? "tip" : "tip" + g, esc(dayLong(g).split(", ")[1]), gunL.filter((x) => gunOf(x) == g))).join("") + box("tipf", "Sonuçlanan", son, 1) : '<p class="emptyp">Henüz editör önerisi yok.</p>'}${footHTML()}</div>`;
     document.getElementById("bk").onclick = () => goBack();
@@ -971,7 +970,7 @@ ${hpSec}${tpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}$
       } catch (er) {}
     } else a2Sheet();
   });
-  if ("serviceWorker" in navigator && location.protocol == "https:") navigator.serviceWorker.register("sw.js?v=2").catch(() => {});
+  if ("serviceWorker" in navigator && location.protocol == "https:") navigator.serviceWorker.register("sw.js?v=3").catch(() => {});
   /* 24 Aralık: siteye girişte 10 saniyelik "Uygulamayı yükle" bildirimi (telefonda, ekrandan açılmadıysa; oturum başına bir kez).
      Android/Chrome'da dokununca tarayıcının yükleme onayı hemen açılır; iPhone'da tarayıcı buna izin vermediği için adımlar gösterilir. */
   function a2Toast() {
@@ -4258,74 +4257,68 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
   const legP = (m, k) => (SIDEK.has(k) ? sideP(m)[k] : /^(Üst|Alt) \d/.test(k) ? pOf(goalPred(m), k) : k == "KG Var" ? kgP(m) : k == "KG Yok" ? 1 - kgP(m) : null);
   const kupSave = () => lsS(KPK, JSON.stringify(KUP));
   let kupOpen = false;
-  /* ===== Gol bildirimi (26 Aralık) =====
-     Öneriler (1), Kuponlar (2) ve profildeki Kuponlarım (4) düğmeleri kendi listelerini bu cihaz için açar, kapatır. iPhone yalnızca ana ekrana eklenmiş uygulamada izin verir. */
-  let GOLS = null, /* bu cihazın aboneliği */
-    GOLT = 0; /* açık listelerin toplamı */
-  const GOLN = { 1: "Öneriler", 2: "Paylaşılan kuponlar", 4: "Kuponların" };
-  const GOLV = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
-  const golBtn = (t) => {
-    if (!TOK || (!GOLV && !IOS)) return "";
-    const on = !!(GOLT & t);
-    return `<button class="kfav golb${on ? " on" : ""}" type="button" data-gol="${t}" aria-pressed="${on}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg><span>${on ? "Gol bildirimi açık" : "Gol bildirimini aç"}</span></button>`;
+  /* ===== Kupon sonucu bildirimi (26 Aralık) =====
+     Profildeki Kuponlarım düğmesi bu cihaz için açar, kapatır; kupon başına tek bildirim gider. iPhone yalnızca ana ekrana eklenmiş uygulamada izin verir. */
+  let BILS = null; /* bu cihazın aboneliği */
+  const BILV = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  const bilBtn = () => {
+    if (!TOK || (!BILV && !IOS)) return "";
+    const on = !!BILS;
+    return `<button class="kfav bilb${on ? " on" : ""}" type="button" data-bil aria-pressed="${on}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg><span>${on ? "Sonuç bildirimi açık" : "Sonuç bildirimini aç"}</span></button>`;
   };
-  const golPaint = () => document.querySelectorAll("[data-gol]").forEach((b) => (b.outerHTML = golBtn(+b.dataset.gol)));
-  async function golToggle(b) {
-    if (!GOLV) {
+  const bilPaint = () => document.querySelectorAll("[data-bil]").forEach((b) => (b.outerHTML = bilBtn()));
+  async function bilToggle(b) {
+    if (!BILV) {
       if (STANDALONE()) kupToast("Bildirim için iOS 16.4 ve üstü gerekir", 5000);
       else a2Guide("Bildirim yalnızca ana ekrana eklenen uygulamada çalışır. Ekledikten sonra oradan aç ve bu düğmeye yeniden dokun.");
       return;
     }
-    const t = +b.dataset.gol;
     b.disabled = true;
     try {
-      if (GOLT & t) {
-        const j = await api("golkapat", { e: GOLS.endpoint, t });
+      if (BILS) {
+        const j = await api("bilkapat", { e: BILS.endpoint });
         if (!j.ok) return j.err == "oturum" ? oturumBitti() : kupToast("Bildirim kapatılamadı, yeniden dene", 4000);
-        GOLT = j.t;
-        if (!GOLT) {
-          await GOLS.unsubscribe();
-          GOLS = null;
-        }
-        kupToast(`${GOLN[t]} için gol bildirimi kapandı`, 3000);
+        await BILS.unsubscribe();
+        BILS = null;
+        kupToast("Sonuç bildirimi kapandı", 3000);
       } else {
         if ((await Notification.requestPermission()) != "granted") return kupToast("Bildirim izni kapalı. Telefonun ayarlarından ikiellioran için aç.", 5000);
-        const k = await api("golkey", {});
+        const k = await api("bilkey", {});
         if (!k.ok) return k.err == "oturum" ? oturumBitti() : kupToast(k.msg || "Bildirim açılamadı", 4000);
         const reg = await navigator.serviceWorker.ready,
-          s = GOLS || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(atob(k.k.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)) })),
-          j = await api("golac", { e: s.endpoint, t });
+          s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(atob(k.k.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)) }),
+          j = await api("bilac", { e: s.endpoint, yeni: 1 });
         if (!j.ok) {
-          if (!GOLS) await s.unsubscribe();
+          await s.unsubscribe();
           return kupToast(j.msg || "Bildirim açılamadı", 4000);
         }
-        GOLS = s;
-        GOLT = j.t;
-        kupToast(j.gitti == null ? `${GOLN[t]} için gol bildirimi açık` : j.gitti ? "Açıldı, deneme bildirimi yolda" : "Açıldı, ama deneme bildirimi gönderilemedi", 4000);
+        BILS = s;
+        kupToast(j.gitti == null ? "Sonuç bildirimi açık" : j.gitti ? "Açıldı, deneme bildirimi yolda" : "Açıldı, ama deneme bildirimi gönderilemedi", 4000);
       }
     } catch (er) {
       kupToast("Bildirim ayarı değiştirilemedi, yeniden dene", 4000);
     } finally {
       b.disabled = false;
-      golPaint();
+      bilPaint();
     }
   }
   document.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-gol]");
-    if (b) golToggle(b);
+    const b = e.target.closest("[data-bil]");
+    if (b) bilToggle(b);
   });
-  if (GOLV) {
+  if (BILV) {
     navigator.serviceWorker.addEventListener("message", (e) => e.data && e.data.git && go(e.data.git));
     /* yeniden giriş yapıldıysa cihaz yeni oturuma bağlanır */
     navigator.serviceWorker.ready
       .then((r) => r.pushManager.getSubscription())
       .then((s) => {
-        if (!s || Notification.permission != "granted") return;
-        GOLS = s;
-        if (!TOK) return;
-        return api("golac", { e: s.endpoint }).then((j) => {
-          GOLT = (j && j.t) || 0;
-          golPaint();
+        if (!s || !TOK || Notification.permission != "granted") return;
+        return api("bilac", { e: s.endpoint }).then((j) => {
+          if (!j.ok) return;
+          /* kaldırılan gol bildiriminden kalmış abonelik */
+          if (!j.on) return s.unsubscribe();
+          BILS = s;
+          bilPaint();
         });
       })
       .catch(() => {});
@@ -4512,7 +4505,7 @@ ${C.miss ? `<p class="kmiss">${C.miss} maçın oranı yok; oranı kendin yazabil
   function kuponPage() {
     const head = `<div class="w"><button class="back" id="bk">← Geri</button><h1 class="pgt">Kuponlar</h1>`,
       msg = (t) => {
-        app.innerHTML = `${head}${KPL ? golBtn(2) : ""}<p class="emptyp">${t}</p>${footHTML()}</div>`;
+        app.innerHTML = `${head}<p class="emptyp">${t}</p>${footHTML()}</div>`;
         document.getElementById("bk").onclick = () => goBack();
       };
     /* her açılışta yenilenir; eldeki liste varsa beklerken o gösterilir */
@@ -4544,7 +4537,6 @@ ${C.miss ? `<p class="kmiss">${C.miss} maçın oranı yok; oranı kendin yazabil
           .join("")}</ul>${ROLE && TOK ? `<div class="pka"><button type="button" class="pka-del" data-ush="${esc(c.id)}">Paylaşımı kaldır</button></div>` : ""}</li>`;
       };
       app.innerHTML = `${head}<p class="sint">Editörün paylaştığı kuponlar. Kuponlar maçlar başlamadan paylaşılır, sonuçlar maç bitince yazılır. Toplam oran, paylaşıldığı andaki oranlarla hesaplanır.</p>
-${golBtn(2)}
 <div class="agrid">${[[L.length, "kupon"], [done.length ? won + "/" + done.length : "—", "tutan"], [L.length - done.length, "bekleyen"]].map(([v, l]) => `<div class="pt"><b class="num">${v}</b><span>${l}</span></div>`).join("")}</div>
 <ul class="pkl kpl">${L.map(card).join("")}</ul>${footHTML()}</div>`;
       document.getElementById("bk").onclick = () => goBack();
@@ -5108,7 +5100,7 @@ ${chips}
 <div class="ptiles">${tile(KL.length, "kupon")}${tile(kd.length ? `${kw.length}/${kd.length}` : "–", "kupon tuttu", kd.length ? (kw.length * 2 >= kd.length ? "g" : "r") : "")}${tile(BL.length, "favori bahis")}${tile(bd.length ? `${bw.length}/${bd.length}` : "–", "bahis tuttu", bd.length ? (bw.length * 2 >= bd.length ? "g" : "r") : "")}${tile(ML.length, "favori maç")}${tile(md.length ? `${mw}/${md.length}` : "–", "maç sinyali tuttu", md.length ? (mw * 2 >= md.length ? "g" : "r") : "")}${tile(KL.filter((x) => !x.r || x.r == "w" || x.r == "l").length + BL.filter((x) => !x.r || x.r == "w" || x.r == "l").length, "bekleyen")}</div>
 ${PCF != "all" ? `<p class="pnote">İstatistikler seçili kategoriye göre.</p>` : ""}</section>
 ${catEd}
-${KL.length ? `<section class="pcard"><h2>Kuponlarım <span>${KL.length}</span></h2>${golBtn(4)}${cards ? `<ul class="pkl">${cards}</ul>` : `<p class="pnote">Bu kategoride kupon yok.</p>`}</section>` : ""}
+${KL.length ? `<section class="pcard"><h2>Kuponlarım <span>${KL.length}</span></h2>${bilBtn()}${cards ? `<ul class="pkl">${cards}</ul>` : `<p class="pnote">Bu kategoride kupon yok.</p>`}</section>` : ""}
 <section class="pcard"><h2>Favori bahislerim <span>${BL.length}</span></h2>${bd.length ? `<p class="pnote">Sonuçlanan ${bd.length} bahsin ${bw.length}'i tuttu.</p>` : ""}${bts ? `<ul class="plst">${bts}</ul>` : `<p class="pnote">${PCF == "all" ? "Maç sayfasındaki seçenek tablosunda ya da bültendeki gol sinyallerinde seçeneğin yanındaki ☆ ile bahis favorile." : "Bu kategoride bahis yok."}</p>`}</section>
 <section class="pcard"><h2>Favori maçlarım <span>${ML.length}</span></h2>${md.length ? `<p class="pnote">Favori maçlarında gol sinyali ${md.length} maçın ${mw}'inde tuttu.</p>` : ""}${mts ? `<ul class="plst">${mts}</ul>` : `<p class="pnote">${PCF == "all" ? "Bültende ya da maç sayfasında maçların yanındaki ☆ ile maç favorile." : "Bu kategoride maç yok."}</p>`}</section>
 <p class="pnote pfoot">${TOK ? "Profil ve favoriler hesabında saklanır; aynı ad ve şifreyle başka cihazdan da girebilirsin." : "Profil ve favoriler yalnızca bu tarayıcıda saklanır; tarayıcı verilerini silersen kaybolur."}<br>${ROLE ? '<button class="pedit padm" type="button" data-ft="admin">Yönetim paneli</button> ' : ""}<button class="pedit" id="preset" type="button">${TOK ? "Çıkış yap" : "Profili sil"}</button></p>${footHTML()}</div>`;

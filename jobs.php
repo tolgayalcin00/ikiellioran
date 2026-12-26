@@ -5,7 +5,8 @@ require_once __DIR__ . '/lib.php';
 require_once __DIR__ . '/kart.php';
 require_once __DIR__ . '/veri.php';
 require_once __DIR__ . '/golge.php';
-require_once __DIR__ . '/gol.php';
+require_once __DIR__ . '/kupon.php';
+require_once __DIR__ . '/bildirim.php';
 
 /* ================= Zamanı gelen işler ================= */
 /* aynı türden işin yalnızca bir yerde yürümesi: veritabanının adlı kilidi; bağlantı koparsa kendiliğinden açılır */
@@ -22,10 +23,6 @@ function run_due($force = '') {
   $now = time();
   if ((int)meta('installed') !== 1) return ['kurulum bitmedi'];
   migrate();
-  /* gol bildirimi (26 Aralık): uzun işleri beklemesin diye en başta; cron dakikada bir çağırırsa goller 1-2 dakikada gider */
-  if (($force === 'gol' || $now - (int)meta('t_gol') >= 45) && lock_get('gol', 120)) {
-    meta('t_gol', $now); try { $r = job_gol(); } catch (Throwable $e) { $r = 'gol bildirimi: hata ' . $e->getMessage(); logm($r); } lock_free('gol'); if ($r) $out[] = $r;
-  }
   /* 26 Aralık hız: aynı anda yalnızca bir kısa (skor) ve bir uzun (veri) iş yürür. Önceden açık her sekme ve cron ayrı bir işi üstlenip
      sunucunun az sayıdaki işlem hakkını dolduruyordu, o sırada sayfa açmak isteyen bekliyordu. */
   if (is_yeri('skor')) {
@@ -39,6 +36,10 @@ function run_due($force = '') {
     }
     if ($out) veri_kur(); /* sayfayı açan yeni skoru hazır bulsun */
     is_yeri('skor', false);
+  }
+  /* kupon sonucu bildirimi (26 Aralık): yeni skorlardan hemen sonra, uzun işleri beklemeden */
+  if (($force === 'bildirim' || $now - (int)meta('t_bil') >= 45) && lock_get('bil', 120)) {
+    meta('t_bil', $now); try { $r = job_bildirim(); } catch (Throwable $e) { $r = 'kupon bildirimi: hata ' . $e->getMessage(); logm($r); } lock_free('bil'); if ($r) $out[] = $r;
   }
   if (!is_yeri('veri')) return $out;
   /* sezon indirmesi kaynak kaynak ve süre sınırlı (yeni eklenen ligler de böylece kendiliğinden iner) */

@@ -67,7 +67,7 @@ function panel_jobs() {
   if (defined('APIF_KEY') && APIF_KEY) $J[] = ['Sakat ve cezalılar', $T('t_inj'), 360, (string)meta('apif_err')];
   else $J[] = ['Sakat ve cezalılar', 0, 0, 'API-Football anahtarı girilmemiş'];
   $ab = 0; try { $ab = (int)db()->query('SELECT COUNT(*) FROM abone a JOIN sessions s ON s.token=a.tok')->fetchColumn(); } catch (Throwable $e) { }
-  $J[] = ['Gol bildirimi', $T('t_gol'), 0, $ab . ' cihazda açık'];
+  $J[] = ['Kupon sonucu bildirimi', $T('t_bil'), 0, $ab . ' cihazda açık'];
   /* komut hosting panelindeki Cron Jobs bölümüne aynen yapıştırılır */
   $cl = $T('cron_last'); $php = @is_executable(PHP_BINDIR . '/php') ? PHP_BINDIR . '/php' : 'php';
   $J[] = ['Zamanlanmış görev (cron)', $cl, $cl ? 5 : 0, ($cl ? '' : 'henüz hiç çalışmadı; işleri ziyaretler başlatıyor. ') . 'Dakikada bir çalışacak komut: ' . $php . ' ' . __DIR__ . '/cron.php'];

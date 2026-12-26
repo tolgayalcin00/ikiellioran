@@ -3,7 +3,6 @@
 define('IKO', 1);
 require __DIR__ . '/jobs.php';
 require __DIR__ . '/panel.php';
-require __DIR__ . '/kupon.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
@@ -50,11 +49,11 @@ try {
   /* Kart sayfasının listesi (25 Aralık) */
   if ($a === 'kart') { header('Cache-Control: private, max-age=120'); out(['l' => kart_liste()]); exit; }
   if ($a === 'kartmac') { $x = kart_mac(substr((string)($_GET['id'] ?? ''), 0, 24)); header('Cache-Control: private, max-age=120'); out(['x' => $x]); exit; }
-  /* gol bildirimi: telefon uyanınca gösterilecek yazıyı sorar (26 Aralık) */
-  if ($a === 'golal') {
+  /* kupon bildirimi: telefon uyanınca gösterilecek yazıyı sorar (26 Aralık); golal: telefonda kalmış eski sw.js */
+  if ($a === 'bilal' || $a === 'golal') {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') { out(['ok' => false], 405); exit; }
     $in = json_decode(file_get_contents('php://input', false, null, 0, 4000) ?: '{}', true);
-    out(gol_al(is_string($in['e'] ?? null) ? $in['e'] : '')); exit;
+    out(bil_al(is_string($in['e'] ?? null) ? $in['e'] : '')); exit;
   }
   /* gizli model denemesi: iki modelin sinyal toplamları (yalnızca sayılar) */
   if ($a === 'golge') { out(golge_ozet()); exit; }
@@ -204,20 +203,20 @@ try {
       out(['ok' => true]);
       break;
     }
-    /* gol bildirimi: anahtar, cihaz kaydı, kapatma (26 Aralık) */
-    case 'golkey': {
+    /* kupon bildirimi: anahtar, cihaz kaydı, kapatma (26 Aralık) */
+    case 'bilkey': {
       $u = $user(); if (!$u) { out(['ok' => false, 'err' => 'oturum']); break; }
-      out(['ok' => true, 'k' => gol_anahtar()[1]]);
+      out(['ok' => true, 'k' => bil_anahtar()[1]]);
       break;
     }
-    case 'golac': {
+    case 'bilac': {
       $u = $user(); if (!$u) { out(['ok' => false, 'err' => 'oturum']); break; }
-      out(gol_ac((int)$u['id'], $tok, $in['e'] ?? null, (int)($in['t'] ?? (empty($in['yeni']) ? 0 : 1)) & 7));
+      out(bil_ac((int)$u['id'], $tok, $in['e'] ?? null, !empty($in['yeni'])));
       break;
     }
-    case 'golkapat': {
+    case 'bilkapat': {
       $u = $user(); if (!$u) { out(['ok' => false, 'err' => 'oturum']); break; }
-      out(gol_kapat($in['e'] ?? '', (int)($in['t'] ?? 7) & 7));
+      out(bil_kapat($in['e'] ?? ''));
       break;
     }
     case 'rename': {

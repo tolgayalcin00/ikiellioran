@@ -1,5 +1,5 @@
 <?php
-/* ikiellioran · zamanlanmış görev. Sunucunda cron kurabiliyorsan dakikada bir (gol bildirimi için; her iş yalnızca zamanı gelince çalışır) şunlardan birini çalıştır:
+/* ikiellioran · zamanlanmış görev. Sunucunda cron kurabiliyorsan dakikada bir (skorlar ve kupon sonucu bildirimi gecikmesin diye; her iş yalnızca zamanı gelince çalışır) şunlardan birini çalıştır:
      php /tam/yol/cron.php
      wget -q -O /dev/null "https://alanadin.com/cron.php?key=CRON_KEY"
    Cron yoksa da site çalışır: güncellemeyi siteye giren ziyaretçiler tetikler.

@@ -26,7 +26,7 @@ if ($tok === null) { require __DIR__ . '/giris.php'; exit; }
 <script>try{if(localStorage.getItem("ma-theme")!=="light")document.documentElement.classList.add("dark")}catch(e){document.documentElement.classList.add("dark")}</script>
 <link rel="preload" href="fonts/rc-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/rc-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=138">
+<link rel="stylesheet" href="style.css?v=139">
 <link rel="preconnect" href="https://a.espncdn.com">
 </head>
 <body>
@@ -37,6 +37,6 @@ ikiellioran</a></div><nav class="tnav" aria-label="Kısayollar"><button type="bu
 <script>try{if(!localStorage.getItem("iko-tok"))localStorage.setItem("iko-tok",<?= json_encode($tok) ?>);sessionStorage.removeItem("iko-gir")}catch(e){}</script>
 <script src="data.php?s=1&amp;v=8"></script>
 <script src="data.php"></script>
-<script src="app.js?v=162"></script>
+<script src="app.js?v=163"></script>
 </body>
 </html>

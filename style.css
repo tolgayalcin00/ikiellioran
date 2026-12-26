@@ -4451,10 +4451,8 @@ html .pane .sdlg .pv { padding-bottom: 0; }
   .gsl li { grid-template-columns: 84px minmax(0, 1fr); }
   .gsl { font-size: 14px; }
 }
-/* gol bildirimi düğmesi (26 Aralık): "Nasıl?" ile aynı satırda */
-html .ibtn:has(~ .golb) { vertical-align: middle; margin: 6px 0 8px !important; }
-html h2 + .golb, html .pgt + .golb { margin-left: 0 !important; }
-html .golb { vertical-align: middle; margin: 6px 0 8px 4px !important; min-height: 28px; padding: 3px 11px 3px 8px; font-size: 12px; }
+/* profildeki sonuç bildirimi düğmesi (26 Aralık) */
+html .bilb { margin: 6px 0 8px !important; min-height: 28px; padding: 3px 11px 3px 8px; font-size: 12px; }
 /* 26 Aralık: maç listelerinde takım adlarının altındaki tercih okunur boyda; rengi olasılık yüzdesiyle aynı */
 html .bnk .srw .sk { margin-top: 2px; font-size: 16px; font-weight: 700; line-height: 1.25; color: var(--ac); }
 html .bnk .srw .sk::before { width: 7px; height: 7px; }
