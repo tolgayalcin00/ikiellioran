@@ -134,7 +134,7 @@ function kupon_paylas($uid, $cid, $d) {
    Takım adları da games tablosundan alınır, kupona yazılan ad ve yatırım tutarı gösterilmez. Kart ve korner seçenekleri kupon_tuttu'da
    sonuçsuz kaldığı için burada hiç çıkmaz. Sonuç 3 dakika saklanır. */
 function tutanlar() {
-  $f = __DIR__ . '/cache/tutan.json';
+  $f = __DIR__ . '/cache/tutan2.json';
   if (is_file($f) && time() - filemtime($f) < 180 && is_array($c = json_decode((string)@file_get_contents($f), true))) return $c;
   $min = time() - 48 * 3600;
   $days = []; for ($i = 0; $i < 4; $i++) $days[] = date('Y-m-d', time() - $i * 86400);
@@ -177,12 +177,13 @@ function tutanlar() {
     $r = ['n' => $n, 't' => $t, 'ts' => $son, 'o' => $o ? round($o, 2) : null];
     if ($t === 'k') { $r['nm'] = count($L); $key = $uid . 'k' . implode(',', array_map(function ($l) { return $l['id'] . '~' . $l['k']; }, $L)); }
     else { $g = $G[$L[0]['id']]; $r += ['id' => $L[0]['id'], 'h' => $g['h'], 'a' => $g['a'], 'k' => $L[0]['k'], 's' => $g['s'][0] . '-' . $g['s'][1]]; $key = $uid . 'm' . $L[0]['id'] . '~' . $L[0]['k']; }
-    if (!isset($R[$key]) || ($r['o'] && !$R[$key]['o'])) $R[$key] = $r;
+    if (!isset($R[$key]) || ($r['o'] && !$R[$key]['o'])) $R[$key] = ['i' => substr(md5($key), 0, 12)] + $r;
   }
   $R = array_values($R);
   /* önce kuponlar, sonra en yeni maçlar */
   usort($R, function ($a, $b) { return $a['t'] !== $b['t'] ? ($a['t'] === 'k' ? -1 : 1) : $b['ts'] - $a['ts']; });
-  $R = ['n' => count($R), 'l' => array_slice($R, 0, 3)];
+  /* i: kaydın değişmeyen anahtarı; tarayıcı gördüğünü bununla ayırır ve yenilemede tekrar göstermez */
+  $R = ['l' => array_slice($R, 0, 200)];
   if (@file_put_contents(__DIR__ . '/cache/tutan.tmp.json', json_encode($R, JSON_UNESCAPED_UNICODE)) !== false) @rename(__DIR__ . '/cache/tutan.tmp.json', $f);
   return $R;
 }

@@ -996,10 +996,22 @@ ${hpSec}${tpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}$
     d.querySelector(".a2tb").addEventListener("click", () => setTimeout(close, 50));
   }
   /* 26 Aralık: siteye girince üyelerin son 48 saatte tutan kupon ve maçları altta uyarı olarak çıkar; 10 saniye sonra kaybolur, sayaç ya da çubuk yok.
+     Her kayıt bu cihazda yalnızca bir kez çıkar (iko-ttn), yenileyince tekrar gelmez; yeni tutan olunca yalnızca o gösterilir.
      "Uygulamayı yükle" bildirimi üst üste binmesin diye bundan sonra gelir. */
   function tutanToast(j) {
-    const L = Array.isArray(j && j.l) ? j.l : [];
+    /* arka planda açılan sekmede görülmeden harcanmasın */
+    if (document.hidden) return document.addEventListener("visibilitychange", () => tutanToast(j), { once: true });
+    let G = [];
+    try {
+      G = JSON.parse(localStorage.getItem("iko-ttn") || "[]");
+    } catch (e) {}
+    if (!Array.isArray(G)) G = [];
+    const Y = (Array.isArray(j && j.l) ? j.l : []).filter((x) => !G.includes(x.i)),
+      L = Y.slice(0, 3);
     if (!L.length) return a2Toast();
+    try {
+      localStorage.setItem("iko-ttn", JSON.stringify([...G, ...Y.map((x) => x.i)].slice(-600)));
+    } catch (e) {}
     const d = document.createElement("div"),
       od = (x) => (x.o ? ` · oran <span class="num">${oddf(+x.o)}</span>` : "");
     d.className = "ttn";
@@ -1009,7 +1021,7 @@ ${hpSec}${tpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}$
         m = !t && macBul(x.id),
         ic = `<i aria-hidden="true">✓</i><span><b>${esc(x.n)}</b> · ${t ? "kupon" : esc(mkName(x.k))} tuttu<small>${t ? `${+x.nm} maç` : `${esc(x.h)} <span class="num">${esc(x.s)}</span> ${esc(x.a)}`}${od(x)}</small></span>`;
       return `<li>${m ? `<button type="button" data-tm="${esc(m.id)}">${ic}</button>` : `<div>${ic}</div>`}</li>`;
-    }).join("")}</ul>${j.n > L.length ? `<p>ve ${j.n - L.length} tutan daha</p>` : ""}<button type="button" class="ttx" aria-label="Kapat">×</button>`;
+    }).join("")}</ul>${Y.length > L.length ? `<p>ve ${Y.length - L.length} tutan daha</p>` : ""}<button type="button" class="ttx" aria-label="Kapat">×</button>`;
     const kb = document.getElementById("kbar");
     if (kb && !kb.hidden) d.style.bottom = `calc(${kb.offsetHeight + 20}px + env(safe-area-inset-bottom))`;
     document.body.appendChild(d);
