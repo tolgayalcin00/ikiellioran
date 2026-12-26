@@ -4586,7 +4586,7 @@ html .bnk li.sgr.bL .srw .sk, html .bnk li.sgr.bl .srw .sk { color: var(--ltx); 
   .tks #pkx > .gdc { grid-area: 3 / 1 / auto / span 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; align-items: center; }
   .tks #pkx > .gdc > .gdh { grid-column: 1 / -1; }
   .tks #pkx > .gdc > .gsl { margin: 0; }
-  .tks .p-analiz { columns: 3; column-gap: 20px; }
+  .tks .p-analiz, .tks #krp { columns: 3; column-gap: 20px; }
   .tks .sec { break-inside: avoid; margin-bottom: 14px; }
   .tks .gg { grid-template-columns: minmax(0, 1fr); }
   html .tks .p-analiz .stt td:first-child { width: 44%; }

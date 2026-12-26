@@ -3598,7 +3598,7 @@ ${
 <p class="hint">${x.l ? `${esc(x.l[0])} ortalaması maç başı ${f1(x.l[1])}. ` : ""}"Evinde / deplasmanda" satırı ${esc(m.h)} için iç saha, ${esc(m.a)} için deplasman maçlarıdır. Kupa maçları dahildir.</p></div>
 <div class="sec krs"><h3>Son maçlarda toplam kart</h3><div class="kson">${son(m.h, H)}${son(m.a, A)}</div></div>`;
   }
-  function ozetPane(m, custom) {
+  function ozetPane(m, custom, tek) {
     if (oztM !== m.id) {
       oztM = m.id;
       ozt = kartM == m.id ? "kart" : "gol";
@@ -3606,7 +3606,7 @@ ${
     const L = [
       ["gol", "Gol tahmini", `<div id="pkx">${pickCard(m)}</div>${custom ? "" : '<button class="sgo ozl" data-tab="analiz">Gol istatistikleri ve hesap: Analiz →</button>'}`, !custom && goalSigs(m).length],
       ["taraf", "Taraf tahmini", `<div id="sdx">${sideCard(m) || emptyPane("Taraf tahmini", "Bu maç için taraf tahmini yok.")}</div>`, !custom && sidePick(m)],
-      ...(!custom && kartM == m.id ? [["kart", "Kart", `<div id="krp" data-m="${esc(m.id)}">${kartPane(m)}</div>`, 0]] : []),
+      ...(!custom && !tek && kartM == m.id ? [["kart", "Kart", `<div id="krp" data-m="${esc(m.id)}">${kartPane(m)}</div>`, 0]] : []),
       ["ozet", "Analiz özeti", `<div id="smx">${custom ? summary(m) : ozetSum(m)}</div>`, 0],
     ];
     if (!L.some((x) => x[0] == ozt)) ozt = "gol";
@@ -3617,7 +3617,9 @@ ${
     const d = F[m.id],
       dolu = (h) => h && h.replace(/<[^>]+>/g, "").trim();
     return [
-      ["ozet", "Tahmin", ozetPane(m)],
+      /* Kart sayfasından girilen maçta kart bölümü en üstte durur */
+      ["kart", "Kart", kartM == m.id ? `<div id="krp" data-m="${esc(m.id)}">${kartPane(m)}</div>` : ""],
+      ["ozet", "Tahmin", ozetPane(m, false, true)],
       ["form", "Geçmiş maçlar", d && ((d.h && d.h.length) || (d.a && d.a.length)) ? formPane(m) : ""],
       ["h2h", "Aralarındaki maçlar", d && d.h2 && d.h2.length && NM[m.id] ? h2hPane(m) : emptyPane("Aralarındaki maçlar", "Aralarında kayıtlı maç yok.")],
       ["puan", "Puan durumu", stInfo(m) ? standPane(m) : ""],
