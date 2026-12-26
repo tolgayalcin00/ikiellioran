@@ -25,10 +25,9 @@ try{if(localStorage.getItem("ma-theme")!=="light")d.classList.add("dark")}catch(
 /* bu tarayıcıda kayıtlı oturum varsa form yanıp sönmesin */
 try{if(localStorage.getItem("iko-tok")&&!sessionStorage.getItem("iko-gir"))d.classList.add("bek")}catch(e){}})();
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400..800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=137">
+<link rel="preload" href="fonts/rc-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/rc-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=138">
 <style>
 body { color: var(--ink); overflow-x: hidden; }
 .bek main { visibility: hidden; }

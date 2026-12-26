@@ -894,14 +894,6 @@ ${hpSec}${tpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}$
     INAPP = /FBAN|FBAV|Instagram|Line\/|Twitter|TikTok|Snapchat|; wv\)/i.test(UA),
     STANDALONE = () => (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
   let A2P = null;
-  const a2Off = () => {
-    try {
-      const t = +localStorage.getItem("iko-a2hs-x") || 0;
-      return localStorage.getItem("iko-a2hs-ok") == "1" || Date.now() - t < 14 * 864e5;
-    } catch (e) {
-      return false;
-    }
-  };
   const canA2 = () => MOB && !STANDALONE();
   /* 24 Aralık: iPhone için görsel rehber — dokunulacak yeri gösteren ok ve simgeli adımlar.
      Safari 26 (iOS 26) varsayılan düzende Paylaş, adres çubuğunun yanındaki ⋯ menüsünde; eski sürümlerde alttaki araç çubuğunun ortasında.
@@ -3372,7 +3364,6 @@ ${
         else if (LT.test(nextCh)) continue;
         if (LT.test(prevCh) || /^0\d$/.test(tok)) continue;
         if (a > p) f.appendChild(document.createTextNode(t.slice(p, a)));
-        const pm = tok.match(/^%\s?(\d+(?:[.,]\d+)?)$|^(\d+(?:[.,]\d+)?)\s?%$/);
         /* metin içindeki sayı ve yüzdeler: yalnızca kalın, renksiz ve çubuksuz (okunabilirlik); renkli çubuk yalnızca tablo hücrelerinde */
         f.appendChild(Object.assign(document.createElement("span"), { className: "nv", textContent: tok }));
         p = a + tok.length;

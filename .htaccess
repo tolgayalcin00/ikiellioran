@@ -2,7 +2,7 @@ Options -Indexes
 DirectoryIndex index.php index.html
 
 # Ayar, kütüphane ve maç verisi dosyalarına dışarıdan erişimi kapat (veri giriş yapana data.php'den gider)
-<FilesMatch "^(config|config\.sample|lib|jobs|kart|gol|golge|hakem|panel|kupon|giris)\.php$|\.json$|^data\.js$|^out\.js">
+<FilesMatch "^(config|config\.sample|lib|jobs|kart|gol|golge|hakem|panel|kupon|giris|veri)\.php$|\.json$|^data\.js$|^out\.js">
   <IfModule mod_authz_core.c>
     Require all denied
   </IfModule>
@@ -17,10 +17,10 @@ DirectoryIndex index.php index.html
   </IfModule>
 </Files>
 
-# Sabit dosyalar önbelleğe alınır, veri dosyası (data.php) alınmaz
+# Sabit dosyalar önbelleğe alınır; data.php kendi önbellek başlığını kendisi yazar
 <IfModule mod_headers.c>
   # js ve css adresleri sürüm numaralı (?v=), değişince adres de değişir: 30 gün önbellek
-  <FilesMatch "\.(js|css)$">
+  <FilesMatch "\.(js|css|woff2)$">
     Header set Cache-Control "public, max-age=2592000"
   </FilesMatch>
   <FilesMatch "\.(svg|png|webp)$">
@@ -28,9 +28,6 @@ DirectoryIndex index.php index.html
   </FilesMatch>
   <FilesMatch "^(index\.html|manifest\.webmanifest)$">
     Header set Cache-Control "no-cache, must-revalidate"
-  </FilesMatch>
-  <FilesMatch "^data\.php$">
-    Header set Cache-Control "no-cache, no-store, max-age=0"
   </FilesMatch>
 </IfModule>
 

@@ -176,7 +176,18 @@ function oturum_tok() {
   return null;
 }
 /* veritabanına ulaşılamazsa içerik kapalı kalır */
-function oturum_var() { try { return oturum_tok() !== null; } catch (Throwable $e) { return false; } }
+function oturum_var() { try { return oturum_hizli() !== null; } catch (Throwable $e) { return false; } }
+/* 26 Aralık hız: sayfa ve veri açılışında doğrulanan çerez 10 dakika dosyadan tanınır, veritabanı o an yavaşsa sayfa beklemez.
+   Çıkış yapınca dosya silinir (oturum_unut). Değişiklik yapan işlemler bunu kullanmaz, her seferinde veritabanına bakar. */
+function oturum_dosya($t) { return __DIR__ . '/cache/ot-' . hash('sha256', $t) . '.json'; }
+function oturum_hizli() {
+  $t = $_COOKIE[OTURUM_CK] ?? '';
+  if (is_string($t) && preg_match('/^[a-f0-9]{48}$/', $t) && (int)@filemtime(oturum_dosya($t)) > time() - 600) return $t;
+  $t = oturum_tok();
+  if ($t !== null) @file_put_contents(oturum_dosya($t), '1');
+  return $t;
+}
+function oturum_unut($t) { if (is_string($t) && preg_match('/^[a-f0-9]{48}$/', $t)) @unlink(oturum_dosya($t)); }
 function oturum_cerez($t) {
   $yol = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/') . '/';
   $ssl = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
@@ -188,20 +199,45 @@ function oturum_cerez($t) {
 /* ---------- HTTP ---------- */
 function http_get($url, $timeout = 25) {
   if (defined('IKO_MOCK')) return call_user_func(IKO_MOCK, $url); // yalnızca test için
+  if (isset($GLOBALS['HTTP_PRE'][$url])) {
+    $b = $GLOBALS['HTTP_PRE'][$url]; unset($GLOBALS['HTTP_PRE'][$url]);
+    if (is_string($b)) return $b;
+    $GLOBALS['HTTP_ERR'] = 'HTTP ' . $b; return null; /* kaynak "böyle bir sayfa yok" dedi: yeniden denenmez */
+  }
   $r = http_try($url, $timeout, true);
   if ($r[0] === null) { $r2 = http_try($url, $timeout, false); if ($r2[0] !== null) return $r2[0]; }
   if ($r[0] === null) $GLOBALS['HTTP_ERR'] = $r[1];
   return $r[0];
 }
+/* 26 Aralık hız: adresleri aynı anda (en çok 6) indirir; http_get sonucu buradan alır. İnemeyen adres http_get'te tek tek yeniden denenir. */
+function http_prefetch($urls, $timeout = 25) {
+  $GLOBALS['HTTP_PRE'] = []; /* önceki turdan kalan kullanılmamış yanıtlar bellekte durmasın */
+  if (defined('IKO_MOCK')) return;
+  foreach (array_chunk(array_values(array_unique($urls)), 6) as $C) {
+    $mh = curl_multi_init(); $H = [];
+    foreach ($C as $u) { $ch = curl_init($u); curl_setopt_array($ch, http_opts($u, $timeout, true)); curl_multi_add_handle($mh, $ch); $H[$u] = $ch; }
+    do { $r = curl_multi_exec($mh, $run); if ($run) curl_multi_select($mh, 1); } while ($run && $r === CURLM_OK);
+    foreach ($H as $u => $ch) {
+      $c = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); $b = curl_multi_getcontent($ch);
+      if ($c >= 200 && $c < 300 && !curl_errno($ch) && is_string($b) && $b !== '') $GLOBALS['HTTP_PRE'][$u] = $b;
+      elseif ($c === 400 || $c === 404) $GLOBALS['HTTP_PRE'][$u] = $c;
+      curl_multi_remove_handle($mh, $ch); curl_close($ch);
+    }
+    curl_multi_close($mh);
+  }
+}
 /* $full=false: tarayıcı başlıkları ve sıkıştırma olmadan yalın istek (bazı sunucularda ilki engellenirse) */
-function http_try($url, $timeout, $full) {
-  $ch = curl_init($url);
+function http_opts($url, $timeout, $full) {
   $o = [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_TIMEOUT => $timeout, CURLOPT_CONNECTTIMEOUT => 10];
   if ($full) $o += [CURLOPT_ENCODING => '',
     CURLOPT_USERAGENT => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36',
     CURLOPT_HTTPHEADER => ['Accept: application/json, text/plain, */*', 'Accept-Language: tr-TR,tr;q=0.9,en;q=0.8']];
   if (strpos($url, 'mackolik.com') !== false) $o[CURLOPT_REFERER] = 'https://arsiv.mackolik.com/Canli-Sonuclar';
-  curl_setopt_array($ch, $o);
+  return $o;
+}
+function http_try($url, $timeout, $full) {
+  $ch = curl_init($url);
+  curl_setopt_array($ch, http_opts($url, $timeout, $full));
   $b = curl_exec($ch); $c = curl_getinfo($ch, CURLINFO_HTTP_CODE); $e = curl_errno($ch) ? curl_errno($ch) . ' ' . curl_error($ch) : ''; curl_close($ch);
   $ok = $b !== false && $c >= 200 && $c < 300;
   return [$ok ? $b : null, $ok ? '' : ('HTTP ' . $c . ($e ? ' · ' . $e : '') . ($b && !$ok ? ' · ' . mb_substr(trim(strip_tags($b)), 0, 120) : ''))];
@@ -260,12 +296,10 @@ function name_lists() {
 }
 // ESPN/TheSportsDB takımını sitedeki ada eşler; eşleme teams tablosunda saklanır.
 function team_name($src, $id, $raw, $lg) {
-  static $cache = [];
+  static $cache = null;
+  if ($cache === null) $cache = db()->query('SELECT tid,name FROM teams')->fetchAll(PDO::FETCH_KEY_PAIR);
   $key = $src . ':' . $id;
   if (isset($cache[$key])) return $cache[$key];
-  $s = db()->prepare('SELECT name FROM teams WHERE tid=?'); $s->execute([$key]);
-  $n = $s->fetchColumn();
-  if ($n !== false) return $cache[$key] = $n;
   $used = array_flip(db()->query('SELECT name FROM teams')->fetchAll(PDO::FETCH_COLUMN));
   $pick = null;
   if ($src === 't' || $src === 'k') {
@@ -336,7 +370,7 @@ function ht_of($x, $hs, $as) {
   return $all['h'] === (int)$hs && $all['a'] === (int)$as ? [$f['h'], $f['a']] : null;
 }
 function espn_store($lg, $events) {
-  $n = 0;
+  $n = 0; $R = [];
   $q = db()->prepare('INSERT INTO games(id,lg,ts,home,away,hid,aid,hs,as_,st,x,upd) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
     ON DUPLICATE KEY UPDATE lg=VALUES(lg),ts=VALUES(ts),home=VALUES(home),away=VALUES(away),hs=VALUES(hs),as_=VALUES(as_),st=VALUES(st),x=VALUES(x),upd=VALUES(upd)');
   foreach ($events as $ev) {
@@ -373,20 +407,41 @@ function espn_store($lg, $events) {
     }
     $hs = ($st === 'in' || $st === 'post') ? (int)($H['score'] ?? 0) : null;
     $as = ($st === 'in' || $st === 'post') ? (int)($A['score'] ?? 0) : null;
-    $q->execute(['e' . $ev['id'], $lg, strtotime($ev['date']), $hn, $an, 'e' . $H['team']['id'], 'e' . $A['team']['id'], $hs, $as, $st, json_encode($x, JSON_UNESCAPED_UNICODE), time()]);
+    $R['e' . $ev['id']] = ['e' . $ev['id'], $lg, strtotime($ev['date']), $hn, $an, 'e' . $H['team']['id'], 'e' . $A['team']['id'], $hs, $as, $st, json_encode($x, JSON_UNESCAPED_UNICODE), time()];
     $n++;
+  }
+  /* 26 Aralık hız: yalnızca değişen maç yazılır, yazılanlar tek seferde kaydedilir (önceden saatte ~1.000 değişmemiş maç tek tek yazılıyordu) */
+  foreach (array_chunk($R, 300) as $C) {
+    $s = db()->prepare('SELECT id,lg,ts,home,away,hs,as_,st,x FROM games WHERE id IN (' . implode(',', array_fill(0, count($C), '?')) . ')'); $s->execute(array_column($C, 0));
+    $V = []; foreach ($s as $r) $V[$r['id']] = $r;
+    $W = array_filter($C, function ($r) use ($V) {
+      $v = $V[$r[0]] ?? null; if (!$v) return true;
+      foreach (['lg' => 1, 'ts' => 2, 'home' => 3, 'away' => 4, 'hs' => 7, 'as_' => 8, 'st' => 9, 'x' => 10] as $k => $i) if (($v[$k] === null) !== ($r[$i] === null) || (string)$v[$k] !== (string)$r[$i]) return true;
+      return false;
+    });
+    if (!$W) continue;
+    db()->beginTransaction();
+    try { foreach ($W as $r) $q->execute($r); db()->commit(); } catch (Throwable $e) { if (db()->inTransaction()) db()->rollBack(); throw $e; }
   }
   return $n;
 }
 /* ESPN Aralık 2026'dan beri tarih aralığını (dates=A-B) 400 ile reddediyor; tek gün (YYYYMMDD) ve ay (YYYYMM) çalışıyor.
    Kısa aralık (≤4 gün) gün gün, uzun aralık ay ay çekilir. */
-function espn_pull($lg, $slug, $from, $to) {
+function espn_days($from, $to) {
   $a = strtotime($from . ' 12:00'); $b = strtotime(($to ?: $from) . ' 12:00');
   $Q = [];
   if ($b - $a <= 4 * 86400) for ($t = $a; $t <= $b; $t += 86400) $Q[] = date('Ymd', $t);
   else for ($t = strtotime(date('Y-m-01 12:00', $a)); $t <= $b; $t = strtotime('+1 month', $t)) $Q[] = date('Ym', $t);
+  return $Q;
+}
+/* bir grup ESPN kaynağının yanıtlarını birlikte indirir; ardından gelen pull() bunları kullanır */
+function espn_prefetch($S, $from, $to) {
+  $U = []; foreach ($S as $src) if (!ext_src($src)) foreach (espn_days($from, $to) as $d) $U[] = espn_url($src, $d, $d);
+  http_prefetch($U);
+}
+function espn_pull($lg, $slug, $from, $to) {
   $n = 0; $ok = 0;
-  foreach ($Q as $d) {
+  foreach (espn_days($from, $to) as $d) {
     $j = http_json(espn_url($slug, $d, $d));
     if (!$j || !isset($j['events'])) continue;
     $ok++; $n += espn_store($lg, $j['events']);
@@ -394,32 +449,7 @@ function espn_pull($lg, $slug, $from, $to) {
   return $ok ? $n : -1;
 }
 
-/* ---------- TheSportsDB (Türkiye Kupası) ---------- */
-function tsdb_pull($lg, $leagueId) {
-  $n = 0; $ok = false;
-  $q = db()->prepare('INSERT INTO games(id,lg,ts,home,away,hid,aid,hs,as_,st,x,upd) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
-    ON DUPLICATE KEY UPDATE ts=VALUES(ts),home=VALUES(home),away=VALUES(away),hs=IF(VALUES(hs) IS NULL,hs,VALUES(hs)),as_=IF(VALUES(as_) IS NULL,as_,VALUES(as_)),st=IF(st=\'post\' AND VALUES(st)<>\'post\',st,VALUES(st)),x=VALUES(x),upd=VALUES(upd)');
-  foreach (['eventspastleague', 'eventsnextleague'] as $ep) {
-    $j = http_json('https://www.thesportsdb.com/api/v1/json/3/' . $ep . '.php?id=' . $leagueId);
-    if (!$j) continue; $ok = true;
-    foreach (($j['events'] ?? $j['results'] ?? []) ?: [] as $e) {
-      $ts = !empty($e['strTimestamp']) ? strtotime($e['strTimestamp'] . (preg_match('/[Z+]/', $e['strTimestamp']) ? '' : 'Z')) : strtotime(($e['dateEvent'] ?? '') . 'T' . ($e['strTime'] ?? '00:00:00') . 'Z');
-      if (!$ts) continue;
-      $fin = ($e['intHomeScore'] ?? '') !== '' && $e['intHomeScore'] !== null && preg_match('/FT|Finished|AET|AP|PEN/i', $e['strStatus'] ?? 'FT');
-      $st = $fin ? 'post' : (preg_match('/Postp|Cancel/i', $e['strStatus'] ?? '') ? 'pp' : 'pre');
-      $hn = team_name('t', $e['idHomeTeam'] ?? $e['strHomeTeam'], $e['strHomeTeam'], 'tur');
-      $an = team_name('t', $e['idAwayTeam'] ?? $e['strAwayTeam'], $e['strAwayTeam'], 'tur');
-      $x = ['note' => !empty($e['intRound']) ? $e['intRound'] . '. tur' : ''];
-      $q->execute(['t' . $e['idEvent'], $lg, $ts, $hn, $an, 't' . ($e['idHomeTeam'] ?? ''), 't' . ($e['idAwayTeam'] ?? ''), $fin ? (int)$e['intHomeScore'] : null, $fin ? (int)$e['intAwayScore'] : null, $st, json_encode($x, JSON_UNESCAPED_UNICODE), time()]);
-      $n++;
-    }
-  }
-  return $ok ? $n : -1;
-}
-/* ---------- Mackolik (Türkiye Kupası, 23 Aralık) ----------
-   vd.mackolik.com/livedata satırı: [0] maç no, [1] ev takım no, [2] ev, [3] dep. takım no, [4] dep., [5] durum kodu,
-   [6] durum yazısı, [12]/[13] skor, [16] saat, [35] tarih (GG/AA/YYYY), [36] lig bilgisi ([1] ülke, [3] ad, [9] kod, [11] spor). */
-function ext_src($src) { return strpos((string)$src, 'tsdb:') === 0 || strpos((string)$src, 'mk:') === 0; }
+function ext_src($src) { return strpos((string)$src, 'mk:') === 0; }
 function mk_feed($d) { return http_json('https://vd.mackolik.com/livedata?date=' . date('d/m/Y', strtotime($d . ' 12:00')), 30); }
 function mk_cup_store($lg, $code, $j) {
   static $q = null;
@@ -460,7 +490,6 @@ function mk_pull($lg, $code) {
 }
 function pull($lg, $src, $from, $to) {
   if (strpos($src, 'mk:') === 0) return mk_pull($lg, substr($src, 3));
-  if (strpos($src, 'tsdb:') === 0) return tsdb_pull($lg, substr($src, 5));
   return espn_pull($lg, $src, $from, $to);
 }
 

@@ -19,6 +19,10 @@ try {
     header('Connection: close');
     echo $body;
     if (function_exists('fastcgi_finish_request')) fastcgi_finish_request(); else { @ob_end_flush(); @flush(); }
+    /* 26 Aralık hız: son 20 saniyede (cron ya da başka sekme) bakıldıysa veritabanına hiç gidilmez */
+    $f = __DIR__ . '/cache/tick.json';
+    if ((int)@filemtime($f) > time() - 20) exit;
+    @touch($f);
     @set_time_limit(600);
     run_due();
     exit;
@@ -90,6 +94,7 @@ try {
       $nd = !$u['seen'] || date('Y-m-d', (int)$u['seen']) !== date('Y-m-d');
       db()->prepare('UPDATE users SET seen=?' . ($nd ? ', visits=visits+1' : '') . ' WHERE id=?')->execute([time(), $u['id']]);
     }
+    else oturum_unut($tok);
     return $u ?: null;
   };
   migrate();
@@ -129,7 +134,7 @@ try {
       break;
     }
     case 'me': {
-      $u = $user(); if (!$u) { out(['ok' => false, 'err' => 'oturum']); break; }
+      $u = $user(); if (!$u) { oturum_unut($tok); oturum_unut($_COOKIE[OTURUM_CK] ?? ''); out(['ok' => false, 'err' => 'oturum']); break; }
       oturum_cerez($tok);
       out(['ok' => true, 'name' => $u['name'], 'role' => (int)$u['role'], 'data' => json_decode($u['data'] ?: '{}')]);
       break;
@@ -226,7 +231,7 @@ try {
       break;
     }
     case 'logout': {
-      if ($tok) db()->prepare('DELETE FROM sessions WHERE token=?')->execute([$tok]);
+      if ($tok) { db()->prepare('DELETE FROM sessions WHERE token=?')->execute([$tok]); oturum_unut($tok); }
       oturum_cerez('');
       out(['ok' => true]);
       break;

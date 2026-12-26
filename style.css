@@ -1,4 +1,19 @@
 /* ikiellioran · stil. 24 Aralık'ta eski temalar ve ezilen kurallar temizlendi (önceki hâl: yedek-24aralik dalı) */
+/* Yazı tipi sitenin kendisinden (26 Aralık): Google'a bağlanmayı beklemeden açılır. Roboto Condensed, SIL Open Font License */
+@font-face {
+  font-family: "Roboto Condensed";
+  font-weight: 400 800;
+  font-display: swap;
+  src: url(fonts/rc-latin-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Roboto Condensed";
+  font-weight: 400 800;
+  font-display: swap;
+  src: url(fonts/rc-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 :root {
   color-scheme: light;
   --w: #0d5f30;
@@ -181,25 +196,6 @@ button {
     grid-template-columns: repeat(2, 54px);
     gap: 4px;
   }
-}
-.cta {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-  margin-top: 30px;
-  padding: 20px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  text-align: left;
-}
-.cta b {
-  display: block;
-  font-size: 17px;
-}
-.cta span {
-  font-size: 14px;
-  color: var(--mut);
 }
 .back {
   display: inline-flex;
@@ -1745,7 +1741,6 @@ html .brand {
   text-transform: uppercase;
 }
 html .od div,
-html .cta,
 html .back,
 html .tabs,
 html .bk,
@@ -1885,9 +1880,6 @@ html .ozt,
 html .hc {
   border-color: var(--line) !important;
 }
-html .cta b {
-  color: var(--ink);
-}
 html .prob .top {
   background: var(--bc) !important;
   color: var(--bt, #fff) !important;
@@ -2019,10 +2011,6 @@ html .tm .t {
 .pick .lb {
   font-size: 12px;
 }
-.imps {
-  display: grid;
-  gap: 10px;
-}
 .imp {
   border: 1px solid var(--line);
   border-left: 4px solid var(--tc);
@@ -2079,10 +2067,6 @@ html .tm .t {
 }
 .sx b {
   font-size: 16px;
-}
-.inote {
-  margin: 8px 0 0;
-  font-size: 13px;
 }
 .stt {
   width: 100%;
@@ -2809,9 +2793,6 @@ html .days button {
   text-transform: none !important;
   letter-spacing: -0.01em !important;
 }
-.btd table {
-  margin-top: 8px;
-}
 .brand svg {
   flex: none;
 }
@@ -3414,143 +3395,6 @@ html .pitch .pl span {
   font-weight: 700;
   cursor: pointer;
 }
-.lgj {
-  position: sticky;
-  top: 58px;
-  z-index: 5;
-  background: var(--bg);
-  margin: 14px -16px 4px;
-  padding: 8px 16px;
-  border-bottom: 1px solid var(--line);
-}
-.lgj button[data-sigonly] {
-  border-color: var(--ac);
-}
-.btg {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin: 10px 0 12px;
-}
-.btg > div {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 10px 12px;
-  display: grid;
-  gap: 2px;
-}
-.btg small {
-  color: var(--mut);
-  font-size: 11.5px;
-  line-height: 1.3;
-}
-.btg b {
-  font-size: 22px;
-  letter-spacing: -0.02em;
-}
-.btg span {
-  font-size: 12px;
-  color: var(--mut);
-}
-.bth {
-  margin: 14px 0 6px;
-  font-size: 14px;
-}
-.btk {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-}
-.btk li {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 8px 12px;
-  font-size: 13.5px;
-  line-height: 1.5;
-}
-.btk small {
-  color: var(--mut);
-}
-.btd {
-  margin: 12px 0 4px;
-}
-.btd summary {
-  cursor: pointer;
-  font-weight: 700;
-  color: var(--ac);
-  font-size: 13.5px;
-}
-.spr {
-  margin-top: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.2);
-  padding-top: 10px;
-  display: grid;
-  gap: 6px;
-}
-.spb {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: baseline;
-  gap: 2px 12px;
-}
-.spb small {
-  grid-column: 1 / -1;
-  font-size: 12px;
-}
-.spb b {
-  font-size: 30px;
-  line-height: 1;
-}
-.spb em {
-  font-style: normal;
-  font-size: 12.5px;
-}
-.spt {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-  gap: 12px;
-  font-size: 13px;
-}
-.spt span:first-child {
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-html .spr {
-  border-color: var(--line);
-}
-html .spb small,
-html .spb em,
-html .spt {
-  color: var(--mut);
-}
-html .spb b {
-  color: var(--ac);
-}
-html .spt span:first-child,
-html .spt b {
-  color: var(--ink);
-}
-.btm td small {
-  display: block;
-  color: var(--mut);
-  font-size: 11px;
-  font-weight: 400;
-}
-.btm td {
-  white-space: nowrap;
-}
-.btm td:nth-child(2) {
-  white-space: normal;
-  min-width: 130px;
-}
-.btc td:nth-child(2),
-.btc td:nth-child(3) {
-  white-space: nowrap;
-}
 @media (max-width: 480px) {
   .bar .date {
     display: none;
@@ -3568,27 +3412,6 @@ html .pick .conf.c1 {
 }
 html .pick .mr span,
 html .pick .mk span {
-  color: var(--ink);
-}
-.iyb {
-  margin-top: 6px;
-  padding-top: 8px;
-  border-top: 1px dashed var(--line);
-  display: grid;
-  gap: 4px;
-  font-size: 13px;
-  color: var(--mut);
-}
-.iyb small {
-  font-size: 12px;
-  font-weight: 700;
-}
-.iyb div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-}
-.iyb b {
   color: var(--ink);
 }
 @media (max-width: 440px) {
@@ -3814,7 +3637,6 @@ html .od .top small, html .od .top b { color: #fff; }
 @media (prefers-reduced-motion: reduce) {
   .stt .ast, .pick .ast { animation: none; }
 }
-.sgt { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
 .stt .ast, .pick .ast { padding: 2px 8px; gap: 0; }
 html .bar .brand { font-family: var(--bf); font-weight: 800; }
 html .pgt, html .bnh h2, html .gh h2, html .sec h3, html .pane h3 { font-family: var(--bf); font-weight: 800; letter-spacing: -.02em; text-transform: none; }
@@ -3934,7 +3756,6 @@ html .srw .so:has(.ska) { align-self: center; }
 .sdc .opt > span { display: grid; min-width: 0; }
 html #pkx .gdc { margin-top: 14px; }
 .gdc .gdh { margin: 10px 0 6px; font-size: 13px; font-weight: 700; color: var(--mut); }
-.gdc .spr { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 html .bnk.bul { margin-top: 14px; }
 html .bul .row { background: var(--bg); }
 html .bul .row:hover { background: var(--hover); }
@@ -4053,7 +3874,7 @@ html .ft { border: 1px solid var(--line); border-radius: 14px; background: var(-
 html .pick, html .sec, html .pane .sec, html .agrid .pt { border: 1px solid var(--line) !important; border-radius: 14px; background: var(--card); box-shadow: none; }
 html .row { border: 1px solid var(--line) !important; border-radius: 12px; background: var(--card); box-shadow: none; }
 html .row:hover { background: var(--hover); }
-html .bn, html .pick .c3, html .seg button[aria-pressed="true"], html .pgo, html .pcf button[aria-pressed="true"], html .adays button[aria-pressed="true"], html .sgt { background: var(--acf); border-color: var(--acf); color: var(--acx) !important; }
+html .bn, html .pick .c3, html .seg button[aria-pressed="true"], html .pgo, html .pcf button[aria-pressed="true"], html .adays button[aria-pressed="true"] { background: var(--acf); border-color: var(--acf); color: var(--acx) !important; }
 html .karne, html .karne.k3 { display: flex; gap: 8px; margin-top: 14px; padding: 0; border: 0; border-radius: 0; background: transparent; }
 html .karne div, html .karne div:first-child { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 6px; border: 1px solid var(--line) !important; border-radius: 12px; }
 html .karne b, html .karne.k3 b { font-size: 18px; line-height: 1; white-space: nowrap; }
@@ -4258,9 +4079,6 @@ html .krs .agrid .pt { display: grid; justify-items: center; align-content: cent
 .gdb .on b { font-weight: 800; }
 .gdb .on i { background: var(--ac); }
 .gdb small { font-size: 13px; color: var(--mut); border-top: 1px solid var(--line); padding-top: 3px; }
-.gsn { margin: 8px 0 0; font-size: 14.5px; line-height: 1.45; }
-.gdb + .gsn { margin-top: 14px; }
-.gsn b { font-weight: 700; }
 .ozl { display: block; margin: 14px 0 0; text-align: left; }
 .smy { margin: 2px 0 12px; font-size: 16px; line-height: 1.5; }
 .smk { width: 100%; table-layout: fixed; border-collapse: collapse; }
@@ -4484,7 +4302,6 @@ html .pane .sec > h3 { margin-bottom: 6px; }
 html .pane .pick { padding: 10px 12px; margin-bottom: 10px; line-height: 1.35; }
 html .pane .pick.gdc { margin-top: 0; }
 html .pick .gdh { margin: 4px 0; }
-html .pick .gsn { margin-top: 6px; }
 html .ozl { margin-top: 0; }
 html .ozk .smy { margin: 0 0 6px; line-height: 1.35; }
 html .ozk .stt th, html .ozk .stt td, html .ozk table th, html .ozk table td { padding-top: 4px; padding-bottom: 4px; line-height: 1.25; }

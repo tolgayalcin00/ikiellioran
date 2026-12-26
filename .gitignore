@@ -2,3 +2,4 @@ config.php
 cache/*.json
 cache/*.tmp
 cache/out.js
+cache/out.js.gz

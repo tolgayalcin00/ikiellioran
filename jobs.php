@@ -3,10 +3,20 @@
 if (!defined('IKO')) { http_response_code(403); exit; }
 require_once __DIR__ . '/lib.php';
 require_once __DIR__ . '/kart.php';
+require_once __DIR__ . '/veri.php';
 require_once __DIR__ . '/golge.php';
 require_once __DIR__ . '/gol.php';
 
 /* ================= Zamanı gelen işler ================= */
+/* aynı türden işin yalnızca bir yerde yürümesi: veritabanının adlı kilidi; bağlantı koparsa kendiliğinden açılır */
+function is_yeri($ad, $al = true) {
+  static $K = [];
+  if (!isset($K[$ad])) $K[$ad] = 'iko_' . $ad . '_' . substr(md5(DB_NAME), 0, 12);
+  try {
+    $s = db()->prepare($al ? 'SELECT GET_LOCK(?,0)' : 'SELECT RELEASE_LOCK(?)'); $s->execute([$K[$ad]]); $r = $s->fetchColumn();
+    return !$al || $r === null || (int)$r === 1;
+  } catch (Throwable $e) { return true; }
+}
 function run_due($force = '') {
   $out = [];
   $now = time();
@@ -16,38 +26,47 @@ function run_due($force = '') {
   if (($force === 'gol' || $now - (int)meta('t_gol') >= 45) && lock_get('gol', 120)) {
     meta('t_gol', $now); try { $r = job_gol(); } catch (Throwable $e) { $r = 'gol bildirimi: hata ' . $e->getMessage(); logm($r); } lock_free('gol'); if ($r) $out[] = $r;
   }
-  /* bir kerelik (18 Aralık): ESPN tarih aralığı hatası yüzünden boş geçen sezon ve geçmiş indirmesini baştan başlat */
-  if (meta('espn_fix') !== '1') {
-    foreach (['season_v' => '0', 'hist_pos' => '0', 'hist7_pos' => '0', 'hist_done' => '0', 'hist7_done' => '0', 't_full' => '0', 't_hist' => '0', 'espn_fix' => '1'] as $k => $v) meta($k, $v);
+  /* 26 Aralık hız: aynı anda yalnızca bir kısa (skor) ve bir uzun (veri) iş yürür. Önceden açık her sekme ve cron ayrı bir işi üstlenip
+     sunucunun az sayıdaki işlem hakkını dolduruyordu, o sırada sayfa açmak isteyen bekliyordu. */
+  if (is_yeri('skor')) {
+    // canlı skor: maç saatlerinde sık
+    if ($force === 'live' || ($now - (int)meta('t_live') >= EVERY_LIVE * 60 - 10 && live_window())) {
+      if (lock_get('live', 120)) { meta('t_live', $now); $out[] = job_live(); lock_free('live'); }
+    }
+    /* Mackolik/Sahadan skorları: son 2 gün + bugün, 3 dakikada bir (ESPN'e ulaşılamasa da sonuçlar gelsin) */
+    if (($force === 'mack' || $force === 'live' || $now - (int)meta('t_mack') >= 170) && lock_get('mack', 120)) {
+      meta('t_mack', $now); $out[] = job_mack(); lock_free('mack');
+    }
+    if ($out) veri_kur(); /* sayfayı açan yeni skoru hazır bulsun */
+    is_yeri('skor', false);
   }
-  /* bir kerelik: sezonun maçlarını şut verisiyle yeniden çek */
+  if (!is_yeri('veri')) return $out;
   /* sezon indirmesi kaynak kaynak ve süre sınırlı (yeni eklenen ligler de böylece kendiliğinden iner) */
-  if (meta('season_v') !== '2') { meta('season_lgs', '[]'); meta('season_v', '2'); }
   if (season_todo() && lock_get('full', 300)) { $out[] = job_season(); lock_free('full'); }
-  // canlı skor: maç saatlerinde sık
-  if ($force === 'live' || ($now - (int)meta('t_live') >= EVERY_LIVE * 60 - 10 && live_window())) {
-    if (lock_get('live', 120)) { meta('t_live', $now); $out[] = job_live(); lock_free('live'); }
-  }
+  $reb = false; /* bülten, gereken bütün işler bitince bir kez kurulur */
   $full_due = $force === 'full' || $now - (int)meta('t_full') >= EVERY_FULL * 60 || meta('full_day') !== today();
   $odds_due = $force === 'odds' || $now - (int)meta('t_odds') >= EVERY_ODDS * 60;
   if ($full_due) {
-    if (lock_get('full', 900)) { meta('t_full', $now); $out[] = job_full(); lock_free('full'); $odds_due = true; }
+    if (lock_get('full', 900)) { meta('t_full', $now); $out[] = job_full(false); lock_free('full'); $odds_due = $reb = true; }
   }
   if ($odds_due) {
-    if (lock_get('odds', 300)) { meta('t_odds', $now); $out[] = job_odds(); lock_free('odds'); build_base(); }
+    if (lock_get('odds', 300)) { meta('t_odds', $now); $out[] = job_odds(); lock_free('odds'); $reb = true; }
   }
   /* ilk 11'ler: maça 90 dakika kala ve maç sırasında 10 dakikada bir */
+  $lu = false;
   if (($force === 'lineups' || $now - (int)meta('t_lu') >= 600) && lock_get('lu', 300)) {
-    meta('t_lu', $now); $r = job_lineups(); lock_free('lu'); if ($r) { $out[] = $r; build_base(); }
+    meta('t_lu', $now); $r = job_lineups(); lock_free('lu'); if ($r) { $out[] = $r; $lu = true; }
   }
   /* eski sezonlar (aralarındaki maçlar): bitene kadar 10 dakikada bir küçük parça */
   if (($force === 'hist' || ((meta('hist_done') !== '1' || meta('hist7_done') !== '1') && $now - (int)meta('t_hist') >= 600)) && lock_get('hist', 300)) {
-    meta('t_hist', $now); $out[] = job_hist($force === 'hist' ? 30 : 6); lock_free('hist'); if (meta('hist7_done') === '1') build_base();
+    meta('t_hist', $now); $out[] = job_hist($force === 'hist' ? 30 : 6); lock_free('hist'); if (meta('hist7_done') === '1') $reb = true;
   }
   /* sakat ve cezalılar (API-Football anahtarı varsa): 6 saatte bir */
   if (defined('APIF_KEY') && APIF_KEY && ($force === 'injuries' || $now - (int)meta('t_inj') >= 6 * 3600) && lock_get('inj', 600)) {
-    meta('t_inj', $now); $out[] = job_injuries(); lock_free('inj'); build_base();
+    meta('t_inj', $now); $out[] = job_injuries(); lock_free('inj'); $reb = true;
   }
+  if ($reb) build_base(); elseif ($lu) base_lineups();
+  if ($reb || $lu) veri_kur();
   /* Geçmiş sayfası (23 Aralık): son 20 günün biten maçları, günde bir kez kör olarak yeniden hesaplanır */
   if (($force === 'gecmis' || meta('gecmis_day') !== today()) && lock_get('gecmis', 600)) {
     $r = build_gecmis(); if ($r >= 0) meta('gecmis_day', today()); $out[] = "geçmiş: $r maç"; lock_free('gecmis');
@@ -64,10 +83,7 @@ function run_due($force = '') {
   if (($force === 'kart' || $now - (int)meta('t_kart') >= 1200) && lock_get('kart', 300)) {
     meta('t_kart', $now); try { $r = job_kart(); } catch (Throwable $e) { $r = 'kart sinyal: hata'; logm($r . ' ' . $e->getMessage()); } lock_free('kart'); if ($r) $out[] = $r;
   }
-  /* Mackolik/Sahadan skorları: son 2 gün + bugün, 3 dakikada bir (ESPN'e ulaşılamasa da sonuçlar gelsin) */
-  if (($force === 'mack' || $force === 'live' || $now - (int)meta('t_mack') >= 170) && lock_get('mack', 120)) {
-    meta('t_mack', $now); $out[] = job_mack(); lock_free('mack');
-  }
+  is_yeri('veri', false);
   return $out;
 }
 /* ================= Mackolik (Sahadan ile aynı veri) =================
@@ -75,7 +91,6 @@ function run_due($force = '') {
    ("MS" bitti, dakika, "IY"), [7] ilk yarı skoru "e-d", [12]/[13] maç skoru, [16] saat, [35] tarih, [36] lig bilgisi,
    [37] spor (1 futbol). Kapsadığımız ülkeler ve Avrupa kupaları süzülür, cache/mack.json'a yazılır. */
 const MK_CTRY = ['Türkiye' => 1, 'İngiltere' => 1, 'İspanya' => 1, 'İtalya' => 1, 'Almanya' => 1, 'Fransa' => 1, 'Portekiz' => 1, 'Danimarka' => 1, 'Norveç' => 1, 'ABD' => 1, 'Amerika' => 1, 'Hollanda' => 1, 'Belçika' => 1, 'İskoçya' => 1, 'Avusturya' => 1, 'Yunanistan' => 1, 'Rusya' => 1, 'Suudi Arabistan' => 1, 'Avustralya' => 1, 'Meksika' => 1, 'Arjantin' => 1, 'Brezilya' => 1, 'İsveç' => 1, 'Japonya' => 1, 'Çin' => 1];
-const MK_LIG = ['Süper Lig' => 1, 'TFF 1. Lig' => 1, 'Premier Lig' => 1, 'Championship' => 1, 'LaLiga' => 1, '2.Lig' => 1, 'Serie A' => 1, 'Serie B' => 1, 'Bundesliga' => 1, '2. Bundesliga' => 1, 'Ligue 1' => 1, 'Ligue 2' => 1, 'Süperlig' => 1, '1.Lig' => 1, '1. Lig' => 1, 'MLS' => 1, 'Major League Soccer' => 1, '1. Division' => 1, '1.Division' => 1, 'NordicBet Liga' => 1, '1. Divisjon' => 1, 'OBOS-ligaen' => 1, 'Eliteserien' => 1];
 function mk_url($d) { return 'https://vd.mackolik.com/livedata?date=' . date('d/m/Y', strtotime($d . ' 12:00')); }
 function mk_rows($j, $d) {
   $o = [];
@@ -86,7 +101,6 @@ function mk_rows($j, $d) {
     $ct = $g[1] ?? ''; $lgn = $g[3] ?? '';
     if (!isset(MK_CTRY[$ct]) && !preg_match('/Şampiyonlar|Avrupa|Konferans|UEFA/u', $lgn . ' ' . $ct)) continue;
     if (preg_match('/Kadın|U\d\d|Gençler|Rezerv|Amatör|Basketbol/u', $lgn)) continue;
-    if (false && !isset(MK_LIG[$lgn]) && !preg_match('/Şampiyonlar|Avrupa|Konferans|UEFA|Kupa|Cup|Copa|Pokal|Coupe|Taça|Coppa/u', $lgn)) continue;
     $code = (int)$r[5]; $tx = trim((string)$r[6]);
     $st = ($tx === 'MS' || $code === 4) ? 'post' : (in_array($code, [1, 3, 5, 20], true) || $tx === 'IY' || $tx === 'UZ' ? 'in' : (in_array($code, [0, 12], true) ? 'pre' : 'x'));
     if ($st === 'x') continue;
@@ -102,6 +116,7 @@ function mk_rows($j, $d) {
 }
 function job_mack() {
   $all = []; $ok = 0; $bad = [];
+  http_prefetch(array_map(function ($n) { return mk_url(addday(today(), $n)); }, [-2, -1, 0, 1]), 30);
   foreach ([addday(today(), -2), addday(today(), -1), today()] as $d) {
     $j = http_json(mk_url($d), 30);
     if (!$j || !isset($j['m'])) { $bad[] = $d; continue; }
@@ -244,17 +259,19 @@ function live_window() {
 }
 
 /* ================= Fikstür ve sonuçlar ================= */
-function job_full() {
+function job_full($kur = true) {
   @set_time_limit(600);
   $from = date('Ymd', strtotime(addday(today(), -11))); $to = date('Ymd', strtotime(addday(today(), 5)));
   $bad = []; $n = 0;
-  foreach (all_sources() as $lg => $src) {
-    $r = pull($lg, $src, $from, $to);
-    if ($r < 0) $bad[] = $lg; else $n += $r;
+  foreach (array_chunk(all_sources(), 6, true) as $S) {
+    espn_prefetch($S, $from, $to);
+    foreach ($S as $lg => $src) { $r = pull($lg, $src, $from, $to); if ($r < 0) $bad[] = $lg; else $n += $r; }
   }
   if (meta('xg_day') !== today()) job_xg();
   meta('full_day', today());
-  build_base();
+  /* bir günden eski oturum dosyaları (oturum_hizli) */
+  foreach (glob(__DIR__ . '/cache/ot-*.json') ?: [] as $f) if ((int)@filemtime($f) < time() - 86400) @unlink($f);
+  if ($kur) build_base();
   $m = "full: $n maç" . ($bad ? ' · alınamayan: ' . implode(',', $bad) . (!empty($GLOBALS['HTTP_ERR']) ? ' · hata: ' . $GLOBALS['HTTP_ERR'] : '') : '');
   logm($m);
   return $m;
@@ -329,10 +346,9 @@ function job_live() {
   $s->execute([$now - 30 * 3600, $now + 10 * 60]);
   $src = all_sources(); $n = 0;
   $d1 = gmdate('Ymd', $now - 32 * 3600); $d2 = gmdate('Ymd', $now + 3600);
-  foreach ($s->fetchAll(PDO::FETCH_COLUMN) as $lg) {
-    if (!isset($src[$lg])) continue;
-    $r = pull($lg, $src[$lg], $d1, $d2);
-    if ($r > 0) $n += $r;
+  foreach (array_chunk(array_intersect_key($src, array_flip($s->fetchAll(PDO::FETCH_COLUMN))), 6, true) as $S) {
+    espn_prefetch($S, $d1, $d2);
+    foreach ($S as $lg => $sv) { $r = pull($lg, $sv, $d1, $d2); if ($r > 0) $n += $r; }
   }
   meta('t_live_ok', $now);
   return "live: $n";
@@ -837,12 +853,20 @@ function build_base() {
   @mkdir(__DIR__ . '/cache', 0755, true);
   file_put_contents(__DIR__ . '/cache/base.json.tmp', json_encode($out, JSON_UNESCAPED_UNICODE));
   rename(__DIR__ . '/cache/base.json.tmp', __DIR__ . '/cache/base.json');
-  @unlink(__DIR__ . '/cache/out.js');
   // eski kayıtları temizle (40 günden eski tahmin ve oranlar)
   db()->prepare('DELETE FROM preds WHERE ts<?')->execute([$now - 400 * 86400]);
   /* gizli deneme (25 Aralık): yeni modelin tahminleri kaydedilir; hata verirse site etkilenmez */
   try { golge_yaz($G, $GP, $HHM, $byT, $pk); } catch (Throwable $e) { logm('golge: ' . $e->getMessage()); }
   return count($out['m']);
+}
+
+/* yeni ilk 11'ler gelince bülten baştan kurulmaz, yalnızca bu bölümü yenilenir (26 Aralık hız) */
+function base_lineups() {
+  $f = __DIR__ . '/cache/base.json'; $B = json_decode(@file_get_contents($f), true);
+  if (empty($B['m'])) { build_base(); return; }
+  $ids = array_flip(array_column($B['m'], 'id')); $B['lu'] = [];
+  foreach (db()->query('SELECT id,j FROM lineups') as $r) if (isset($ids[$r['id']])) $B['lu'][$r['id']] = json_decode($r['j'], true);
+  file_put_contents($f . '.tmp', json_encode($B, JSON_UNESCAPED_UNICODE)); rename($f . '.tmp', $f);
 }
 
 /* ================= Geçmiş (23 Aralık) =================
@@ -1117,11 +1141,12 @@ function job_lineups() {
   $s = db()->prepare("SELECT g.id,g.lg FROM games g LEFT JOIN lineups l ON l.id=g.id WHERE g.id LIKE 'e%' AND g.ts BETWEEN ? AND ? AND (l.id IS NULL OR (g.st<>'post' AND l.upd < ?))");
   $s->execute([$now - 3 * 3600, $now + 90 * 60, $now - 1800]);
   $q = db()->prepare('INSERT INTO lineups(id,j,upd) VALUES(?,?,?) ON DUPLICATE KEY UPDATE j=VALUES(j),upd=VALUES(upd)');
-  $n = 0; $c = 0;
-  foreach ($s->fetchAll() as $g) {
-    if (!isset($src[$g['lg']]) || ext_src($src[$g['lg']])) continue;
-    if (++$c > 25) break;
-    $j = http_json('https://site.api.espn.com/apis/site/v2/sports/soccer/' . $src[$g['lg']] . '/summary?event=' . substr($g['id'], 1));
+  $n = 0;
+  $url = function ($g) use ($src) { return 'https://site.api.espn.com/apis/site/v2/sports/soccer/' . $src[$g['lg']] . '/summary?event=' . substr($g['id'], 1); };
+  $L25 = array_slice(array_values(array_filter($s->fetchAll(), function ($g) use ($src) { return isset($src[$g['lg']]) && !ext_src($src[$g['lg']]); })), 0, 25);
+  foreach ($L25 as $i => $g) {
+    if ($i % 6 === 0) http_prefetch(array_map($url, array_slice($L25, $i, 6)));
+    $j = http_json($url($g));
     if (!$j || empty($j['rosters'])) continue;
     $L = [];
     foreach ($j['rosters'] as $R) {
