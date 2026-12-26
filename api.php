@@ -207,12 +207,12 @@ try {
     }
     case 'golac': {
       $u = $user(); if (!$u) { out(['ok' => false, 'err' => 'oturum']); break; }
-      out(gol_ac((int)$u['id'], $tok, $in['e'] ?? null, !empty($in['yeni'])));
+      out(gol_ac((int)$u['id'], $tok, $in['e'] ?? null, (int)($in['t'] ?? (empty($in['yeni']) ? 0 : 1)) & 7));
       break;
     }
     case 'golkapat': {
       $u = $user(); if (!$u) { out(['ok' => false, 'err' => 'oturum']); break; }
-      out(gol_kapat($in['e'] ?? ''));
+      out(gol_kapat($in['e'] ?? '', (int)($in['t'] ?? 7) & 7));
       break;
     }
     case 'rename': {

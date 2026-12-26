@@ -4629,4 +4629,5 @@ html .pane .sdlg .pv { padding-bottom: 0; }
 }
 /* gol bildirimi düğmesi (26 Aralık): "Nasıl?" ile aynı satırda */
 html .ibtn:has(~ .golb) { vertical-align: middle; margin: 6px 0 8px !important; }
+html h2 + .golb, html .pgt + .golb { margin-left: 0 !important; }
 html .golb { vertical-align: middle; margin: 6px 0 8px 4px !important; min-height: 28px; padding: 3px 11px 3px 8px; font-size: 12px; }
