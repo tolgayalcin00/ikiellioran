@@ -58,16 +58,16 @@ function mac_sonuc($L) {
   $R = []; $var = [];
   $put = function ($id, $g) use (&$R) {
     $x = json_decode($g['x'] ?: '{}', true) ?: [];
-    $R[$id] = ['gid' => $g['id'], 's' => [(int)$g['hs'], (int)$g['as_']], 'ht' => ht_of($x, $g['hs'], $g['as_'])];
+    $R[$id] = ['gid' => $g['id'], 'ts' => (int)$g['ts'], 'h' => $g['home'], 'a' => $g['away'], 's' => [(int)$g['hs'], (int)$g['as_']], 'ht' => ht_of($x, $g['hs'], $g['as_'])];
   };
   foreach (array_chunk(array_map('strval', array_keys($ids)), 400) as $C) {
-    $s = db()->prepare('SELECT id,hs,as_,st,x FROM games WHERE id IN (' . implode(',', array_fill(0, count($C), '?')) . ')'); $s->execute($C);
+    $s = db()->prepare('SELECT id,ts,home,away,hs,as_,st,x FROM games WHERE id IN (' . implode(',', array_fill(0, count($C), '?')) . ')'); $s->execute($C);
     foreach ($s as $g) { $var[$g['id']] = 1; if ($g['st'] === 'post' && $g['hs'] !== null && $g['as_'] !== null) $put($g['id'], $g); }
   }
   foreach ($ids as $id => $l) {
     $t = strtotime(($l['g'] ?? '') . ' 12:00');
     if (isset($var[$id]) || !$t || $t > time() || empty($l['h']) || empty($l['a'])) continue;
-    $s = db()->prepare("SELECT id,home,away,hs,as_,x FROM games WHERE st='post' AND hs IS NOT NULL AND as_ IS NOT NULL AND ts BETWEEN ? AND ?"); $s->execute([$t - 4 * 86400, $t + 4 * 86400]);
+    $s = db()->prepare("SELECT id,ts,home,away,hs,as_,x FROM games WHERE st='post' AND hs IS NOT NULL AND as_ IS NOT NULL AND ts BETWEEN ? AND ?"); $s->execute([$t - 4 * 86400, $t + 4 * 86400]);
     $h = toks($l['h']); $a = toks($l['a']); $E = [];
     foreach ($s as $g) if (cover($h, toks($g['home'])) >= 0.5 && cover($a, toks($g['away'])) >= 0.5) $E[] = $g;
     if (count($E) === 1) $put($id, $E[0]);
@@ -128,4 +128,61 @@ function kupon_paylas($uid, $cid, $d) {
   db()->prepare('INSERT INTO kuponlar(id,uid,g,created,j) VALUES(?,?,?,?,?) ON DUPLICATE KEY UPDATE g=VALUES(g),created=VALUES(created),j=VALUES(j),r=NULL')
     ->execute([$id, $uid, $c['g'], time(), json_encode($c, JSON_UNESCAPED_UNICODE)]);
   return ['ok' => true, 'id' => $id];
+}
+/* 26 Aralık: üyelerin son 48 saatte tutan kupon, favori bahis ve favori maç sinyalleri (siteye girişteki alt uyarı).
+   Tarayıcının yazdığı sonuca bakılmaz, hepsi games tablosundaki skorla hesaplanır; maç başladıktan sonra eklenen kayıt sayılmaz.
+   Takım adları da games tablosundan alınır, kupona yazılan ad ve yatırım tutarı gösterilmez. Kart ve korner seçenekleri kupon_tuttu'da
+   sonuçsuz kaldığı için burada hiç çıkmaz. Sonuç 3 dakika saklanır. */
+function tutanlar() {
+  $f = __DIR__ . '/cache/tutan.json';
+  if (is_file($f) && time() - filemtime($f) < 180 && is_array($c = json_decode((string)@file_get_contents($f), true))) return $c;
+  $min = time() - 48 * 3600;
+  $days = []; for ($i = 0; $i < 4; $i++) $days[] = date('Y-m-d', time() - $i * 86400);
+  $s = db()->prepare('SELECT id,name,data FROM users WHERE ' . implode(' OR ', array_fill(0, count($days), 'data LIKE ?')));
+  $s->execute(array_map(function ($d) { return '%"g":"' . $d . '"%'; }, $days));
+  /* aday: [üye no, üye adı, tür, eklenme (sn), seçimler, oran] */
+  $C = []; $ids = [];
+  $leg = function ($id, $x, $k) {
+    foreach (['g', 'h', 'a'] as $z) if (!is_string($x[$z] ?? null)) return null;
+    if (!is_string($k) || !preg_match('/^[a-z0-9\-]{2,40}$/', (string)$id) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $x['g'])) return null;
+    $o = $x['o'] ?? null;
+    return ['id' => (string)$id, 'g' => $x['g'], 'h' => $x['h'], 'a' => $x['a'], 'k' => $k, 'o' => is_numeric($o) && $o > 1 && $o < 1000 ? (float)$o : null];
+  };
+  $add = function ($u, $t, $at, $L) use (&$C, &$ids, $days) {
+    if (!$L || in_array(null, $L, true) || !is_numeric($at) || !in_array(max(array_column($L, 'g')), $days, true)) return;
+    $C[] = [$u['id'], $u['name'], $t, (int)($at / 1000), $L];
+    foreach ($L as $l) $ids[$l['id']] = $l;
+  };
+  foreach ($s as $u) {
+    $d = json_decode($u['data'], true); if (!is_array($d)) continue;
+    foreach (['coupons', 'bets', 'matches'] as $z) if (!is_array($d[$z] ?? null)) $d[$z] = [];
+    foreach ($d['coupons'] as $c) {
+      if (!is_array($c) || !is_array($c['legs'] ?? null)) continue;
+      $L = []; foreach ($c['legs'] as $l) $L[] = is_array($l) ? $leg($l['id'] ?? '', $l, $l['k'] ?? null) : null;
+      $add($u, 'k', $c['at'] ?? null, $L);
+    }
+    foreach ($d['bets'] as $b) if (is_array($b)) $add($u, 'm', $b['at'] ?? null, [$leg($b['id'] ?? '', $b, $b['k'] ?? null)]);
+    foreach ($d['matches'] as $id => $m) if (is_array($m) && is_array($m['sig'] ?? null)) $add($u, 'm', $m['at'] ?? null, [$leg($id, $m, $m['sig']['k'] ?? null)]);
+  }
+  $G = $ids ? mac_sonuc(array_values($ids)) : [];
+  $R = [];
+  foreach ($C as $c) {
+    list($uid, $n, $t, $at, $L) = $c; $o = 1.0; $son = 0;
+    foreach ($L as $l) {
+      $g = $G[$l['id']] ?? null;
+      if (!$g || $at >= $g['ts'] || kupon_tuttu($l['k'], $g['s'][0], $g['s'][1], $g['ht']) !== true) continue 2;
+      $son = max($son, $g['ts']); $o = $o && $l['o'] ? $o * $l['o'] : null;
+    }
+    if ($son < $min) continue;
+    $r = ['n' => $n, 't' => $t, 'ts' => $son, 'o' => $o ? round($o, 2) : null];
+    if ($t === 'k') { $r['nm'] = count($L); $key = $uid . 'k' . implode(',', array_map(function ($l) { return $l['id'] . '~' . $l['k']; }, $L)); }
+    else { $g = $G[$L[0]['id']]; $r += ['id' => $L[0]['id'], 'h' => $g['h'], 'a' => $g['a'], 'k' => $L[0]['k'], 's' => $g['s'][0] . '-' . $g['s'][1]]; $key = $uid . 'm' . $L[0]['id'] . '~' . $L[0]['k']; }
+    if (!isset($R[$key]) || ($r['o'] && !$R[$key]['o'])) $R[$key] = $r;
+  }
+  $R = array_values($R);
+  /* önce kuponlar, sonra en yeni maçlar */
+  usort($R, function ($a, $b) { return $a['t'] !== $b['t'] ? ($a['t'] === 'k' ? -1 : 1) : $b['ts'] - $a['ts']; });
+  $R = ['n' => count($R), 'l' => array_slice($R, 0, 3)];
+  if (@file_put_contents(__DIR__ . '/cache/tutan.tmp.json', json_encode($R, JSON_UNESCAPED_UNICODE)) !== false) @rename(__DIR__ . '/cache/tutan.tmp.json', $f);
+  return $R;
 }

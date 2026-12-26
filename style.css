@@ -4594,3 +4594,16 @@ html .ahd h1 { flex: 1 1 auto; min-width: 0; }
 html .w:has(> .back) { display: flow-root; }
 html .mh .back { background: none !important; border: 0 !important; }
 @media (max-width: 385px) { html .mh .c { padding: 0 34px 0 70px; font-size: 11.5px; } }
+/* 26 Aralık: girişte üyelerin tutan kupon ve maçları (app.js tutanToast); kupon kutusu açılırsa onun altında kalır */
+.ttn { position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 59; box-sizing: border-box; width: min(420px, calc(100% - 20px)); padding: 6px 38px 6px 6px; border-radius: 14px; border: 1px solid var(--line2); background: var(--card); color: var(--ink); box-shadow: 0 8px 24px rgba(0, 0, 0, .22); opacity: 0; transform: translate(-50%, 16px); transition: opacity .25s, transform .25s; }
+.ttn.on { opacity: 1; transform: translate(-50%, 0); }
+.ttn ul { list-style: none; margin: 0; padding: 0; }
+.ttn li > * { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; align-items: center; width: 100%; padding: 5px 6px; border: 0; border-radius: 9px; background: none; color: inherit; font: inherit; font-size: 14px; line-height: 1.3; text-align: left; }
+.ttn li > button { cursor: pointer; }
+.ttn li > button:hover { background: var(--hover); }
+.ttn li i { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--wbg); color: var(--wtx); font-style: normal; font-size: 12px; font-weight: 800; }
+.ttn li > * > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ttn small { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: var(--soft); }
+.ttn p { margin: 0; padding: 1px 6px 4px 36px; font-size: 12px; color: var(--soft); }
+.ttn .ttx { position: absolute; right: 2px; top: 2px; width: 36px; height: 36px; border: 0; background: none; color: var(--soft); font-size: 20px; line-height: 1; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .ttn { transition: none; } }

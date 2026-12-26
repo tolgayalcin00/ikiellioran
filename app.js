@@ -987,7 +987,42 @@ ${hpSec}${tpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}$
     d.querySelector(".a2tx").onclick = close;
     d.querySelector(".a2tb").addEventListener("click", () => setTimeout(close, 50));
   }
-  setTimeout(a2Toast, 1200);
+  /* 26 Aralık: siteye girince üyelerin son 48 saatte tutan kupon ve maçları altta uyarı olarak çıkar; 10 saniye sonra kaybolur, sayaç ya da çubuk yok.
+     "Uygulamayı yükle" bildirimi üst üste binmesin diye bundan sonra gelir. */
+  function tutanToast(j) {
+    const L = Array.isArray(j && j.l) ? j.l : [];
+    if (!L.length) return a2Toast();
+    const d = document.createElement("div"),
+      od = (x) => (x.o ? ` · oran <span class="num">${oddf(+x.o)}</span>` : "");
+    d.className = "ttn";
+    d.setAttribute("role", "status");
+    d.innerHTML = `<ul>${L.map((x) => {
+      const t = x.t == "k",
+        m = !t && macBul(x.id),
+        ic = `<i aria-hidden="true">✓</i><span><b>${esc(x.n)}</b> · ${t ? "kupon" : esc(mkName(x.k))} tuttu<small>${t ? `${+x.nm} maç` : `${esc(x.h)} <span class="num">${esc(x.s)}</span> ${esc(x.a)}`}${od(x)}</small></span>`;
+      return `<li>${m ? `<button type="button" data-tm="${esc(m.id)}">${ic}</button>` : `<div>${ic}</div>`}</li>`;
+    }).join("")}</ul>${j.n > L.length ? `<p>ve ${j.n - L.length} tutan daha</p>` : ""}<button type="button" class="ttx" aria-label="Kapat">×</button>`;
+    const kb = document.getElementById("kbar");
+    if (kb && !kb.hidden) d.style.bottom = `calc(${kb.offsetHeight + 20}px + env(safe-area-inset-bottom))`;
+    document.body.appendChild(d);
+    requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add("on")));
+    const tm = setTimeout(close, 10000);
+    function close() {
+      clearTimeout(tm);
+      d.classList.remove("on");
+      setTimeout(() => (d.remove(), a2Toast()), 300);
+    }
+    d.querySelector(".ttx").onclick = close;
+    d.querySelectorAll("[data-tm]").forEach((b) => (b.onclick = () => (close(), go("mac-" + b.dataset.tm))));
+  }
+  setTimeout(
+    () =>
+      fetch("api.php?a=tutan", { cache: "no-store" })
+        .then((r) => r.json())
+        .catch(() => null)
+        .then(tutanToast),
+    1000,
+  );
 
   /* Alt bilgi — 23 Aralık: en sade hâl; üst menüde olan bağlantılar tekrar edilmez */
   const footHTML = () => `<footer class="ft ft3">

@@ -32,9 +32,11 @@ try {
     out(['ok' => true]); exit;
   }
   /* içerik yalnızca giriş yapana (26 Aralık) */
-  if (in_array($a, ['kuponlar', 'sonuc', 'kart', 'kartmac', 'gecmis'], true) && !oturum_var()) { out(['ok' => false, 'err' => 'oturum'], 401); exit; }
+  if (in_array($a, ['kuponlar', 'tutan', 'sonuc', 'kart', 'kartmac', 'gecmis'], true) && !oturum_var()) { out(['ok' => false, 'err' => 'oturum'], 401); exit; }
   /* paylaşılan kuponlar (26 Aralık) */
   if ($a === 'kuponlar') { out(['l' => kupon_liste()]); exit; }
+  /* üyelerin son 48 saatte tutanları: girişteki alt uyarı (26 Aralık) */
+  if ($a === 'tutan') { out(tutanlar()); exit; }
   /* bültenden düşmüş maçların sonucu: profildeki açık kupon ve bahisler için (26 Aralık) */
   if ($a === 'sonuc') {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') { out(['ok' => false], 405); exit; }
