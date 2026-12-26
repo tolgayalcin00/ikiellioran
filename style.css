@@ -3902,7 +3902,7 @@ body.kupon { padding-bottom: 86px; }
 .kact { display: flex; gap: 8px; margin-top: 12px; }
 .kact .pgo { flex: 1; min-height: 46px; border-radius: 999px; border: 0; font: inherit; font-weight: 800; font-size: 15px; cursor: pointer; }
 .kact .lbd { min-height: 46px; background: var(--sum2); color: #FFFFFF; border: 0; }
-#ktoast { position: fixed; left: 50%; top: max(12px, env(safe-area-inset-top)); transform: translate(-50%, -20px); max-width: calc(100% - 32px); white-space: nowrap; box-shadow: 0 6px 18px rgba(0, 0, 0, .2); z-index: 70; padding: 10px 16px; border-radius: 999px; background: var(--ink); color: var(--bg); font-weight: 700; font-size: 13.5px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+#ktoast { position: fixed; left: 50%; top: max(12px, env(safe-area-inset-top)); transform: translate(-50%, -20px); width: max-content; max-width: calc(100% - 32px); text-align: center; box-shadow: 0 6px 18px rgba(0, 0, 0, .2); z-index: 70; padding: 10px 16px; border-radius: 999px; background: var(--ink); color: var(--bg); font-weight: 700; font-size: 13.5px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
 #ktoast.on { opacity: 1; transform: translate(-50%, 0); }
 @media (prefers-reduced-motion: reduce) { #ktoast { transition: none; } }
 .srw .ska { cursor: copy; white-space: nowrap; }
@@ -4627,3 +4627,6 @@ html .pane .sdlg .pv { padding-bottom: 0; }
   .gsl li { grid-template-columns: 84px minmax(0, 1fr); }
   .gsl { font-size: 14px; }
 }
+/* gol bildirimi düğmesi (26 Aralık): "Nasıl?" ile aynı satırda */
+html .ibtn:has(~ .golb) { vertical-align: middle; margin: 6px 0 8px !important; }
+html .golb { vertical-align: middle; margin: 6px 0 8px 4px !important; min-height: 28px; padding: 3px 11px 3px 8px; font-size: 12px; }

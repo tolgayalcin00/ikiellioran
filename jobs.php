@@ -4,6 +4,7 @@ if (!defined('IKO')) { http_response_code(403); exit; }
 require_once __DIR__ . '/lib.php';
 require_once __DIR__ . '/kart.php';
 require_once __DIR__ . '/golge.php';
+require_once __DIR__ . '/gol.php';
 
 /* ================= Zamanı gelen işler ================= */
 function run_due($force = '') {
@@ -11,6 +12,10 @@ function run_due($force = '') {
   $now = time();
   if ((int)meta('installed') !== 1) return ['kurulum bitmedi'];
   migrate();
+  /* gol bildirimi (26 Aralık): uzun işleri beklemesin diye en başta; cron dakikada bir çağırırsa goller 1-2 dakikada gider */
+  if (($force === 'gol' || $now - (int)meta('t_gol') >= 45) && lock_get('gol', 120)) {
+    meta('t_gol', $now); try { $r = job_gol(); } catch (Throwable $e) { $r = 'gol bildirimi: hata ' . $e->getMessage(); logm($r); } lock_free('gol'); if ($r) $out[] = $r;
+  }
   /* bir kerelik (18 Aralık): ESPN tarih aralığı hatası yüzünden boş geçen sezon ve geçmiş indirmesini baştan başlat */
   if (meta('espn_fix') !== '1') {
     foreach (['season_v' => '0', 'hist_pos' => '0', 'hist7_pos' => '0', 'hist_done' => '0', 'hist7_done' => '0', 't_full' => '0', 't_hist' => '0', 'espn_fix' => '1'] as $k => $v) meta($k, $v);

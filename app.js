@@ -482,6 +482,7 @@
       return `<section class="bnk tipb"><div class="bnh"><h2>${h}</h2><span>${X.length} öneri${O.length ? ` · ort. oran <b class="num">${oddf(O.reduce((t, x) => t + x.o, 0) / O.length)}</b>` : ""}</span></div>${sgHead(st, id, "Tarih")}<ol class="sgo2">${sgSort(X, st, (x) => ({ m: x.m, p: x.p, o: x.o, t: (x.m.g || DAY.today) + (x.m.t || "") })).map(row).join("")}</ol></section>`;
     };
     app.innerHTML = `<div class="w"><button class="back" id="bk">← Bülten</button><h1 class="pgt">Editör tercihleri</h1><p class="sint">Editörün seçtiği maçlar ve tercihleri. Önce oynanacak maçlar, altında sonuçlananlar.</p>
+${golBtn()}
 <div class="agrid">${[[L.length, "öneri"], [done.length ? won + "/" + done.length : "—", "tutan"], [done.length ? "%" + Math.round((won / done.length) * 100) : "—", "isabet"]].map(([v, l]) => `<div class="pt"><b class="num">${v}</b><span>${l}</span></div>`).join("")}</div>
 ${L.length ? box("tip", "Bekleyen", L.filter((x) => !done.includes(x))) + box("tipf", "Sonuçlanan", done) : '<p class="emptyp">Henüz editör önerisi yok.</p>'}${footHTML()}</div>`;
     document.getElementById("bk").onclick = () => goBack();
@@ -894,7 +895,7 @@ ${hpSec}${tpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}$
     dots: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg>',
     add: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',
   };
-  function a2Guide() {
+  function a2Guide(why) {
     const sv = +((UA.match(/Version\/(\d+)/) || [])[1] || 0),
       CHR = /CriOS|FxiOS|EdgiOS/.test(UA),
       PAD = /iPad/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1),
@@ -907,7 +908,7 @@ ${hpSec}${tpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}$
         : [[ICO.share, `${CHR || PAD ? "Üstteki" : "Alttaki"} <b>Paylaş</b> simgesine dokun.`], [ICO.add, `Listeyi kaydır, <b>Ana Ekrana Ekle</b>'ye dokun.`], [ICO.add, `Sağ üstteki <b>Ekle</b>'ye dokun.`]];
     const d = document.createElement("div");
     d.className = "a2g a2g-" + pos;
-    d.innerHTML = `<div class="a2gc" role="dialog" aria-modal="true" aria-labelledby="a2gt"><div class="a2h"><img src="icon-192.png?v=7" alt="" width="40" height="40"><h2 id="a2gt">Ana ekrana ekle</h2><button type="button" class="a2c" aria-label="Kapat">×</button></div><p class="a2gs">iPhone'da ekleme ${CHR ? "tarayıcının paylaş menüsünden" : "Safari'nin menüsünden"} yapılıyor; 3 dokunuş:</p><ol>${st
+    d.innerHTML = `<div class="a2gc" role="dialog" aria-modal="true" aria-labelledby="a2gt"><div class="a2h"><img src="icon-192.png?v=7" alt="" width="40" height="40"><h2 id="a2gt">Ana ekrana ekle</h2><button type="button" class="a2c" aria-label="Kapat">×</button></div><p class="a2gs">${why ? why + " " : ""}iPhone'da ekleme ${CHR ? "tarayıcının paylaş menüsünden" : "Safari'nin menüsünden"} yapılıyor; 3 dokunuş:</p><ol>${st
       .map((x, i) => `<li><span class="a2gi">${x[0]}</span><span><small>${i + 1}</small>${x[1]}</span></li>`)
       .join("")}</ol><button type="button" class="a2ok">Anladım</button></div><div class="a2ga" aria-hidden="true"><span class="a2gb">${pos == "br" || INAPP ? ICO.dots : ICO.share}</span><span class="a2gr">${pos == "tr" ? "↑" : "↓"}</span></div>`;
     const close = () => d.remove();
@@ -962,7 +963,7 @@ ${hpSec}${tpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}$
       } catch (er) {}
     } else a2Sheet();
   });
-  if ("serviceWorker" in navigator && location.protocol == "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+  if ("serviceWorker" in navigator && location.protocol == "https:") navigator.serviceWorker.register("sw.js?v=2").catch(() => {});
   /* 24 Aralık: siteye girişte 10 saniyelik "Uygulamayı yükle" bildirimi (telefonda, ekrandan açılmadıysa; oturum başına bir kez).
      Android/Chrome'da dokununca tarayıcının yükleme onayı hemen açılır; iPhone'da tarayıcı buna izin vermediği için adımlar gösterilir. */
   function a2Toast() {
@@ -4246,7 +4247,68 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
   const legP = (m, k) => (SIDEK.has(k) ? sideP(m)[k] : /^(Üst|Alt) \d/.test(k) ? pOf(goalPred(m), k) : k == "KG Var" ? kgP(m) : k == "KG Yok" ? 1 - kgP(m) : null);
   const kupSave = () => lsS(KPK, JSON.stringify(KUP));
   let kupOpen = false;
-  function kupToast(t) {
+  /* ===== Gol bildirimi (26 Aralık) =====
+     Öneriler sayfasındaki düğme bu cihazın bildirimini açar, kapatır. iPhone yalnızca ana ekrana eklenmiş uygulamada izin verir. */
+  let GOLS = null; /* bu cihazın aboneliği */
+  const GOLV = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  const golBtn = () => {
+    if (!GOLV && !IOS) return "";
+    return `<button class="kfav golb${GOLS ? " on" : ""}" type="button" data-gol aria-pressed="${!!GOLS}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg><span>${GOLS ? "Gol bildirimi açık" : "Gol bildirimini aç"}</span></button>`;
+  };
+  const golPaint = () => document.querySelectorAll("[data-gol]").forEach((b) => (b.outerHTML = golBtn()));
+  async function golToggle(b) {
+    if (!GOLV) {
+      if (STANDALONE()) kupToast("Bildirim için iOS 16.4 ve üstü gerekir", 5000);
+      else a2Guide("Bildirim yalnızca ana ekrana eklenen uygulamada çalışır. Ekledikten sonra oradan aç ve Öneriler'de bu düğmeye yeniden dokun.");
+      return;
+    }
+    b.disabled = true;
+    try {
+      if (GOLS) {
+        const e = GOLS.endpoint;
+        await GOLS.unsubscribe();
+        GOLS = null;
+        await api("golkapat", { e });
+        kupToast("Gol bildirimi kapandı");
+      } else {
+        if ((await Notification.requestPermission()) != "granted") return kupToast("Bildirim izni kapalı. Telefonun ayarlarından ikiellioran için aç.", 5000);
+        const k = await api("golkey", {});
+        if (!k.ok) return k.err == "oturum" ? oturumBitti() : kupToast(k.msg || "Bildirim açılamadı", 4000);
+        const reg = await navigator.serviceWorker.ready,
+          s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(atob(k.k.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)) }),
+          j = await api("golac", { e: s.endpoint, yeni: 1 });
+        if (!j.ok) {
+          await s.unsubscribe();
+          return kupToast(j.msg || "Bildirim açılamadı", 4000);
+        }
+        GOLS = s;
+        kupToast(j.gitti ? "Açıldı, deneme bildirimi yolda" : "Açıldı, ama deneme bildirimi gönderilemedi", 4000);
+      }
+    } catch (er) {
+      kupToast("Bildirim ayarı değiştirilemedi, yeniden dene", 4000);
+    } finally {
+      b.disabled = false;
+      golPaint();
+    }
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-gol]");
+    if (b) golToggle(b);
+  });
+  if (GOLV) {
+    navigator.serviceWorker.addEventListener("message", (e) => e.data && e.data.git && (location.hash = e.data.git));
+    /* yeniden giriş yapıldıysa cihaz yeni oturuma bağlanır */
+    navigator.serviceWorker.ready
+      .then((r) => r.pushManager.getSubscription())
+      .then((s) => {
+        if (!s || Notification.permission != "granted") return;
+        GOLS = s;
+        golPaint();
+        if (TOK) return api("golac", { e: s.endpoint });
+      })
+      .catch(() => {});
+  }
+  function kupToast(t, ms) {
     let e = document.getElementById("ktoast");
     if (!e) {
       e = document.createElement("div");
@@ -4257,7 +4319,7 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
     e.textContent = t;
     e.classList.add("on");
     clearTimeout(e._t);
-    e._t = setTimeout(() => e.classList.remove("on"), 1800);
+    e._t = setTimeout(() => e.classList.remove("on"), ms || 1800);
   }
   function kupToggle(key) {
     const i0 = key.indexOf("~"),
