@@ -477,8 +477,9 @@
     };
     const box = (id, h, X) => {
       if (!X.length) return "";
-      const st = sgState(id);
-      return `<section class="bnk tipb"><div class="bnh"><h2>${h}</h2><span>${X.length} öneri</span></div>${sgHead(st, id, "Tarih")}<ol class="sgo2">${sgSort(X, st, (x) => ({ m: x.m, p: x.p, o: x.o, t: (x.m.g || DAY.today) + (x.m.t || "") })).map(row).join("")}</ol></section>`;
+      const st = sgState(id),
+        O = X.filter((x) => x.o > 1.001); /* oranı olmayan öneri ortalamaya girmez */
+      return `<section class="bnk tipb"><div class="bnh"><h2>${h}</h2><span>${X.length} öneri${O.length ? ` · ort. oran <b class="num">${oddf(O.reduce((t, x) => t + x.o, 0) / O.length)}</b>` : ""}</span></div>${sgHead(st, id, "Tarih")}<ol class="sgo2">${sgSort(X, st, (x) => ({ m: x.m, p: x.p, o: x.o, t: (x.m.g || DAY.today) + (x.m.t || "") })).map(row).join("")}</ol></section>`;
     };
     app.innerHTML = `<div class="w"><button class="back" id="bk">← Bülten</button><h1 class="pgt">Editör tercihleri</h1><p class="sint">Editörün seçtiği maçlar ve tercihleri. Önce oynanacak maçlar, altında sonuçlananlar.</p>
 <div class="agrid">${[[L.length, "öneri"], [done.length ? won + "/" + done.length : "—", "tutan"], [done.length ? "%" + Math.round((won / done.length) * 100) : "—", "isabet"]].map(([v, l]) => `<div class="pt"><b class="num">${v}</b><span>${l}</span></div>`).join("")}</div>
