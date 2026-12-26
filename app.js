@@ -1988,11 +1988,11 @@ ${(() => {
   let FLAT = false; /* düz (lige göre gruplanmamış) listede satırda lig adı yazılır */
   /* 22 Aralık: bülten satırı sinyal satırıyla aynı görünümde — maçın en olası gol seçeneği */
   /* 26 Aralık: sinyal listesinde duran tercih günün maçlarında tekrar yazılmaz; maç tercihsiz satır olarak kalır */
-  /* aynı gün: tercih yalnızca %60 ve üstündeyse yazılır */
-  const BULMIN = 0.6;
+  /* aynı gün: en yüksek tercihi ekranda %60 ve altı yazacak maçlar Tüm maçlar listesine girmez (aramada bulunur) */
+  const bulVar = (m) => Math.round(rowPick(m).p * 100) > 60;
   function bulPick(m) {
     const pk = rowPick(m);
-    return pk.p < BULMIN - 1e-9 || listSigs(m).some((x) => x.k == pk.k) ? null : pk;
+    return listSigs(m).some((x) => x.k == pk.k) ? null : pk;
   }
   function bulRow(m) {
     const pk = bulPick(m);
@@ -2188,7 +2188,8 @@ ${(() => {
     /* 24 Aralık: filtre çubuğu yok; sıralama sütun başlıklarından */
     const bs = sgState("bul");
     FLAT = true;
-    const BL = sgSort(DM, bs, (m) => {
+    const BM = DM.filter(bulVar);
+    const BL = sgSort(BM, bs, (m) => {
       const pk = bulPick(m);
       return pk ? { m, p: pk.p, o: iddO(m, pk.k) } : { m };
     });
@@ -2196,7 +2197,7 @@ ${(() => {
 ${banko(DM)}
 
 ${DM.length ? "" : `<section class="empty"><b>${esc(dayLong(day))}</b><p>Kapsadığımız liglerde bu tarihte maç yok. Bazı ligler kış arasında; bültenin geri kalanı aşağıda.</p><button class="btn" id="nxd">Maç olan ilk güne git →</button></section>`}
-<section class="bnk bul">${DM.length ? `<div class="bnh"><h2>Tüm maçlar</h2><span>${DM.length} maç${bulRes(DM)}</span></div><section class="grp">${sgHead(bs, "bul")}<ol class="sgo2">${BL.map(bulRow).join("")}</ol></section>` : ""}${restSec(day)}</section>
+<section class="bnk bul">${DM.length ? `<div class="bnh"><h2>Tüm maçlar</h2><span>${BM.length} maç${bulRes(BM)}</span></div>${BM.length ? `<section class="grp">${sgHead(bs, "bul")}<ol class="sgo2">${BL.map(bulRow).join("")}</ol></section>` : '<p class="emptyp">Bu gün %60 üzerinde tercih yok.</p>'}` : ""}${restSec(day)}</section>
 </div>${hintBtn()}${footHTML()}</div>`;
     wireRows(app);
     lbWire(app, LBS, bulletin);
