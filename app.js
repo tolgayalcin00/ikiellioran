@@ -2188,6 +2188,40 @@ ${(() => {
       )
       .join("")}</details>`;
   }
+  /* ===== Bilgisayarda ana sayfa (27 Aralık): solda günün listesi, sağda seçilen maç =====
+     Satıra tıklayınca maç sayfası açılmaz, maç sağda açılır; tüm analiz oradaki düğmeyle açılır. Telefon ve tablette sahne yoktur. */
+  const GENIS = matchMedia("(min-width: 1100px)");
+  let SHN = null; /* sahnedeki maçın numarası */
+  function sahneHTML(m) {
+    const st = stOf(m),
+      on = st && st.s && st.st != "pre",
+      sg = listSigs(m).sort((a, b) => b.p - a.p)[0],
+      pk = sg || rowPick(m),
+      rs = evalBet(pk.k, st),
+      o = iddO(m, pk.k),
+      P = m.lh > 0 && m.la > 0 ? sideP(m) : null,
+      w = (x) => (x * 100).toFixed(1),
+      tk = (n, i) => `<div class="sht">${clg(n)}<b>${esc(n)}</b>${on ? `<em class="num">${st.s[i]}</em>` : ""}</div>`;
+    return `<div class="shb"><div class="shu"><span>${esc(m.c)}</span><span class="num">${on ? (st.st == "in" ? esc(st.min || "canlı") : "Maç bitti") : `${esc(dayShort(m.g || DAY.today))} ${esc(m.t || "")}`}</span></div>
+<div class="shm"><div class="shk">${tk(m.h, 0)}${tk(m.a, 1)}</div><div class="shp${rs == "W" || rs == "L" ? " b" + rs : ""}"><b class="num">${pc(pk.p)}</b><span>${esc(tipName(pk.k))}${rs ? ` <i>${BST[rs][0]}</i>` : ""}</span></div></div>
+<div class="sha"><button type="button" class="shd" data-tam="${esc(m.id)}"${SIDEK.has(pk.k) ? ' data-oz="taraf"' : ""}>Tüm analizi aç</button>${stK(m) == "pre" && o ? `<span class="sho">Oran ${kupBtn(m, pk.k, o)}</span>` : o ? `<span class="sho">Oran <b class="num">${oddf(o)}</b></span>` : ""}${favBtn(m.id)}</div></div>
+<div class="shg">${pickCard(m)}</div>
+${P ? `<div class="shs"><p class="gdh">Kim kazanır?</p><div class="sdbar" aria-hidden="true"><i class="sd1" style="flex-grow:${w(P[1])}"></i><i class="sdx" style="flex-grow:${w(P.X)}"></i><i class="sd2" style="flex-grow:${w(P[2])}"></i></div><div class="sdlg"><span><b class="num nohi">${pc(P[1])}</b>${esc(m.h)}</span><span><b class="num nohi">${pc(P.X)}</b>Beraberlik</span><span><b class="num nohi">${pc(P[2])}</b>${esc(m.a)}</span></div></div>` : ""}`;
+  }
+  function sahne(id) {
+    const el = document.getElementById("shn");
+    if (!el || !GENIS.matches) return;
+    const R = [...app.querySelectorAll("#bl .srw[data-id]")],
+      sec = R.find((b) => b.dataset.id == (id || SHN)) || R[0],
+      m = sec && M.find((x) => x.id == sec.dataset.id);
+    el.hidden = !m;
+    if (!m) return;
+    SHN = m.id;
+    R.forEach((b) => (b === sec ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current")));
+    el.innerHTML = sahneHTML(m);
+    el.querySelector("[data-tam]").onclick = (e) => go("mac-" + m.id, false, e.currentTarget.dataset.oz || "gol");
+  }
+  GENIS.addEventListener("change", () => (view === "" || view == null) && bulletin());
   function bulletin() {
     document.getElementById("dl").textContent = dayLong(day);
     const DM = M.filter((m) => (m.g || DAY.today) == day).sort(
@@ -2206,8 +2240,17 @@ ${banko(DM)}
 
 ${DM.length ? "" : `<section class="empty"><b>${esc(dayLong(day))}</b><p>Kapsadığımız liglerde bu tarihte maç yok. Bazı ligler kış arasında; bültenin geri kalanı aşağıda.</p><button class="btn" id="nxd">Maç olan ilk güne git →</button></section>`}
 <section class="bnk bul">${DM.length ? `<div class="bnh"><h2>Tüm maçlar</h2><span>${BM.length} maç${bulRes(BM)}</span></div>${BM.length ? `<section class="grp">${sgHead(bs, "bul")}<ol class="sgo2">${BL.map(bulRow).join("")}</ol></section>` : '<p class="emptyp">Bu gün %60 üzerinde başka maç yok.</p>'}` : ""}${restSec(day)}</section>
-</div>${hintBtn()}${footHTML()}</div>`;
+<section id="shn" aria-label="Seçilen maç" hidden></section></div>${hintBtn()}${footHTML()}</div>`;
+    /* geniş ekranda satır maçı sağda açar (oran hücresi yine kupona ekler) */
+    app.querySelectorAll("#bl .srw[data-id]").forEach((b) => {
+      b.addEventListener("click", (e) => {
+        if (!GENIS.matches || e.target.closest("[data-kup]")) return;
+        e.stopImmediatePropagation();
+        sahne(b.dataset.id);
+      });
+    });
     wireRows(app);
+    sahne();
     lbWire(app, LBS, bulletin);
     {
       const rd = app.querySelector("details.rest");
