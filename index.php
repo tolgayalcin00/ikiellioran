@@ -26,7 +26,7 @@ if ($tok === null) { require __DIR__ . '/giris.php'; exit; }
 <script>try{if(localStorage.getItem("ma-theme")!=="light")document.documentElement.classList.add("dark")}catch(e){document.documentElement.classList.add("dark")}</script>
 <link rel="preload" href="fonts/rc-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/rc-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=145">
+<link rel="stylesheet" href="style.css?v=146">
 <link rel="preconnect" href="https://a.espncdn.com">
 </head>
 <body>
