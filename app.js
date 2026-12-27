@@ -479,7 +479,7 @@
     const done = L.filter((x) => x.r == "W" || x.r == "L"),
       won = done.filter((x) => x.r == "W").length;
     /* 24 Aralık: filtre yok; ana sayfadaki gibi tıklanınca sıralayan başlıklar; varsayılan olasılık.
-       26 Aralık: liste günlük. Bugünün önerileri maç bitince de yerinde kalır (Tuttu / Tutmadı); gün değişince Sonuçlanan'a geçer */
+       26 Aralık: liste günlük. Bugünün önerileri maç bitince de yerinde kalır (Kazandı / Kaybetti); gün değişince Sonuçlanan'a geçer */
     const gunOf = (x) => x.m.g || DAY.today,
       son = done.filter((x) => gunOf(x) < DAY.today),
       gunL = L.filter((x) => !son.includes(x)),
@@ -489,7 +489,7 @@
       const s = stOf(m),
         sc = s && s.s && s.st != "pre" ? s.s : null,
         tm = (n, i) => `<b>${tlg(n)}<span>${esc(n)}</span>${sc ? `<em>${sc[i]}</em>` : ""}</b>`;
-      return `<li class="sgr${r ? " b" + r : ""}"><button type="button" class="srw" data-id="${m.id}"${SIDEK.has(t.k) ? ' data-oz="taraf"' : ""} style="--c1:${barCol(m, r == "W" || r == "L" ? r : null)}" aria-label="${esc(tipName(t.k))}, ${esc(m.h)} – ${esc(m.a)}${r ? ", " + BST[r][0] : ""} analizini aç"><span class="stm">${tar ? `<small>${esc(dayShort(m.g || DAY.today).replace(/^\S+ (?=\d)/, ""))}</small>` : ""}${esc(m.t || "")}</span><span class="sk">${esc(tipName(t.k))}</span><span class="sm" title="${esc(comp(m))}">${tm(m.h, 0)}${tm(m.a, 1)}</span><span class="sp num">${p != null ? pc(p) : "—"}${r == "W" || r == "L" ? `<em class="tso">${r == "W" ? "Tuttu" : "Tutmadı"}</em>` : ""}</span><span class="so num">${sgKup(m, t.k, o)}</span>${t.n ? `<span class="snt">${esc(t.n)}</span>` : ""}</button>${bfavBtn(m.id, t.k)}</li>`;
+      return `<li class="sgr${r ? " b" + r : ""}"><button type="button" class="srw" data-id="${m.id}"${SIDEK.has(t.k) ? ' data-oz="taraf"' : ""} style="--c1:${barCol(m, r == "W" || r == "L" ? r : null)}" aria-label="${esc(tipName(t.k))}, ${esc(m.h)} – ${esc(m.a)}${r ? ", " + BST[r][0] : ""} analizini aç"><span class="stm">${tar ? `<small>${esc(dayShort(m.g || DAY.today).replace(/^\S+ (?=\d)/, ""))}</small>` : ""}${esc(m.t || "")}</span><span class="sk">${esc(tipName(t.k))}</span><span class="sm" title="${esc(comp(m))}">${tm(m.h, 0)}${tm(m.a, 1)}</span><span class="sp num">${p != null ? pc(p) : "—"}${r == "W" || r == "L" ? `<em class="tso">${r == "W" ? "Kazandı" : "Kaybetti"}</em>` : ""}</span><span class="so num">${sgKup(m, t.k, o)}</span>${t.n ? `<span class="snt">${esc(t.n)}</span>` : ""}</button>${bfavBtn(m.id, t.k)}</li>`;
     };
     const box = (id, h, X, tar) => {
       if (!X.length) return id == "tip" ? `<section class="bnk tipb"><div class="bnh"><h2>${h}</h2></div><p class="hint">Bugün için öneri yok.</p></section>` : "";
