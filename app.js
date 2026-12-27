@@ -1045,13 +1045,12 @@ ${hpSec}${tpSec}<div class="sec"><h3>Sinyallerin isabeti</h3>${sigs}</div>${mk}$
     1000,
   );
 
-  /* Alt bilgi — 23 Aralık: en sade hâl; üst menüde olan bağlantılar tekrar edilmez */
-  const footHTML = () => `<footer class="ft ft3">
-<div class="ft-row"><a class="ft-brand" href="#" data-ft=""><img src="logo.svg?v=7" alt="" width="22" height="22">ikiellioran</a><button type="button" class="ft-up" data-ft="top">Yukarı ↑</button></div>
-<nav class="ft-links" aria-label="Alt menü"><button type="button" data-ft="yap">Kupon yapıcı</button><button type="button" data-ft="filtre">Kendi filtren</button><button type="button" data-ft="gecmis">Geçmiş</button><button type="button" data-ft="dogruluk">Model doğruluğu</button><button type="button" data-ft="ozel">Kendi maçını analiz et</button>${canA2() ? `<button type="button" data-a2="1" data-a2f="1">Ana ekrana ekle</button>` : ""}</nav>
-<p class="ft-small">Son güncelleme ${esc(DAY.data || "—")} · ESPN, Mackolik ve oran bülteni</p>
-<p class="ft-small"><b>18+</b> Tahminler garanti değildir; kaybetmeyi göze alamayacağın parayla oynama. Türkiye'de yalnızca lisanslı kanallar yasaldır. Sonuçlar 90 dakikaya göredir, oranlar bilgi içindir.</p>
-<p class="ft-small">© ${String(DAY.today || "").slice(0, 4) || new Date().getFullYear()} ikiellioran</p></footer>`;
+  /* Alt bilgi — 27 Aralık: büyük ad, iki başlık altında bağlantılar, altta ince çizgiyle künye; üst menüde olan bağlantılar tekrar edilmez */
+  const footHTML = () => `<footer class="ft ft4"><div class="fti">
+<div class="ft-top"><div class="ft-id"><a class="ft-brand" href="#" data-ft=""><img src="logo.svg?v=7" alt="" width="40" height="40">ikiellioran</a><p>İstatistiğe dayalı maç analizi, gol tahminleri ve oranlar.</p></div>
+<nav class="ft-nav" aria-label="Alt menü"><div><h2>Araçlar</h2><button type="button" data-ft="yap">Kupon yapıcı</button><button type="button" data-ft="filtre">Kendi filtren</button><button type="button" data-ft="ozel">Kendi maçını analiz et</button>${canA2() ? `<button type="button" data-a2="1" data-a2f="1">Ana ekrana ekle</button>` : ""}</div><div><h2>Sonuçlar</h2><button type="button" data-ft="gecmis">Geçmiş</button><button type="button" data-ft="dogruluk">Model doğruluğu</button></div></nav></div>
+<div class="ft-age"><b>18+</b><p>Tahminler garanti değildir; kaybetmeyi göze alamayacağın parayla oynama. Türkiye'de yalnızca lisanslı kanallar yasaldır. Sonuçlar 90 dakikaya göredir, oranlar bilgi içindir.</p></div>
+<div class="ft-end"><span>© ${String(DAY.today || "").slice(0, 4) || new Date().getFullYear()} ikiellioran</span><span>Son güncelleme ${esc(DAY.data || "—")} · ESPN, Mackolik ve oran bülteni</span><button type="button" class="ft-up" data-ft="top">Yukarı ↑</button></div></div></footer>`;
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-ft]");
     if (!b) return;

@@ -27,7 +27,7 @@ try{if(localStorage.getItem("iko-tok")&&!sessionStorage.getItem("iko-gir"))d.cla
 </script>
 <link rel="preload" href="fonts/rc-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/rc-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=144">
+<link rel="stylesheet" href="style.css?v=145">
 <style>
 body { color: var(--ink); overflow-x: hidden; }
 .bek main { visibility: hidden; }
@@ -97,7 +97,7 @@ ikiellioran</span></div><div class="rgt"><button type="button" class="dg" data-a
 <div class="gtel"><div class="a"><img src="tanitim-liste.webp?v=5" width="640" height="1385" alt="Bitmiş günün maç listesi: tutan tahminler yeşil, tutmayanlar kırmızı"></div><div class="b"><img src="tanitim-mac.webp?v=6" width="640" height="1385" alt="Maç sayfası: Ajax 1, Getafe 2 ve gol tahminleri"></div></div></div>
 <section class="gson"><div class="w"><div><img class="ac" src="tanitim-sonuc.webp?v=6" width="708" height="618" loading="lazy" alt="Bitmiş maçın gol tahminleri, yanlarında Kazandı ve Kaybetti"><img class="ko" src="tanitim-sonuc-koyu.webp?v=6" width="708" height="618" loading="lazy" alt=""></div>
 <div><h2>Dün ne dedik, ne oldu?</h2><p>Biten maçı aç, tahminle skoru yan yana gör.</p></div></div></section>
-<div class="w"><footer class="ft ft3"><p class="ft-small"><b>18+</b> Tahminler garanti değildir; kaybetmeyi göze alamayacağın parayla oynama. Türkiye'de yalnızca lisanslı kanallar yasaldır.</p><p class="ft-small">© <?= date('Y') ?> ikiellioran</p></footer></div>
+<div class="w"><footer class="ft ft4"><div class="fti"><div class="ft-age"><b>18+</b><p>Tahminler garanti değildir; kaybetmeyi göze alamayacağın parayla oynama. Türkiye'de yalnızca lisanslı kanallar yasaldır.</p></div><div class="ft-end"><span>© <?= date('Y') ?> ikiellioran</span></div></div></footer></div>
 </main>
 <dialog id="gp" aria-labelledby="gpt"><div class="bs"><h2 id="gpt">Giriş yap</h2><button type="button" class="x" id="gpx" aria-label="Kapat">×</button></div>
 <div class="sek"><button type="button" data-md="login" aria-pressed="true">Giriş yap</button><button type="button" data-md="register" aria-pressed="false">Üye ol</button></div>
