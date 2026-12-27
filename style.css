@@ -4506,3 +4506,7 @@ html .ft.ft4 { display: block; margin: 28px calc(50% - 50vw) 0; padding: 0; bord
   .ft4 .ft-nav { grid-template-columns: auto auto; gap: 0 64px; }
 }
 .ft4 .ft-age:first-child { border-top: 0; padding-top: 0; }
+/* Seriler: Bugün / Genel seçimi ve listenin tamamı (27 Aralık) */
+html .seg.srsg { display: flex; margin-bottom: 8px; }
+html .seg.srsg button { flex: 1 1 0; min-height: 40px; }
+html .srda { display: block; width: 100%; min-height: 40px; margin-top: 8px; }

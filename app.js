@@ -504,12 +504,16 @@ ${L.length ? gunler.map((g) => box(g == DAY.today ? "tip" : "tip" + g, esc(dayLo
     wireRows(app);
     lbWire(app, null, tipsPage);
   }
+  /* 27 Aralık: Bugün = bugün başlayacak maçlar, Genel = bugün ve sonraki günlerin hepsi. Seçim yapılmadıysa bugün maç varsa Bugün açılır */
+  let SRG = "",
+    SRT = {};
   function seriPage() {
     const days = (DAY.days || [DAY.today]).filter((d) => d >= DAY.today);
-    /* 24 Aralık: filtre yok; bugünün (bugün kalmadıysa sıradaki ilk günün) serileri, en uzundan kısaya */
     const AL = M.filter((m) => !m.custom && F[m.id] && (F[m.id].h || F[m.id].a) && days.includes(m.g || DAY.today) && stK(m) == "pre");
-    const sd = days.find((d) => AL.some((m) => (m.g || DAY.today) == d)),
-      ML = AL.filter((m) => (m.g || DAY.today) == sd);
+    const BL = AL.filter((m) => (m.g || DAY.today) == DAY.today),
+      gun = SRG || (BL.length ? "bugun" : "genel"),
+      /* tarih sırası: aynı takımın iki maçı varsa serisi en yakın maçıyla yazılır */
+      ML = gun == "bugun" ? BL : lbSort(AL, (m) => (m.g || DAY.today) + (m.t || ""), 1);
     /* 1) bahse yarayan: maç başına seçenek */
     const pm = (m, k) => {
       const G = goalPred(m);
@@ -534,15 +538,37 @@ ${L.length ? gunler.map((g) => box(g == DAY.today ? "tip" : "tip" + g, esc(dayLo
         [m.a, F[m.id].a, m.h, "deplasman"],
       ].forEach(([t, L, op, ven]) => liveStreaks(L || []).forEach((x) => x.k >= 3 && T.push({ m, t, op, ven, n: x.n, k: x.k, c: x.c, all: x.k >= (L || []).length }))),
     );
+    const gor = new Set();
+    T = T.filter((x) => !gor.has(x.t + "~" + x.n) && gor.add(x.t + "~" + x.n));
     T = lbSort(T, (x) => x.k, -1);
+    const bos = (t) => `<p class="emptyp">${gun == "bugun" && !BL.length ? "Bugün başlayacak maç kalmadı." : t}</p>`,
+      kes = (L, k, n) => (SRT[k] ? L : L.slice(0, n)),
+      dahaB = (L, k, n) => (!SRT[k] && L.length > n ? `<button type="button" class="atgl srda" data-srt="${k}">Tümünü göster (${L.length})</button>` : "");
     const when = (m) => `${esc(dayShort(m.g || DAY.today))} ${esc(m.t || "")} · ${esc(comp(m))}`;
     app.innerHTML = `<div class="w"><button class="back" id="bk">← Geri</button><h1 class="pgt">Seriler</h1>
+<div class="seg srsg" role="group" aria-label="Hangi maçların serileri">${[["bugun", "Bugün"], ["genel", "Genel"]].map(([k, n]) => `<button type="button" data-srg="${k}" aria-pressed="${gun == k}">${n}</button>`).join("")}</div>
 <section class="bnk srbx"><div class="bnh"><h2>Bahse yarayan seriler</h2><span>${B.length ? B.length + " maç · " : ""}iki takım da aynı yönde</span></div>
-${B.length ? `<ol class="srl">${B.slice(0, 60).map((x) => `<li><button type="button" class="srr" data-id="${x.m.id}"><span class="srm"><small>${when(x.m)}</small><b>${tlg(x.m.h)}${esc(x.m.h)} – ${tlg(x.m.a)}${esc(x.m.a)}</b><span class="srk"><em>${esc(x.n)}</em> ${esc(x.m.h)} <b class="num">${x.h}</b> · ${esc(x.m.a)} <b class="num">${x.a}</b> maçtır</span></span><span class="srv"><b class="num">${x.sum}</b><small>toplam</small><small class="num ${x.p >= 0.6 ? "vgood" : x.p < 0.45 ? "vbad" : ""}">model ${pc(x.p)}</small>${x.o ? `<small class="num">oran ${oddf(x.o)}</small>` : ""}</span></button></li>`).join("")}</ol>` : '<p class="emptyp">Şu an böyle bir maç yok.</p>'}</section>
+${B.length ? `<ol class="srl">${kes(B, "b", 60).map((x) => `<li><button type="button" class="srr" data-id="${x.m.id}"><span class="srm"><small>${when(x.m)}</small><b>${tlg(x.m.h)}${esc(x.m.h)} – ${tlg(x.m.a)}${esc(x.m.a)}</b><span class="srk"><em>${esc(x.n)}</em> ${esc(x.m.h)} <b class="num">${x.h}</b> · ${esc(x.m.a)} <b class="num">${x.a}</b> maçtır</span></span><span class="srv"><b class="num">${x.sum}</b><small>toplam</small><small class="num ${x.p >= 0.6 ? "vgood" : x.p < 0.45 ? "vbad" : ""}">model ${pc(x.p)}</small>${x.o ? `<small class="num">oran ${oddf(x.o)}</small>` : ""}</span></button></li>`).join("")}</ol>${dahaB(B, "b", 60)}` : bos("Şu an böyle bir maç yok.")}</section>
 <section class="bnk srbx"><div class="bnh"><h2>En uzun seriler</h2><span>${T.length ? T.length + " seri · " : ""}en az 3 maçtır süren</span></div>
-${T.length ? `<ol class="srl">${T.slice(0, 80).map((x) => `<li><button type="button" class="srr sr-${x.c}" data-id="${x.m.id}"><span class="srn num">${x.k}</span><span class="srm"><small>${when(x.m)}</small><b>${tlg(x.t)}${esc(x.t)} <em>${esc(x.n)}</em></b><span class="srk">${x.all ? "son " + x.k + " maçın hepsi" : x.k + " maçtır"} · sıradaki: ${esc(x.op)} (${x.ven})</span></span></button></li>`).join("")}</ol>` : '<p class="emptyp">Şu an böyle bir seri yok.</p>'}</section>${footHTML()}</div>`;
+${T.length ? `<ol class="srl">${kes(T, "t", 80).map((x) => `<li><button type="button" class="srr sr-${x.c}" data-id="${x.m.id}"><span class="srn num">${x.k}</span><span class="srm"><small>${when(x.m)}</small><b>${tlg(x.t)}${esc(x.t)} <em>${esc(x.n)}</em></b><span class="srk">${x.all ? "son " + x.k + " maçın hepsi" : x.k + " maçtır"} · sıradaki: ${esc(x.op)} (${x.ven})</span></span></button></li>`).join("")}</ol>${dahaB(T, "t", 80)}` : bos("Şu an böyle bir seri yok.")}</section>${footHTML()}</div>`;
     document.getElementById("bk").onclick = () => goBack();
     app.querySelectorAll(".srr[data-id]").forEach((b) => (b.onclick = () => go("mac-" + b.dataset.id)));
+    app.querySelectorAll("[data-srg]").forEach(
+      (b) =>
+        (b.onclick = () => {
+          SRG = b.dataset.srg;
+          SRT = {};
+          seriPage();
+          app.querySelector(`[data-srg="${SRG}"]`).focus({ preventScroll: true });
+        }),
+    );
+    app.querySelectorAll("[data-srt]").forEach(
+      (b) =>
+        (b.onclick = () => {
+          SRT[b.dataset.srt] = 1;
+          seriPage();
+        }),
+    );
   }
   function trendPage() {
     /* 21 Aralık: trend verisi yalnızca bu sayfa açılınca yüklenir */
