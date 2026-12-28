@@ -400,7 +400,7 @@
     app.querySelectorAll(".xgr[data-id]").forEach((b) => (b.onclick = () => go("mac-" + b.dataset.id)));
     lbWire(app, LBS, xgPage);
   }
-  /* Kart sayfası (25 Aralık): çok kart çıkma ihtimali en yüksek maçlar üstte. Kart bilgisi sitede yalnızca burada gösterilir;
+  /* Kart sayfası (25 Aralık): çok kart çıkma ihtimali en yüksek maçlar üstte. Oranı açılmış kart bahisleri ana sayfada da gösterilir (29 Aralık, kartSig);
      liste sayfa açılınca istenir ve 5 dakikada bir yenilenir. */
   let KRL = null,
     KRLt = 0;
@@ -824,7 +824,7 @@ ${lbN(bar, rows.length, "takım")}
     const cell = (v, l) => `<div><b class="num">${v}</b><span>${l}</span></div>`;
     app.innerHTML =
       head +
-      `<p class="sint">${esc(dayShort(GEC.from))} – ${esc(dayShort(GEC.to))} arasında biten ${T.n} maç, skorlar bilinmiyormuş gibi bugünkü algoritmayla yeniden tahmin edildi. Her maç için yalnızca o maçtan önce oynanmış maçlar kullanıldı; sinyaller ana sayfadaki kuralla seçildi (2,5 Üst, KG Var ve maç sonucundan oranı ${yAd()} arasında olanlar; birden çoksa modelin en olası bulduğu), sonra gerçek skorla karşılaştırıldı.</p>
+      `<p class="sint">${esc(dayShort(GEC.from))} – ${esc(dayShort(GEC.to))} arasında biten ${T.n} maç, skorlar bilinmiyormuş gibi bugünkü algoritmayla yeniden tahmin edildi. Her maç için yalnızca o maçtan önce oynanmış maçlar kullanıldı; sinyaller ana sayfadaki kuralla seçildi (2,5 Üst, KG Var ve maç sonucundan oranı ${yAd()} arasında olanlar; birden çoksa modelin en olası bulduğu), sonra gerçek skorla karşılaştırıldı. Kart bahislerinin eski oranları bulunmadığı için bu hesapta kart yoktur.</p>
 <section class="pane gec">
 <div class="karne k3 gsum">${cell(`${T.w}/${T.s}`, "<em>Tutan</em>sinyal")}${cell(T.s ? "%" + rt(T) : "—", "<em>İsabet</em>tüm sinyaller")}${cell(od(T.os, T.on), `<em>Oran</em>ortalama${T.on && T.on < T.s ? ` · ${T.on} sinyalde` : ""}`)}</div>
 <div class="karne gsum2">${cell(`${T.g[1]}/${T.g[0]}`, `<em>Gol</em>${T.g[0] ? "%" + Math.round((T.g[1] / T.g[0]) * 100) : "—"}`)}${cell(`${T.t[1]}/${T.t[0]}`, `<em>Taraf</em>${T.t[0] ? "%" + Math.round((T.t[1] / T.t[0]) * 100) : "—"}`)}</div>
@@ -1293,7 +1293,7 @@ ${hpSec}${tpSec}<div class="sec"><h3>Yüksek olasılıklı seçeneklerin isabeti
   }
 
   const iddO = (m, k) => {
-    const o = ((typeof IDD != "undefined" && IDD[m.id]) || {})[k];
+    const o = (/^Kart /.test(k) ? (krt(m) || {}).o || {} : (typeof IDD != "undefined" && IDD[m.id]) || {})[k];
     return o && o > 1.001 ? o : null;
   };
   const osrc = (m) => (typeof IDDS != "undefined" && IDDS[m.id] != "iddaa" && IDDS[m.id]) || "Oran",
@@ -1451,13 +1451,13 @@ ${hpSec}${tpSec}<div class="sec"><h3>Yüksek olasılıklı seçeneklerin isabeti
   };
   /* 21 Aralık (Skorbord): kısayolların altındaki kısa bilgi ve sinyal karnesi */
   /* sinyal karnesi (23 Aralık): geçmiş bir günde o günün, bugün ve ileri günlerde dünün sinyal listesi.
-     Listede gösterilen tüm sinyaller (gol + taraf) sayılır: tutan / sonuçlanan ve sinyallerin ortalama iddaa oranı. */
+     Listede gösterilen tüm sinyaller (gol, taraf, kart) sayılır: tutan / sonuçlanan ve sinyallerin ortalama iddaa oranı. */
   function karne(d) {
     const ref = d && d < DAY.today ? d : yday();
     let n = 0, w = 0, os = 0, on = 0, wp = 1, wn = 0;
     M.forEach((m) => {
       if ((m.g || DAY.today) != ref) return;
-      listSigs(m).forEach((x) => {
+      tumSigs(m).forEach((x) => {
         const r = evalBet(x.k, stOf(m)),
           o = iddO(m, x.k);
         if (r == "W" || r == "L") (n++, r == "W" && w++);
@@ -1530,7 +1530,7 @@ ${hpSec}${tpSec}<div class="sec"><h3>Yüksek olasılıklı seçeneklerin isabeti
   function sigRow(m, k, p, o, r, H, BD) {
     const st = stOf(m),
       sc = st && st.s && st.st != "pre" ? `${st.s[0]}-${st.s[1]}` : "";
-    return `<li class="sgr${r ? " b" + r : ""}${SIDEK.has(k) ? " tf" : ""}" style="--p:${Math.round(Math.min(1, Math.max(0, p)) * 100)}%"><button class="srw" data-id="${m.id}" style="--c1:${barCol(m, r == "W" || r == "L" ? r : null)}" aria-label="${esc(mkName(k))}, ${esc(m.h)} – ${esc(m.a)}${r ? ", " + BST[r][0] : ""} analizini aç"><span class="stm">${m.t ? esc(m.t) : ""}</span><span class="sk">${esc(mkName(k))}<small><span class="skt">${m.t ? esc(m.t) : ""}</span>${BD != null ? BD : lgBadge(m)}</small></span><span class="sm" title="${esc(comp(m))}"><b>${tlg(m.h)}<span>${esc(m.h)}</span>${sc ? `<em>${st.s[0]}</em>` : ""}</b><b>${tlg(m.a)}<span>${esc(m.a)}</span>${sc ? `<em>${st.s[1]}</em>` : ""}</b></span><span class="sp num">${pc(p)}</span><span class="so num">${sgKup(m, k, o)}</span><span class="sr${r ? " r" + r : ""}">${r ? BST[r][1] : ""}</span></button>${bfavBtn(m.id, k)}<span class="pbar" aria-hidden="true"><i style="width:${Math.round(Math.min(1, Math.max(0, p)) * 100)}%"></i></span></li>`;
+    return `<li class="sgr${r ? " b" + r : ""}${SIDEK.has(k) ? " tf" : /^Kart /.test(k) ? " kt" : ""}" style="--p:${Math.round(Math.min(1, Math.max(0, p)) * 100)}%"><button class="srw" data-id="${m.id}" style="--c1:${barCol(m, r == "W" || r == "L" ? r : null)}" aria-label="${esc(mkName(k))}, ${esc(m.h)} – ${esc(m.a)}${r ? ", " + BST[r][0] : ""} analizini aç"><span class="stm">${m.t ? esc(m.t) : ""}</span><span class="sk">${esc(mkName(k))}<small><span class="skt">${m.t ? esc(m.t) : ""}</span>${BD != null ? BD : lgBadge(m)}</small></span><span class="sm" title="${esc(comp(m))}"><b>${tlg(m.h)}<span>${esc(m.h)}</span>${sc ? `<em>${st.s[0]}</em>` : ""}</b><b>${tlg(m.a)}<span>${esc(m.a)}</span>${sc ? `<em>${st.s[1]}</em>` : ""}</b></span><span class="sp num">${pc(p)}</span><span class="so num">${sgKup(m, k, o)}</span><span class="sr${r ? " r" + r : ""}">${r ? BST[r][1] : ""}</span></button>${bfavBtn(m.id, k)}<span class="pbar" aria-hidden="true"><i style="width:${Math.round(Math.min(1, Math.max(0, p)) * 100)}%"></i></span></li>`;
   }
   /* aynı maçın birden çok sinyali tek satırda (20 Aralık) */
   function sigRowG(m, IT) {
@@ -1590,7 +1590,7 @@ ${hpSec}${tpSec}<div class="sec"><h3>Yüksek olasılıklı seçeneklerin isabeti
   }
   /* sonuç sayısını çubuğa yazar */
   /* 22 Aralık: bülten çubuğunda biten maçlardan kaçının seçili kutusu tuttu */
-  const bulRes = (L) => {
+  const bulRes = (L, KB) => {
     let w = 0, f = 0, os = 0, on = 0;
     L.forEach((m) => {
       const r = rowRes(m);
@@ -1600,6 +1600,12 @@ ${hpSec}${tpSec}<div class="sec"><h3>Yüksek olasılıklı seçeneklerin isabeti
       w++;
       const o = iddO(m, rowPick(m).k);
       if (o && o > 1.001) (os += o, on++);
+    });
+    KB.forEach(({ m, x }) => {
+      const r = evalBet(x.k, stOf(m));
+      if (r != "W" && r != "L") return;
+      f++;
+      if (r == "W") (w++, (os += iddO(m, x.k)), on++);
     });
     return f ? ` · <b class="num ${w * 100 >= f * 65 ? "vgood" : w * 100 < f * 55 ? "vbad" : ""}">${w}</b>/${f} tuttu${on ? ` · ort. oran <b class="num">${oddf(os / on)}</b>` : ""}` : "";
   };
@@ -1706,21 +1712,42 @@ ${hpSec}${tpSec}<div class="sec"><h3>Yüksek olasılıklı seçeneklerin isabeti
     return x && I[x.k] > 1.001 ? [{ k: x.k, p: x.p }] : [];
   }
   const listSigs = (m) => sigItems(m);
+  /* kart bahisleri (29 Aralık): oranı açılmış toplam kart seçenekleri. Sinyal: aynı oran aralığında modelin en olası bulduğu; golden ve taraftan ayrı satır */
+  const kartP = (m, k) => {
+    const u = (krt(m) || {}).u,
+      c = k.split(" ");
+    return !u || u[c[2]] == null ? null : c[1] == "Üst" ? u[c[2]] : 1 - u[c[2]];
+  };
+  const kartEn = (m, f) =>
+    Object.keys((krt(m) || {}).o || {})
+      .map((k) => ({ t: "k", k, p: kartP(m, k) }))
+      .filter((x) => x.p != null && f(x.k, iddO(m, x.k) || 0))
+      .sort((a, b) => b.p - a.p)[0] || null;
+  const kartSig = (m) => kartEn(m, (k, o) => o >= YORAN[0] - 1e-9 && o <= YORAN[1] + 1e-9);
+  /* Tüm maçlar'daki kart satırı: 3,5 ve 4,5 çizgisinde en olası seçenek, listenin %60 sınırıyla */
+  const kartBul = (m) => {
+    const x = kartEn(m, (k, o) => o > 1.001 && /[34]\.5$/.test(k));
+    return x && Math.round(x.p * 100) > 60 ? x : null;
+  };
+  const tumSigs = (m) => [...listSigs(m), kartSig(m)].filter(Boolean);
   /* maç başlığında hakem adı (belliyse) */
   const refLine = (m) => {
     const x = krt(m);
     return x && x.h ? `<div class="mhr">Hakem <b>${esc(x.h)}</b></div>` : "";
   };
-  /* Ana sayfa: günün sinyalleri — gol ve taraf sinyalleri tek listede */
+  /* Ana sayfa: günün sinyalleri — gol, taraf ve kart sinyalleri tek listede */
   function banko(DM) {
     if (!DM.length) return "";
     const BM = new Map(),
       add = (m, it) => (BM.has(m.id) ? BM.get(m.id) : BM.set(m.id, { m, it: [] }).get(m.id)).it.push(it);
     DM.forEach((m) => listSigs(m).forEach((x) => add(m, { ...x, o: iddO(m, x.k), r: evalBet(x.k, stOf(m)) })));
-    const all = [...BM.values()],
+    /* kart sinyali aynı maçta gol ya da taraf sinyali olsa da kendi satırında durur */
+    const KS = DM.map((m) => ({ m, x: kartSig(m) })).filter((z) => z.x).map(({ m, x }) => ({ m, it: [{ ...x, o: iddO(m, x.k), r: evalBet(x.k, stOf(m)) }] })),
+      nM = new Set([...BM.keys(), ...KS.map((z) => z.m.id)]).size,
+      all = [...BM.values(), ...KS],
       nG = all.filter((x) => x.it.some((i) => i.t == "g")).length,
       nS = all.filter((x) => x.it.some((i) => i.t == "s")).length;
-    const head = `<div class="bnh"><h2>${day == DAY.today ? "Günün sinyalleri" : esc(dayShort(day)) + " · sinyaller"}</h2><span>${all.length ? `${all.length}/${DM.length} maçta sinyal · ${nG} gol, ${nS} taraf` : `Bu gün ${yAd()} oranlı sinyal yok.`}</span></div>`;
+    const head = `<div class="bnh"><h2>${day == DAY.today ? "Günün sinyalleri" : esc(dayShort(day)) + " · sinyaller"}</h2><span>${all.length ? `${nM}/${DM.length} maçta sinyal · ${nG} gol, ${nS} taraf${KS.length ? `, <em class="ktx">${KS.length} kart</em>` : ""}` : `Bu gün ${yAd()} oranlı sinyal yok.`}</span></div>`;
     const kar = karne(day);
     if (!all.length) return `<section class="bnk">${head}${kar}</section>`;
     /* 24 Aralık: filtre çubuğu yok; sıralama sütun başlıklarından */
@@ -1987,7 +2014,7 @@ ${(() => {
     root.querySelectorAll("[data-id]").forEach((b) => {
       if (b.dataset.w) return;
       b.dataset.w = 1;
-      b.addEventListener("click", () => go(b.dataset.id == "ozel" ? "ozel" : "mac-" + b.dataset.id, false, b.dataset.oz || (b.closest("li.tf") ? "taraf" : "gol")));
+      b.addEventListener("click", () => go(b.dataset.id == "ozel" ? "ozel" : "mac-" + b.dataset.id, false, b.dataset.oz || (b.closest("li.tf") ? "taraf" : b.closest("li.kt") ? "kart" : "gol")));
     });
   }
   /* ===== Tek kelimelik takım adı (26 Aralık): listede tek satıra sığmayan ad kısalır.
@@ -2091,10 +2118,9 @@ ${(() => {
   let FLAT = false; /* düz (lige göre gruplanmamış) listede satırda lig adı yazılır */
   /* 22 Aralık: bülten satırı sinyal satırıyla aynı görünümde — maçın en olası gol seçeneği */
   /* 26 Aralık: Günün sinyalleri'nde duran maçlar ve en yüksek tercihi ekranda %60 ve altı yazacak maçlar Tüm maçlar listesine girmez (aramada bulunur) */
-  const bulVar = (m) => Math.round(rowPick(m).p * 100) > 60 && !listSigs(m).length;
-  function bulRow(m) {
-    const pk = rowPick(m);
-    return sigRow(m, pk.k, pk.p, iddO(m, pk.k), evalBet(pk.k, stOf(m)));
+  const bulVar = (m) => Math.round(rowPick(m).p * 100) > 60 && !tumSigs(m).length;
+  function bulRow({ m, x }) {
+    return sigRow(m, x.k, x.p, iddO(m, x.k), evalBet(x.k, stOf(m)), null, x.t == "k" ? "" : null);
   }
   function rowHTML(m, sd) {
     const H = tcol(m.h, 0),
@@ -2118,7 +2144,7 @@ ${(() => {
 
   /* ===== canlı skor ve tahmin kontrolü ===== */
   const LV2 = {};
-  /* biten maçta kart puanı (sarı 1, kırmızı 2) varsa duruma eklenir: yalnızca eskiden kaydedilmiş kart bahislerini sonuçlandırmak için (kart bahisleri 25 Aralık'ta kaldırıldı) */
+  /* biten maçta kart puanı (sarı 1, kırmızı 2) varsa duruma eklenir */
   const krt = (m) => (typeof KRT != "undefined" && KRT[m.id]) || null;
   const stOf = (m) => {
     const s = LV2[m.id] || (typeof LIVE != "undefined" && LIVE[m.id]) || null,
@@ -2281,15 +2307,14 @@ ${(() => {
     const bs = sgState("bul");
     FLAT = true;
     const BM = DM.filter(bulVar);
-    const BL = sgSort(BM, bs, (m) => {
-      const pk = rowPick(m);
-      return { m, p: pk.p, o: iddO(m, pk.k) };
-    });
+    const KB = DM.filter((m) => !tumSigs(m).length).map((m) => ({ m, x: kartBul(m) })).filter((z) => z.x),
+      nB = new Set([...BM, ...KB.map((z) => z.m)]).size;
+    const BL = sgSort([...BM.map((m) => ({ m, x: rowPick(m) })), ...KB], bs, ({ m, x }) => ({ m, p: x.p, o: iddO(m, x.k) }));
     app.innerHTML = `<div class="w">${dayStrip()}<div class="sbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="q" type="search" placeholder="Takım ya da lig ara" autocomplete="off" aria-label="Maç ara" value="${esc(Q)}"><button type="button" id="qx" aria-label="Aramayı temizle" ${Q ? "" : "hidden"}>×</button></div><div id="sr">${searchHTML(Q)}</div><div id="bl" ${Q.trim() ? "hidden" : ""}><div id="favw">${favHTML()}</div>
 ${banko(DM)}
 
 ${DM.length ? "" : `<section class="empty"><b>${esc(dayLong(day))}</b><p>Kapsadığımız liglerde bu tarihte maç yok. Bazı ligler kış arasında; bültenin geri kalanı aşağıda.</p><button class="btn" id="nxd">Maç olan ilk güne git →</button></section>`}
-<section class="bnk bul">${DM.length ? `<div class="bnh"><h2>Tüm maçlar</h2><span>${BM.length} maç${bulRes(BM)}</span></div>${BM.length ? `<section class="grp">${sgHead(bs, "bul")}<ol class="sgo2">${BL.map(bulRow).join("")}</ol></section>` : '<p class="emptyp">Bu gün %60 üzerinde başka maç yok.</p>'}` : ""}${restSec(day)}</section>
+<section class="bnk bul">${DM.length ? `<div class="bnh"><h2>Tüm maçlar</h2><span>${nB} maç${KB.length ? ` · <em class="ktx">${KB.length} kart</em>` : ""}${bulRes(BM, KB)}</span></div>${nB ? `<section class="grp">${sgHead(bs, "bul")}<ol class="sgo2">${BL.map(bulRow).join("")}</ol></section>` : '<p class="emptyp">Bu gün %60 üzerinde başka maç yok.</p>'}` : ""}${restSec(day)}</section>
 </div>${hintBtn()}${footHTML()}</div>`;
     wireRows(app);
     lbWire(app, LBS, bulletin);
@@ -3460,7 +3485,7 @@ ${
     });
   }
   const emptyPane = (h, t) => `<div class="sec"><h3>${esc(h)}</h3><p class="emptyp">${esc(t)}</p></div>`;
-  /* Özet alt sekmeleri (25 Aralık): gol, taraf ve analiz özeti ayrı ayrı görünür; Kart sayfasından girilen maçta kart sekmesi de vardır; sinyali olan sekmede nokta var */
+  /* Özet alt sekmeleri (25 Aralık): gol, taraf ve analiz özeti ayrı ayrı görünür; Kart sayfasından ya da kart bahsi satırından girilen maçta kart sekmesi de vardır; sinyali olan sekmede nokta var */
   let ozt = "gol",
     oztM = null,
     kartM = null;
@@ -3691,7 +3716,7 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
     view = "";
   /* Gezinme geçmişi: ileri gidişler tarayıcı geçmişine eklenir (telefonun geri tuşu ve sağa kaydırma bir önceki sayfaya döner). */
   const NAVS = [];
-  /* oz: maç özetinde açılacak alt sekme (gol, taraf, kart); kart sekmesi yalnızca Kart sayfasından girilen maçta görünür */
+  /* oz: maç özetinde açılacak alt sekme (gol, taraf, kart); kart sekmesi Kart sayfasından ya da kart bahsi satırından girilen maçta görünür */
   function go(v, back, oz) {
     if (String(v).startsWith("mac-")) {
       oztM = v.slice(4);
@@ -4342,7 +4367,7 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
     true,
   );
   /* ===== Kupon kurma (22 Aralık) ===== */
-  const legP = (m, k) => (SIDEK.has(k) ? sideP(m)[k] : /^(Üst|Alt) \d/.test(k) ? pOf(goalPred(m), k) : k == "KG Var" ? kgP(m) : k == "KG Yok" ? 1 - kgP(m) : null);
+  const legP = (m, k) => (SIDEK.has(k) ? sideP(m)[k] : /^(Üst|Alt) \d/.test(k) ? pOf(goalPred(m), k) : k == "KG Var" ? kgP(m) : k == "KG Yok" ? 1 - kgP(m) : /^Kart /.test(k) ? kartP(m, k) : null);
   const kupSave = () => lsS(KPK, JSON.stringify(KUP));
   let kupOpen = false;
   /* ===== Kupon sonucu bildirimi (26 Aralık) =====
@@ -5009,7 +5034,7 @@ ${FLTL && FLTL.length ? `<section class="bnk fkl2"><div class="bnh"><h2>Kayıtl�
   function aSig(L) {
     const o = { n: 0, w: 0, l: 0 };
     L.forEach((m) =>
-      listSigs(m).forEach((x) => {
+      tumSigs(m).forEach((x) => {
         const r = evalBet(x.k, stOf(m));
         o.n++;
         if (r == "W") o.w++;

@@ -136,17 +136,20 @@ function job_kart() {
   logm($m);
   return $m;
 }
-/* data.php için: yalnızca hakem adı ve biten maçın kart puanı. Kart tahminleri yalnızca Kart sayfasında
-   gösterilir (kart_liste); sinyal listesi ve maç sayfasına girmez. */
+/* data.php için: hakem adı, biten maçın kart puanı ve iddaa'da kart oranı açılmış maçta toplam kart olasılıkları (u: Üst) ile oranları.
+   29 Aralık: 1,45–1,55 oranlı kart bahisleri sinyallerde ve Tüm maçlar'da da gösterilir (app.js kartSig, kartBul). */
 function kart_out($ids) {
   migrate9();
   $R = [];
   foreach (array_chunk($ids, 400) as $c) {
-    $s = db()->prepare('SELECT k.id,k.rh,k.ra,h.n FROM kart k LEFT JOIN hakem h ON h.rid=k.rid WHERE k.id IN (' . implode(',', array_fill(0, count($c), '?')) . ')'); $s->execute($c);
+    $s = db()->prepare('SELECT k.id,k.rh,k.ra,k.p,k.o,h.n FROM kart k LEFT JOIN hakem h ON h.rid=k.rid WHERE k.id IN (' . implode(',', array_fill(0, count($c), '?')) . ')'); $s->execute($c);
     foreach ($s as $r) {
       $x = [];
       if ($r['rh'] !== null) $x['r'] = [(int)$r['rh'], (int)$r['ra']];
       if ($r['n'] !== null) $x['h'] = $r['n'];
+      $o = $r['o'] ? (json_decode($r['o'], true) ?: []) : []; $u = $o ? ((json_decode($r['p'], true) ?: [])['u'] ?? []) : []; $ko = [];
+      foreach ($u ? KART_LINES : [] as $l) foreach (['Üst', 'Alt'] as $y) if (($o["Kart $y $l"] ?? 0) > 1.001) $ko["Kart $y $l"] = $o["Kart $y $l"];
+      if ($ko) { $x['u'] = $u; $x['o'] = $ko; }
       if ($x) $R[$r['id']] = $x;
     }
   }
@@ -155,7 +158,7 @@ function kart_out($ids) {
 function kart_won($k, $t) {
   return preg_match('/^Kart (Üst|Alt) (\d\.\d)$/u', $k, $m) && ($m[1] === 'Üst' ? $t > (float)$m[2] : $t < (float)$m[2]);
 }
-/* Kart sayfası: bugün ve sonraki günlerin tahminleri (kart yalnızca bu sayfada gösterilir) */
+/* Kart sayfası: bugün ve sonraki günlerin tahminleri (bütün maçlar, oranı açılmamış olanlar da) */
 function kart_liste() {
   migrate9();
   $s = db()->prepare('SELECT k.id,k.ts,k.mh,k.ma,k.p,k.o,k.rid,k.rh,k.ra,h.n,g.lg,g.home,g.away FROM kart k JOIN games g ON g.id=k.id LEFT JOIN hakem h ON h.rid=k.rid WHERE k.ts>=? ORDER BY k.ts,k.id');
@@ -171,7 +174,7 @@ function kart_liste() {
   }
   return $L;
 }
-/* maç sayfasının kart sekmesi (yalnızca Kart sayfasından girilince istenir): tahmin, iki yönün oranı, hakem ve takım istatistikleri */
+/* maç sayfasının kart sekmesi (Kart sayfasından ya da kart bahsi satırından girilince istenir): tahmin, iki yönün oranı, hakem ve takım istatistikleri */
 function kart_mac($id) {
   migrate9();
   $s = db()->prepare('SELECT k.*,h.n,g.lg,g.home,g.away FROM kart k JOIN games g ON g.id=k.id LEFT JOIN hakem h ON h.rid=k.rid WHERE k.id=?'); $s->execute([$id]);

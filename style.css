@@ -3799,7 +3799,7 @@ html.dark .pick { border-color: var(--line); }
   --pb: transparent; --pt: #5E6E33; --sum: #2A2621; --sum2: #3A352E;
   --mint: #DDE3C8; --pink: #F2DAD4;
   --wbg: #E3E9D2; --lbg: #F4DDD7; --wtx: #4F6A2B; --ltx: #9C4234;
-  --tf: #7B5E7B; --kin: #EDF0E1; --kinb: #B9C29A; --kinf: #4A5726;
+  --tf: #7B5E7B; --krt: #2F6283; --kin: #EDF0E1; --kinb: #B9C29A; --kinf: #4A5726;
   --kbar: #2A2621; --kacc: #E6DCC6;
   --bf: "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
 }
@@ -3811,7 +3811,7 @@ html.dark {
   --pb: transparent; --pt: #B4C283; --sum: #2E2A25; --sum2: #38332D;
   --wbg: #2B3320; --lbg: #3B2622; --wtx: #A9C57D; --ltx: #E7A193;
   --tg: #A9C57D; --tr: #E7A193;
-  --tf: #C7A9C7; --kin: #313826; --kinb: #4E5A33; --kinf: #CFDBA6;
+  --tf: #C7A9C7; --krt: #8DBBD8; --kin: #313826; --kinb: #4E5A33; --kinf: #CFDBA6;
   --kbar: #2E2A25; --kacc: #D8C9A6;
 }
 html body { background: var(--bg); }
@@ -4448,6 +4448,8 @@ html .bilb { margin: 6px 0 8px !important; min-height: 28px; padding: 3px 11px 3
 html .bnk .srw .sk { margin-top: 2px; font-size: 16px; font-weight: 700; line-height: 1.25; color: var(--ac); }
 html .bnk .srw .sk::before { width: 7px; height: 7px; }
 html .bnk li.tf .srw .sk { color: var(--tf); }
+html .bnk li.kt .srw .sk, html .bnk li.kt .srw .sp, html .ktx { color: var(--krt); font-style: normal; }
+html .bnk li.kt .srw .sk::before { background: var(--krt); }
 html .bnk li.sgr.bW .srw .sk, html .bnk li.sgr.bw .srw .sk { color: var(--wtx); }
 html .bnk li.sgr.bL .srw .sk, html .bnk li.sgr.bl .srw .sk { color: var(--ltx); }
 /* 27 Aralık: oran hareketi oku, benzer oranlı eski maçlar, kupon yapıcı ve kendi filtren */
