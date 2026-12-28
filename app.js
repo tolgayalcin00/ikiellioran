@@ -1822,6 +1822,8 @@ ${hpSec}${tpSec}<div class="sec"><h3>Yüksek olasılıklı seçeneklerin isabeti
     const T = typeof TIPS != "undefined" && TIPS[m.id];
     return T && T.k == k ? `<span class="ast" title="Editör önerisi${T.n ? ": " + esc(T.n) : ""}" aria-label="Editör önerisi"></span>` : "";
   };
+  /* Taraf ve Kart sekmelerinde sinyal yazısı üstte değil, seçeneğin yanında (29 Aralık) */
+  const SGT = '<em class="sgt">Sinyal</em>';
   /* Maç sayfası: taraf tahmini (22 Aralık) */
   function sideCard(m) {
     if (!(m.lh > 0 && m.la > 0)) return "";
@@ -1841,10 +1843,10 @@ ${hpSec}${tpSec}<div class="sec"><h3>Yüksek olasılıklı seçeneklerin isabeti
         sg = S && S.k == k,
         rs = evalBet(k, st),
         o = iddO(m, k) || ((typeof IDD != "undefined" && IDD[m.id]) || {})[k];
-      return `<tr class="${rs ? "b" + rs : ""}${sg ? " sgrow" : ""}"><td><span class="opt" title="${lab[k]}">${bfavBtn(m.id, k)}<span class="ol">${sg ? `<b>${esc(mkName(k))}</b>` : esc(mkName(k))}</span>${admStar(m, k)}</span></td><td class="num">${sg ? "<b>" + pc(p) + "</b>" : pc(p)}</td><td class="num">${kupBtn(m, k, o)}</td>${durTd(st, rs)}</tr>`;
+      return `<tr class="${rs ? "b" + rs : ""}${sg ? " sgrow" : ""}"><td><span class="opt" title="${lab[k]}">${bfavBtn(m.id, k)}<span class="ol">${sg ? `<b>${esc(mkName(k))}</b>` : esc(mkName(k))}</span>${sg ? SGT : ""}${admStar(m, k)}</span></td><td class="num">${sg ? "<b>" + pc(p) + "</b>" : pc(p)}</td><td class="num">${kupBtn(m, k, o)}</td>${durTd(st, rs)}</tr>`;
     };
     const w = (x) => (x * 100).toFixed(1);
-    return `<section class="pick sdc">${S ? `<div class="lb">${sinyalH([S.k])}</div>` : ""}
+    return `<section class="pick sdc">
 <div class="sdbar" role="img" aria-label="${esc(m.h)} %${Math.round(P[1] * 100)}, beraberlik %${Math.round(P.X * 100)}, ${esc(m.a)} %${Math.round(P[2] * 100)}"><i class="sd1" style="flex-grow:${w(P[1])}"></i><i class="sdx" style="flex-grow:${w(P.X)}"></i><i class="sd2" style="flex-grow:${w(P[2])}"></i></div>
 <div class="sdlg"><span><b class="num nohi">${pc(P[1])}</b>${esc(m.h)}</span><span><b class="num nohi">${pc(P.X)}</b>Beraberlik</span><span><b class="num nohi">${pc(P[2])}</b>${esc(m.a)}</span></div>
 <table class="stt" style="margin-top:10px"><thead><tr><th>Seçenek</th><th>Olasılık</th><th>${esc(osrc(m))}</th>${durTh(st)}</tr></thead><tbody>${["1", "X", "2", "1X", "12", "X2"].map(row).join("")}</tbody></table>${benzerTaraf(m)}
@@ -3576,10 +3578,10 @@ ${
           p = x.u[l],
           sg = S && S.k == k,
           rs = evalBet(k, st);
-        return `<tr class="${rs ? "b" + rs : ""}${sg ? " sgrow" : ""}"><td><span class="opt">${bfavBtn(m.id, k)}<span class="ol">${sg ? `<b>${esc(mkName(k))}</b>` : esc(mkName(k))}</span>${admStar(m, k)}</span></td><td class="num">${sg ? "<b>" + pc(p) + "</b>" : pc(p)}</td><td class="num">${kupBtn(m, k, iddO(m, k) || x.o[k])}</td>${durTd(st, rs)}</tr>`;
+        return `<tr class="${rs ? "b" + rs : ""}${sg ? " sgrow" : ""}"><td><span class="opt">${bfavBtn(m.id, k)}<span class="ol">${sg ? `<b>${esc(mkName(k))}</b>` : esc(mkName(k))}</span>${sg ? SGT : ""}${admStar(m, k)}</span></td><td class="num">${sg ? "<b>" + pc(p) + "</b>" : pc(p)}</td><td class="num">${kupBtn(m, k, iddO(m, k) || x.o[k])}</td>${durTd(st, rs)}</tr>`;
       },
       son = (n, T) => `<div><h4>${esc(n)}</h4>${T.son.length ? `<ol>${T.son.map(([d, v, o, a, b]) => `<li><span><small>${esc(dayShort(d))} · ${v == "E" ? "ev" : "dep."}</small>${esc(o)}</span><b class="num" title="kendi kartı ${a}, rakibin kartı ${b}">${a + b}</b></li>`).join("")}</ol>` : `<p class="emptyp">Kayıtlı maç yok.</p>`}</div>`;
-    return `<section class="pick sdc">${S ? `<div class="lb">${sinyalH([S.k])}</div>` : ""}
+    return `<section class="pick sdc">
 <div class="sdbar" role="img" aria-label="Beklenen kart: ${esc(m.h)} ${f1(x.m[0])}, ${esc(m.a)} ${f1(x.m[1])}"><i class="sd1" style="flex-grow:${(x.m[0] * 10).toFixed(1)}"></i><i class="sd2" style="flex-grow:${(x.m[1] * 10).toFixed(1)}"></i></div>
 <div class="sdlg"><span><b class="num nohi">${f1(x.m[0])}</b>${esc(m.h)}</span><span><b class="num nohi">${f1(top)}</b>${x.s ? `<i class="nohi" style="font-style:normal">Beklenen · maçta ${x.s[0] + x.s[1]}</i>` : "Beklenen kart"}</span><span><b class="num nohi">${f1(x.m[1])}</b>${esc(m.a)}</span></div>
 <table class="stt" style="margin-top:10px"><thead><tr><th>Seçenek</th><th>Olasılık</th><th>Oran</th>${durTh(st)}</tr></thead><tbody>${["2.5", "3.5", "4.5", "5.5"].filter((l) => x.u[l] != null).map(opt).join("")}</tbody></table>
