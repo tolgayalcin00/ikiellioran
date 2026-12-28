@@ -13,7 +13,7 @@ if ($tok === null) { require __DIR__ . '/giris.php'; exit; }
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ikiellioran</title>
-<meta name="description" content="Futbol maçları için istatistiğe dayalı gol ve taraf tahmini, 2,00 civarı oranlı sinyaller.">
+<meta name="description" content="Futbol maçları için istatistiğe dayalı gol ve taraf tahmini, 1,50 civarı oranlı sinyaller.">
 <meta name="theme-color" content="#F4F0E8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -37,6 +37,6 @@ ikiellioran</a></div><nav class="tnav" aria-label="Kısayollar"><button type="bu
 <script>try{if(!localStorage.getItem("iko-tok"))localStorage.setItem("iko-tok",<?= json_encode($tok) ?>);sessionStorage.removeItem("iko-gir")}catch(e){}</script>
 <script src="data.php?s=1&amp;v=8"></script>
 <script src="data.php"></script>
-<script src="app.js?v=174"></script>
+<script src="app.js?v=175"></script>
 </body>
 </html>
