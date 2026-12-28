@@ -4512,3 +4512,17 @@ html .ft.ft4 { display: block; margin: 28px calc(50% - 50vw) 0; padding: 0; bord
 html .seg.srsg { display: flex; margin-bottom: 8px; }
 html .seg.srsg button { flex: 1 1 0; min-height: 40px; }
 html .srda { display: block; width: 100%; min-height: 40px; margin-top: 8px; }
+/* 29 Aralık: listede olmayan maçlar düğmesi ve aramadaki oran tablosu */
+.dsb { display: block; border: 0; background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--ac); padding: 8px 2px; cursor: pointer; }
+.dsb::after { content: " ▾"; }
+.dsb[aria-expanded="true"]::after { content: " ▴"; }
+html #dsl { margin-top: 2px; }
+.rst.ark td:first-child { width: auto; color: var(--ink); }
+.rst.ark td small { display: block; font-size: 11px; color: var(--mut); }
+.arn { margin: 6px 4px; font-size: 12.5px; color: var(--mut); }
+/* biten maçın kutusu okunur renkte, yıldız kutunun üstüne binmez */
+html .rw .od .top.rW { background: var(--wbg) !important; }
+html .rw .od .top.rL { background: var(--lbg) !important; }
+html .rw .od .top.rW small, html .rw .od .top.rW b { color: var(--wtx); }
+html .rw .od .top.rL small, html .rw .od .top.rL b { color: var(--ltx); }
+html .rw .row .od { margin-right: 24px; }

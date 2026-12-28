@@ -1995,15 +1995,51 @@ ${(() => {
       .replace(/ü/g, "u")
       .normalize("NFD")
       .replace(/[̀-ͯ]/g, "");
-  let Q = "";
+  let Q = "",
+    DISI = false; /* seçili günün listelerde çıkmayan maçları açık mı */
+  /* 29 Aralık: arama listelere girmeyen maçları da bulur. Kelimeler sırasız aranır, önce kelime başı, sonuç yoksa kelime içi denenir.
+     Yaklaşan maçlar en yakından, bitenler en yeniden; analizi olmayan iddaa maçları oranlarıyla en altta */
+  const ARK = { gs: "galatasaray", fb: "fenerbahce", bjk: "besiktas", ts: "trabzonspor", psg: "paris saint germain" };
+  const arn = (t) =>
+    trn(t)
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+  function araBul(q, L, ad) {
+    const W = arn(q)
+      .split(" ")
+      .flatMap((w) => (ARK[w] || w).split(" "))
+      .filter((w) => w && w != "vs");
+    if (!W.length) return [];
+    const H = L.map((x) => [x, " " + arn(ad(x))]),
+      bas = H.filter(([, h]) => W.every((w) => h.includes(" " + w)));
+    return (bas.length ? bas : H.filter(([, h]) => W.every((w) => h.includes(w)))).map(([x]) => x);
+  }
+  const zam = (m) => (m.g || DAY.today) + (m.t || "");
+  function restTbl(L) {
+    const od = (o, k) => (o && o[k] > 1.001 ? oddf(o[k]) : "—");
+    return `<table class="rst ark"><thead><tr><th>Maç</th><th class="num">1</th><th class="num">X</th><th class="num">2</th><th class="num">2,5 Üst</th><th class="num">KG Var</th></tr></thead><tbody>${L.map((x) => `<tr><td><b>${esc(x.h)} – ${esc(x.a)}</b><small>${esc(dayShort(x.g))} · ${esc(x.t)} · ${esc(x.l)}</small></td>${["1", "X", "2", "Üst 2.5", "KG Var"].map((k) => `<td class="num">${od(x.o, k)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  }
   function searchHTML(q) {
-    const n = trn(q).trim();
-    if (!n) return "";
-    /* 21 Aralık: yeniden eskiye */
-    const R = M.filter((m) => trn(m.h + " " + m.a + " " + m.c).includes(n)).sort(
-      (a, b) => (b.g || DAY.today).localeCompare(a.g || DAY.today) || (b.t || "").localeCompare(a.t || ""),
+    if (!q.trim()) return "";
+    const R = araBul(q, M, (m) => `${m.h} ${m.a} ${kisaAd(m.h)} ${kisaAd(m.a)} ${comp(m)}`),
+      bitti = (m) => stK(m) == "post" || (m.g || DAY.today) < DAY.today,
+      Y = R.filter((m) => !bitti(m)).sort((a, b) => zam(a).localeCompare(zam(b))),
+      B = R.filter(bitti).sort((a, b) => zam(b).localeCompare(zam(a))),
+      X = araBul(q, (typeof IX != "undefined" ? IX : []).filter((x) => x.g >= DAY.today), (x) => `${x.h} ${x.a} ${x.l}`).sort((a, b) => zam(a).localeCompare(zam(b))),
+      sec = (ad, n, h) => (n ? `<section class="grp srch"><div class="gh" style="--gc:#888"><h2>${ad}</h2><span>${n} maç</span></div>${h}</section>` : ""),
+      sat = (L) => {
+        const f = FLAT;
+        FLAT = true;
+        const h = L.map((m) => rowHTML(m, 1)).join("");
+        FLAT = f;
+        return h;
+      };
+    if (!R.length && !X.length) return `<section class="grp srch"><p class="emptyp" style="padding:14px 4px">“${esc(q.trim())}” için maç bulunamadı. Aramada son 10 günün ve önümüzdeki 4 günün maçları var.</p></section>`;
+    return (
+      sec("Yaklaşan maçlar", Y.length, sat(Y)) +
+      sec("Biten maçlar", B.length, sat(B)) +
+      sec("Analizi olmayan maçlar", X.length, `<p class="arn">Bu maçlar için takım verimiz yok; yalnızca iddaa oranları gösterilir.</p>${restTbl(X.slice(0, 60))}`)
     );
-    return `<section class="grp srch"><div class="gh" style="--gc:#888"><h2>Arama: “${esc(q.trim())}”</h2><span>${R.length} maç</span></div>${R.length ? R.map((m) => rowHTML(m, 1)).join("") : '<p class="emptyp" style="padding:14px 4px">Sitedeki günlerde eşleşen maç yok. Takım ya da lig adını farklı yazmayı dene.</p>'}</section>`;
   }
   function favHTML() {
     const L = M.filter((m) => isFav(m.id)).sort((a, b) => (a.g || "").localeCompare(b.g || "") || a.t.localeCompare(b.t));
@@ -2310,7 +2346,10 @@ ${(() => {
     const KB = DM.filter((m) => !tumSigs(m).length).map((m) => ({ m, x: kartBul(m) })).filter((z) => z.x),
       nB = new Set([...BM, ...KB.map((z) => z.m)]).size;
     const BL = sgSort([...BM.map((m) => ({ m, x: rowPick(m) })), ...KB], bs, ({ m, x }) => ({ m, p: x.p, o: iddO(m, x.k) }));
-    app.innerHTML = `<div class="w">${dayStrip()}<div class="sbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="q" type="search" placeholder="Takım ya da lig ara" autocomplete="off" aria-label="Maç ara" value="${esc(Q)}"><button type="button" id="qx" aria-label="Aramayı temizle" ${Q ? "" : "hidden"}>×</button></div><div id="sr">${searchHTML(Q)}</div><div id="bl" ${Q.trim() ? "hidden" : ""}><div id="favw">${favHTML()}</div>
+    /* 29 Aralık: sinyal kuralına uymadığı için hiçbir listede çıkmayan maçlar, istenince açılır */
+    const LS = new Set(BL.map((z) => z.m)),
+      DD = DM.filter((m) => !LS.has(m) && !tumSigs(m).length).sort((a, b) => zam(a).localeCompare(zam(b)));
+    app.innerHTML = `<div class="w">${dayStrip()}<div class="sbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="q" type="search" placeholder="Takım ya da lig ara" autocomplete="off" aria-label="Maç ara" value="${esc(Q)}"><button type="button" id="qx" aria-label="Aramayı temizle" ${Q ? "" : "hidden"}>×</button></div><div id="sr">${searchHTML(Q)}</div><div id="bl" ${Q.trim() ? "hidden" : ""}>${DD.length ? `<button type="button" class="dsb" id="dsb" aria-expanded="${DISI}" aria-controls="dsl">Listede olmayan ${DD.length} maç</button><section class="grp srch" id="dsl" ${DISI ? "" : "hidden"}>${DD.map((m) => rowHTML(m)).join("")}</section>` : ""}<div id="favw">${favHTML()}</div>
 ${banko(DM)}
 
 ${DM.length ? "" : `<section class="empty"><b>${esc(dayLong(day))}</b><p>Kapsadığımız liglerde bu tarihte maç yok. Bazı ligler kış arasında; bültenin geri kalanı aşağıda.</p><button class="btn" id="nxd">Maç olan ilk güne git →</button></section>`}
@@ -2323,6 +2362,16 @@ ${DM.length ? "" : `<section class="empty"><b>${esc(dayLong(day))}</b><p>Kapsad�
       if (rd) rd.ontoggle = () => (LB.restOpen = rd.open);
     }
     if (DM.length > 12) shorten(DM);
+    {
+      const db = document.getElementById("dsb");
+      if (db)
+        db.onclick = () => {
+          DISI = !DISI;
+          db.setAttribute("aria-expanded", DISI);
+          document.getElementById("dsl").hidden = !DISI;
+          adSigdir();
+        };
+    }
     {
       const qi = document.getElementById("q"),
         sr = document.getElementById("sr"),
