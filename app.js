@@ -1865,7 +1865,9 @@ ${hpSec}${tpSec}<div class="sec"><h3>Yüksek olasılıklı seçeneklerin isabeti
         rs = evalBet(k, st);
       return `<tr class="${rs ? "b" + rs : ""}${sg ? " sgrow" : ""}"><td><span class="opt">${bfavBtn(m.id, k)}${sg ? `<b>${esc(mkName(k))}</b>${SGT}` : esc(mkName(k))}${admStar(m, k)}</span></td><td class="num">${sg ? "<b>" + pc(pu) + "</b>" : pc(pu)}</td><td class="num">${kupBtn(m, k, ((typeof IDD != "undefined" && IDD[m.id]) || {})[k])}</td>${durTd(st, rs)}</tr>`;
     };
-    return `<section class="pick"><div class="lb gkb"><div class="pk"><b class="num">${f1(G.lam)}</b><span>gol bekleniyor${fin != null ? ` · <em>maçta ${fin}</em>` : ""}</span></div></div>
+    return `<section class="pick">
+<div class="sdbar" role="img" aria-label="Beklenen gol: ${esc(m.h)} ${f1(m.lh)}, ${esc(m.a)} ${f1(m.la)}"><i class="sd1" style="flex-grow:${(m.lh * 10).toFixed(1)}"></i><i class="sd2" style="flex-grow:${(m.la * 10).toFixed(1)}"></i></div>
+<div class="sdlg"><span><b class="num nohi">${f1(m.lh)}</b>${esc(m.h)}</span><span><b class="num nohi">${f1(G.lam)}</b>${fin != null ? `<i class="nohi" style="font-style:normal">Beklenen · maçta ${fin}</i>` : "Beklenen gol"}</span><span><b class="num nohi">${f1(m.la)}</b>${esc(m.a)}</span></div>
 <table class="stt" style="margin-top:10px"><thead><tr><th>Seçenek</th><th>Olasılık</th><th>${esc(osrc(m))}</th>${durTh(st)}</tr></thead><tbody>${LINES.map(row).join("")}${iyRow(m, st)}${kgRow(m, st)}${(() => {
       const T = typeof TIPS != "undefined" && TIPS[m.id];
       if (!T || !T.k || LINES.some((l) => "Üst " + l == T.k) || T.k == "KG Var" || T.k == "İY Üst 1.5") return "";
@@ -1879,8 +1881,7 @@ ${hpSec}${tpSec}<div class="sec"><h3>Yüksek olasılıklı seçeneklerin isabeti
 <div class="gdb">${G.d.map((p, i) => `<div${p == mx ? ' class="on"' : ""}><b class="nohi">%${Math.round(p * 100)}</b><div class="gdc1"><i style="height:${((p / mx) * 100).toFixed(0)}%"></i></div><small class="nohi">${lab[i]}</small></div>`).join("")}</div>
 ${(() => {
       const SP = scorePred(m);
-      return `<ul class="gsl"><li><span>En olası skor</span><span>${SP.slice(0, 3).map((x) => `<b class="nohi">${x[1]}-${x[2]}</b> ${pc(x[0])}`).join(" · ")}</span></li>
-<li><span>Takım golü</span><span>${esc(m.h)} <b class="nohi">${f1(m.lh)}</b> · ${esc(m.a)} <b class="nohi">${f1(m.la)}</b></span></li>${iyBlock(m)}</ul>`;
+      return `<ul class="gsl"><li><span>En olası skor</span><span>${SP.slice(0, 3).map((x) => `<b class="nohi">${x[1]}-${x[2]}</b> ${pc(x[0])}`).join(" · ")}</span></li>${iyBlock(m)}</ul>`;
     })()}</section>`;
   }
 

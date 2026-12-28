@@ -4527,7 +4527,7 @@ html .rw .row .od { margin-right: 24px; }
 /* Kart sekmesi taraf sekmesiyle aynı düzende (29 Aralık) */
 html .pick.krs > .stt th { overflow-wrap: anywhere; vertical-align: bottom; }
 html .pick.krs > .stt td { height: 28px; }
-#krp .sdlg { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+#krp .sdlg, #pkx .sdlg { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
 @media (max-width: 385px) { html .seg.ozs button { padding-left: 1px; padding-right: 1px; letter-spacing: -.02em; } }
 /* sinyal etiketi, seçeneğin yanında (29 Aralık) */
 html .pick .opt .sgt { flex: none; margin-left: 6px; padding: 2px 7px; border-radius: 999px; background: var(--acf); color: var(--acx); font-size: 11px; font-style: normal; font-weight: 700; line-height: 1.3; }
