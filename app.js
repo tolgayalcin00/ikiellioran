@@ -462,8 +462,8 @@
     lbWire(app, LBS, kartPage);
   }
   /* Seriler sayfası (20 Aralık): önümüzdeki maçlardaki takımların süren serileri.
-     "Bahse yarayan" bölümünde iki takımın aynı yöndeki serileri (2,5 Üst/Alt, KG Var/Yok) toplanır ve modelin olasılığıyla yan yana konur. */
-  const SRK = { "2,5 Üst": "Üst 2.5", "2,5 Alt": "Alt 2.5", "KG Var": "KG Var", "KG Yok": "KG Yok" };
+     "Bahse yarayan" bölümünde iki takımın aynı yöndeki serileri (2,5 Üst, KG Var/Yok) toplanır ve modelin olasılığıyla yan yana konur. */
+  const SRK = { "2,5 Üst": "Üst 2.5", "KG Var": "KG Var", "KG Yok": "KG Yok" };
   /* Editör tercihleri sayfası (20 Aralık) */
   function tipsPage() {
     const T = typeof TIPS != "undefined" ? TIPS : {};
@@ -517,7 +517,7 @@ ${L.length ? gunler.map((g) => box(g == DAY.today ? "tip" : "tip" + g, esc(dayLo
     /* 1) bahse yarayan: maç başına seçenek */
     const pm = (m, k) => {
       const G = goalPred(m);
-      return k == "Üst 2.5" ? G.o25 : k == "Alt 2.5" ? 1 - G.o25 : k == "KG Var" ? kgP(m) : 1 - kgP(m);
+      return k == "Üst 2.5" ? G.o25 : k == "KG Var" ? kgP(m) : 1 - kgP(m);
     };
     let B = [];
     ML.forEach((m) => {
@@ -1712,7 +1712,7 @@ ${hpSec}${tpSec}<div class="sec"><h3>Yüksek olasılıklı seçeneklerin isabeti
     return x && I[x.k] > 1.001 ? [{ k: x.k, p: x.p }] : [];
   }
   const listSigs = (m) => sigItems(m);
-  /* kart bahisleri (29 Aralık): oranı açılmış toplam kart seçenekleri. Sinyal: aynı oran aralığında modelin en olası bulduğu; golden ve taraftan ayrı satır */
+  /* kart bahisleri (29 Aralık): oranı açılmış toplam kart Üst seçenekleri; Alt hiçbir yerde önerilmez (Tolga istemiyor). Sinyal: aynı oran aralığında modelin en olası bulduğu; golden ve taraftan ayrı satır */
   const kartP = (m, k) => {
     const u = (krt(m) || {}).u,
       c = k.split(" ");
@@ -1721,7 +1721,7 @@ ${hpSec}${tpSec}<div class="sec"><h3>Yüksek olasılıklı seçeneklerin isabeti
   const kartEn = (m, f) =>
     Object.keys((krt(m) || {}).o || {})
       .map((k) => ({ t: "k", k, p: kartP(m, k) }))
-      .filter((x) => x.p != null && f(x.k, iddO(m, x.k) || 0))
+      .filter((x) => x.k.startsWith("Kart Üst") && x.p != null && f(x.k, iddO(m, x.k) || 0))
       .sort((a, b) => b.p - a.p)[0] || null;
   const kartSig = (m) => kartEn(m, (k, o) => o >= YORAN[0] - 1e-9 && o <= YORAN[1] + 1e-9);
   /* Tüm maçlar'daki kart satırı: 3,5 ve 4,5 çizgisinde en olası seçenek, listenin %60 sınırıyla */
@@ -4681,7 +4681,7 @@ ${C.miss ? `<p class="kmiss">${C.miss} maçın oranı yok; oranı kendin yazabil
   };
 
   const YAPO = [["1.5-2", "1,50 – 2"], ["2-3", "2 – 3"], ["3-5", "3 – 5"], ["5-10", "5 – 10"], ["10-25", "10 – 25"]],
-    YAPK = ["Üst 2.5", "Alt 2.5", "Üst 3.5", "Alt 3.5", "KG Var", "KG Yok", "1", "2", "1X", "X2"];
+    YAPK = ["Üst 2.5", "Üst 3.5", "KG Var", "KG Yok", "1", "2", "1X", "X2"];
   let YAP = { n: 3, o: "2-3", g: "", lg: [] };
   /* Her maçtan en çok bir seçenek. Olasılık, oranın verdiği (paysız) olasılıktır: testte bizim modelden daha isabetliydi.
      Modelin oranın 10 puandan fazla altında kaldığı seçenek alınmaz. Dönen kupon, toplam oranı aralıkta kalanların en olası olanı. */
