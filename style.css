@@ -4045,12 +4045,9 @@ html .seg.ozs button[aria-pressed="true"] i { background: currentColor; }
 .pane [data-ozp][hidden] { display: none; }
 
 /* Maç özetinde kart sekmesi (25 Aralık) */
-.krs .stt td small { display: block; }
 html .krs .stt { table-layout: fixed; width: 100%; }
 html .krs .stt th:first-child, html .krs .stt td:first-child { width: 50%; text-align: left; }
 html .krs .stt th:not(:first-child), html .krs .stt td:not(:first-child) { text-align: right; }
-html .krs .agrid .pt { display: grid; justify-items: center; align-content: center; gap: 2px; padding: 8px 4px; text-align: center; }
-.krs .krn { margin: 0 0 8px; font-size: 15px; }
 .kson { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .kson > div { min-width: 0; }
 .kson h4 { margin: 0 0 4px; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -4526,3 +4523,9 @@ html .rw .od .top.rL { background: var(--lbg) !important; }
 html .rw .od .top.rW small, html .rw .od .top.rW b { color: var(--wtx); }
 html .rw .od .top.rL small, html .rw .od .top.rL b { color: var(--ltx); }
 html .rw .row .od { margin-right: 24px; }
+
+/* Kart sekmesi taraf sekmesiyle aynı düzende (29 Aralık) */
+html .pick.krs > .stt th { overflow-wrap: anywhere; vertical-align: bottom; }
+html .pick.krs > .stt td { height: 28px; }
+#krp .sdlg { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+@media (max-width: 385px) { html .seg.ozs button { padding-left: 1px; padding-right: 1px; letter-spacing: -.02em; } }
