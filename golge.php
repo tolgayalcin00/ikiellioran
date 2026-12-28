@@ -65,8 +65,15 @@ function golge_yaz($G, $GP, $HHM, $byT, $pk) {
   }
   meta('golge_last', date('Y-m-d H:i', $now) . ' · ' . $n . ' maç');
 }
-/* sitedeki sinyal kuralı (app.js sigItems): 2,5 Üst / KG Var ≥ %70, maç sonucu ≥ %70, yoksa çifte şans ≥ %80; en olası tek seçenek */
-function golge_sinyal($lh, $la, $rho) {
+/* sitedeki sinyal kuralı (app.js sigItems, 28 Aralık): oranı 1,90–2,10 olan 2,5 Üst, KG Var, MS 1, MS 2 içinden modelin en olası bulduğu */
+function golge_sinyal($lh, $la, $rho, $I) {
+  $P = side_p($lh, $la, $rho); $b = null;
+  $p = ['Üst 2.5' => 1 - pois_cdf($lh + $la, 2), 'KG Var' => (1 - exp(-$lh)) * (1 - exp(-$la)), '1' => $P['1'], '2' => $P['2']];
+  foreach ($p as $k => $v) { $o = $I[$k] ?? 0; if ($o >= 1.9 - 1e-9 && $o <= 2.1 + 1e-9 && (!$b || $v > $b[1])) $b = [(string)$k, $v]; }
+  return $b;
+}
+/* 28 Aralık'a kadarki kural (app.js sigEski): 2,5 Üst / KG Var ≥ %70, maç sonucu ≥ %70, yoksa çifte şans ≥ %80; en olası tek seçenek */
+function golge_eski($lh, $la, $rho) {
   $t = $lh + $la; $o = ['Üst 2.5' => 1 - pois_cdf($t, 2), 'KG Var' => (1 - exp(-$lh)) * (1 - exp(-$la))];
   arsort($o); $k = key($o); $b = $o[$k] >= 0.7 - 1e-9 ? [$k, $o[$k]] : null;
   $P = side_p($lh, $la, $rho); $s = side_pick($P);
@@ -81,24 +88,26 @@ function golge_ozet() {
   migrate11();
   $B = json_decode(@file_get_contents(__DIR__ . '/cache/base.json') ?: '{}', true) ?: []; $rho = $B['cal']['side']['rho'] ?? -0.05; unset($B);
   $col = ['Üst 2.5' => 'o25', 'KG Var' => 'kgv', '1' => 'ms1', '2' => 'ms2', '1X' => 'c1x', 'X2' => 'cx2'];
-  $R = ['mevcut' => [], 'yeni' => []]; $ll = ['mevcut' => 0.0, 'yeni' => 0.0]; $n = 0; $from = null;
+  $R = ['bugun' => ['mevcut' => [], 'yeni' => []], 'eski' => ['mevcut' => [], 'yeni' => []]]; $ll = ['mevcut' => 0.0, 'yeni' => 0.0]; $n = 0; $from = null;
   $s = db()->prepare("SELECT s.ts,s.lh,s.la,g.hs,g.as_,p.j,o.o25,o.kgv,o.ms1,o.ms2,o.c1x,o.cx2 FROM golge s JOIN games g ON g.id=s.id JOIN preds p ON p.id=s.id LEFT JOIN odds o ON o.id=s.id WHERE g.st='post' AND g.hs IS NOT NULL AND s.ts<? ORDER BY s.ts");
   $s->execute([time()]);
   foreach ($s as $r) {
     $p = json_decode($r['j'], true); $m = !empty($p['m3']['lh']) ? $p['m3'] : $p; if (empty($m['lh']) || empty($m['la'])) continue;
-    $n++; $from = $from ?: date('Y-m-d', $r['ts']); $h = (int)$r['hs']; $a = (int)$r['as_'];
+    $n++; $from = $from ?: date('Y-m-d', $r['ts']); $h = (int)$r['hs']; $a = (int)$r['as_']; $I = [];
+    foreach ($col as $kk => $cc) $I[$kk] = (float)($r[$cc] ?? 0);
     foreach (['mevcut' => [(float)$m['lh'], (float)$m['la'], $rho], 'yeni' => [(float)$r['lh'], (float)$r['la'], GOLGE_RHO]] as $k => $v) {
       $P = side_p($v[0], $v[1], $v[2]); $ll[$k] -= log(max(1e-6, $P[$h > $a ? '1' : ($h == $a ? 'X' : '2')]));
-      $b = golge_sinyal($v[0], $v[1], $v[2]); if (!$b) continue;
+      foreach (['bugun' => golge_sinyal($v[0], $v[1], $v[2], $I), 'eski' => golge_eski($v[0], $v[1], $v[2])] as $kr => $b) { if (!$b) continue;
       $w = golge_tuttu($b[0], $h, $a) ? 1 : 0; $od = (float)($r[$col[$b[0]]] ?? 0);
       foreach (['tüm', $b[0]] as $t) {
-        $z = $R[$k][$t] ?? ['n' => 0, 'w' => 0, 'p' => 0.0, 'on' => 0, 'ow' => 0, 'k' => 0.0];
+        $z = $R[$kr][$k][$t] ?? ['n' => 0, 'w' => 0, 'p' => 0.0, 'on' => 0, 'ow' => 0, 'k' => 0.0];
         $z['n']++; $z['w'] += $w; $z['p'] = round($z['p'] + $b[1], 3);
         if ($od > 1.001) { $z['on']++; $z['ow'] += $w; $z['k'] = round($z['k'] + ($w ? $od - 1 : -1), 2); }
-        $R[$k][$t] = $z;
+        $R[$kr][$k][$t] = $z;
+      }
       }
     }
   }
   $q = db()->prepare('SELECT COUNT(*) FROM golge WHERE ts>=?'); $q->execute([time()]);
-  return ['basla' => $from, 'biten' => $n, 'bekleyen' => (int)$q->fetchColumn(), 'son_calisma' => meta('golge_last'), 'ms_kayip' => $n ? ['mevcut' => round($ll['mevcut'] / $n, 4), 'yeni' => round($ll['yeni'] / $n, 4)] : null, 'sinyal' => $R];
+  return ['basla' => $from, 'biten' => $n, 'bekleyen' => (int)$q->fetchColumn(), 'son_calisma' => meta('golge_last'), 'ms_kayip' => $n ? ['mevcut' => round($ll['mevcut'] / $n, 4), 'yeni' => round($ll['yeni'] / $n, 4)] : null, 'sinyal' => $R['bugun'], 'sinyal_eski' => $R['eski']];
 }

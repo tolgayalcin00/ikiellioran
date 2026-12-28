@@ -2536,10 +2536,10 @@ ${list ? `<div class="ab"><h4>Önemli eksikler</h4><ul>${list.length ? list.map(
       mx = Math.max(P[1], P.X, P[2]),
       fav = mx == P[1] ? m.h : mx == P[2] ? m.a : "Beraberlik",
       lam = goalPred(m).lam,
-      SG = goalSigs(m),
+      SG = sigItems(m),
       yor = m.v
         ? esc(m.v)
-        : `${mx < 0.45 ? "Dengeli bir maç" : `<b>${esc(fav)}</b> önde (${pc(mx)})`}. ${f1(lam)} golle ${lam >= 3 ? "gollü" : lam <= 2.3 ? "az gollü" : "orta tempoda"} bir maç bekleniyor. ${SG.length ? `Gol sinyali: ${SG.map((x) => `${esc(mkName(x.k))} ${pc(x.p)}`).join(", ")}.` : "Gol sinyali yok."}`;
+        : `${mx < 0.45 ? "Dengeli bir maç" : `<b>${esc(fav)}</b> önde (${pc(mx)})`}. ${f1(lam)} golle ${lam >= 3 ? "gollü" : lam <= 2.3 ? "az gollü" : "orta tempoda"} bir maç bekleniyor. ${SG.length ? `Sinyal: ${SG.map((x) => `${esc(mkName(x.k))} (${pc(x.p)}, oran ${oddf(iddO(m, x.k))})`).join(", ")}.` : "Sinyal yok."}`;
     const C = [],
       row = (n, t, a, b) => C.push(`<tr><td class="num">${a}</td><th scope="row"><button class="smb" data-tab="${t}">${n}</button></th><td class="num">${b}</td></tr>`),
       gbm = (x) => `${x.w}G ${x.d}B ${x.l}M`,
@@ -2601,7 +2601,7 @@ ${N.length ? `<ul class="smn">${N.join("")}</ul>` : ""}</section>`;
     ]);
     {
       const G = goalPred(m),
-        SG = goalSigs(m);
+        SG = sigItems(m);
       rows.push([
         "Gol tahmini",
         `Beklenen toplam gol <b class="num">${f1(G.lam)}</b> (${esc(m.h)} ${f1(m.lh)}, ${esc(m.a)} ${f1(m.la)}). 1,5 Üst ${pc(G.o15)}, 2,5 Üst ${pc(G.o25)}, 3,5 Üst ${pc(G.o35)}, 4,5 Üst ${pc(G.ov["4.5"])}.`,
@@ -2619,7 +2619,7 @@ ${N.length ? `<ul class="smn">${N.join("")}</ul>` : ""}</section>`;
           ? SG.map(
               (s) => `<b>${esc(mkName(s.k))}</b> (${pc(s.p)}, oran ${oddf(iddO(m, s.k))})`,
             ).join(", ") + "."
-          : "Sinyal yok: oranı 1,90–2,10 arasında olan gol seçeneği yok.",
+          : "Sinyal yok: 2,5 Üst, KG Var ve maç sonucunun oranı 1,90–2,10 arasında değil.",
       ]);
       const S = GS[m.id];
       if (S && S.h && S.a)
@@ -2796,11 +2796,11 @@ ${N.length ? `<ul class="smn">${N.join("")}</ul>` : ""}</section>`;
     else {
       /* otomatik yorum: model olasılıkları ve sinyallerden */
       const G = goalPred(m),
-        SG = goalSigs(m),
+        SG = sigItems(m),
         lam = G.lam;
       rows.push([
         "Yorum",
-        `${mx < 0.45 ? "Dengeli bir maç" : `${esc(fav)} önde (${pc(mx)})`}; beklenen toplam gol ${f1(lam)}, yani ${lam >= 3 ? "gollü" : lam <= 2.3 ? "az gollü" : "orta tempoda"} bir maç bekleniyor. ${SG.length ? `Öne çıkan: ${SG.map((x) => esc(mkName(x.k)) + " " + pc(x.p)).join(", ")}.` : "Belirgin bir gol sinyali yok."}`,
+        `${mx < 0.45 ? "Dengeli bir maç" : `${esc(fav)} önde (${pc(mx)})`}; beklenen toplam gol ${f1(lam)}, yani ${lam >= 3 ? "gollü" : lam <= 2.3 ? "az gollü" : "orta tempoda"} bir maç bekleniyor. ${SG.length ? `Öne çıkan: ${SG.map((x) => esc(mkName(x.k)) + " " + pc(x.p)).join(", ")}.` : "Sinyal yok."}`,
       ]);
     }
     { const yi = rows.findIndex((x) => x[0] == "Yorum"); if (yi > 0) rows.unshift(rows.splice(yi, 1)[0]); }
@@ -3962,7 +3962,7 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
   });
   /* ===== Profil: favori kuponlar ve favori maçlar =====
  Profil ve favoriler yalnızca bu tarayıcıda saklanır (localStorage 'iko-profil'); sunucu ya da hesap gerekmez.
- Favori maçta, favorilendiği andaki gol sinyali (varsa) saklanır ve maç bitince tuttu/tutmadı olarak sayılır.
+ Favori maçta, favorilendiği andaki sinyal (varsa) saklanır ve maç bitince tuttu/tutmadı olarak sayılır.
  Favori kuponda maçlar, seçenekler ve oranlar saklanır; kupon tüm maçları tutarsa "tuttu", biri tutmazsa "yattı" olur. */
   const PK = "iko-profil";
   const lsG = (k) => {
@@ -3983,9 +3983,9 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
       } catch (e) {}
     };
   const isObj = (x) => x && typeof x == "object" && !Array.isArray(x);
-  const goalSig = (m) => goalSigs(m).sort((a, b) => b.p - a.p)[0] || null;
+  const favSig = (m) => sigItems(m)[0] || null;
   const snapM = (m) => {
-    const s = m ? goalSig(m) : null;
+    const s = m ? favSig(m) : null;
     return m
       ? { h: m.h, a: m.a, g: m.g || DAY.today, t: m.t || "", c: comp(m), sig: s ? { k: s.k, p: +s.p.toFixed(3) } : null, at: Date.now() }
       : { at: Date.now() };
@@ -5078,7 +5078,7 @@ ${FLTL && FLTL.length ? `<section class="bnk fkl2"><div class="bnh"><h2>Kayıtl�
     const lg = X.lig.filter((l) => l[1]),
       bos = X.lig.filter((l) => !l[1]);
     return `<h2>Günlere göre</h2>${aTab(["Gün", "Maç", "Oranlı", "Biten", "Sinyal", "Tutan"], rows, "adn")}
-<p class="pnote">Sinyal: oranı olan gol ve taraf sinyalleri. Daha eski günler <a href="#gecmis">Geçmiş</a> sayfasında.</p>
+<p class="pnote">Sinyal: oranı 1,90–2,10 arasında olan seçenekler. Daha eski günler <a href="#gecmis">Geçmiş</a> sayfasında.</p>
 <h2>Liglere göre (bu sezon)</h2>${aTab(["Lig", "Maç", "Biten", "Son sonuç", "Sıradaki"], lg.map((l) => [esc(l[0]), aN(l[1]), aN(l[2]), aDt(l[3]), aDt(l[4])]))}
 ${bos.length ? `<p class="pnote"><b>Bu sezon hiç maç gelmeyen turnuvalar:</b> ${bos.map((l) => esc(l[0])).join(", ")}. Turnuva başlamamış ya da kaynakta bulunmuyor olabilir.</p>` : ""}`;
   }
@@ -5410,7 +5410,7 @@ ${PCF != "all" ? `<p class="pnote">İstatistikler seçili kategoriye göre.</p>`
 ${catEd}
 ${KL.length ? `<section class="pcard"><h2>Kuponlarım <span>${KL.length}</span></h2>${bilBtn()}${cards ? `<ul class="pkl">${cards}</ul>` : `<p class="pnote">Bu kategoride kupon yok.</p>`}</section>` : ""}
 <section class="pcard"><h2>Favori bahislerim <span>${BL.length}</span></h2>${bd.length ? `<p class="pnote">Sonuçlanan ${bd.length} bahsin ${bw.length}'i tuttu.</p>` : ""}${bts ? `<ul class="plst">${bts}</ul>` : `<p class="pnote">${PCF == "all" ? "Maç sayfasındaki seçenek tablosunda ya da bültendeki gol sinyallerinde seçeneğin yanındaki ☆ ile bahis favorile." : "Bu kategoride bahis yok."}</p>`}</section>
-<section class="pcard"><h2>Favori maçlarım <span>${ML.length}</span></h2>${md.length ? `<p class="pnote">Favori maçlarında gol sinyali ${md.length} maçın ${mw}'inde tuttu.</p>` : ""}${mts ? `<ul class="plst">${mts}</ul>` : `<p class="pnote">${PCF == "all" ? "Bültende ya da maç sayfasında maçların yanındaki ☆ ile maç favorile." : "Bu kategoride maç yok."}</p>`}</section>
+<section class="pcard"><h2>Favori maçlarım <span>${ML.length}</span></h2>${md.length ? `<p class="pnote">Favori maçlarında sinyal ${md.length} maçın ${mw}'inde tuttu.</p>` : ""}${mts ? `<ul class="plst">${mts}</ul>` : `<p class="pnote">${PCF == "all" ? "Bültende ya da maç sayfasında maçların yanındaki ☆ ile maç favorile." : "Bu kategoride maç yok."}</p>`}</section>
 <p class="pnote pfoot">${TOK ? "Profil ve favoriler hesabında saklanır; aynı ad ve şifreyle başka cihazdan da girebilirsin." : "Profil ve favoriler yalnızca bu tarayıcıda saklanır; tarayıcı verilerini silersen kaybolur."}<br>${ROLE ? '<button class="pedit padm" type="button" data-ft="admin">Yönetim paneli</button> ' : ""}<button class="pedit" id="preset" type="button">${TOK ? "Çıkış yap" : "Profili sil"}</button></p>${footHTML()}</div>`;
     /* kategori ve düzenleme olayları */
     app.querySelectorAll("[data-pcf]").forEach((b) => (b.onclick = () => ((PCF = b.dataset.pcf), profilePage())));
