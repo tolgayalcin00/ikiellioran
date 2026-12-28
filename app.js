@@ -3569,7 +3569,6 @@ ${
       row = (l, f) => `<tr><td class="nohi">${l}</td><td class="num">${f(H)}</td><td class="num">${f(A)}</td></tr>`,
       tek = (l, v) => `<tr><td class="nohi">${l}</td><td class="num">${v}</td></tr>`,
       R = x.r,
-      f = R && R.c ? Math.round((R.f - 1) * 100) : 0,
       /* taraf tablosuyla aynı satır; yalnızca Üst (Tolga Alt istemiyor) */
       opt = (l) => {
         const k = "Kart Üst " + l,
@@ -3584,7 +3583,7 @@ ${
 <div class="sdlg"><span><b class="num nohi">${f1(x.m[0])}</b>${esc(m.h)}</span><span><b class="num nohi">${f1(top)}</b>${x.s ? `<i class="nohi" style="font-style:normal">Beklenen · maçta ${x.s[0] + x.s[1]}</i>` : "Beklenen kart"}</span><span><b class="num nohi">${f1(x.m[1])}</b>${esc(m.a)}</span></div>
 <table class="stt" style="margin-top:10px"><thead><tr><th>Seçenek</th><th>Olasılık</th><th>Oran</th>${durTh(st)}</tr></thead><tbody>${["2.5", "3.5", "4.5", "5.5"].filter((l) => x.u[l] != null).map(opt).join("")}</tbody></table>
 <p class="hint">Sarı kart 1, kırmızı kart 2 sayılır. Tahmin iki takımın gördüğü ve rakibine gördürdüğü karttan, lig ortalamasından, güç farkından ve belliyse hakemden hesaplanır; oran kullanılmaz. Sinyal, oranı ${yAd()} arasında olan seçenektir.</p></section>
-<section class="pick krs"><p class="gdh">Hakem${R ? ": " + esc(R.n) : ""}</p>${!R ? `<p class="emptyp">Hakem henüz belli değil.</p>` : R.c ? `<table class="stt"><tbody>${tek("Maç başı kart", f1(R.o))}${tek("Lig ortalaması", f1(R.l))}${tek("Tahmine etkisi", f ? (f > 0 ? "+" : "−") + "%" + Math.abs(f) : "yok")}${tek("3,5 Üst biten", `${R.u35}/${R.c}`)}${tek("4,5 Üst biten", `${R.u45}/${R.c}`)}${R.son.length ? tek("Son maçlarında kart", R.son.map((z) => z[2]).join(" · ")) : ""}</tbody></table><p class="hint">Bu ve geçen sezon yönettiği ${R.c} maç. Son maçlar yeniden eskiye sıralı.</p>` : `<p class="emptyp">Hakemin istatistiği henüz okunmadı.</p>`}</section>
+<section class="pick krs"><p class="gdh">Hakem${R ? ": " + esc(R.n) : ""}</p>${!R ? `<p class="emptyp">Hakem henüz belli değil.</p>` : R.c ? `<table class="stt"><tbody>${tek("Maç başı kart", `${f1(R.o)} <small class="nohi">· ligde ${f1(R.l)}</small>`)}${tek("4,5 Üst biten maç", `${R.u45}/${R.c}`)}</tbody></table>` : `<p class="emptyp">Hakemin istatistiği henüz okunmadı.</p>`}</section>
 <section class="pick krs"><p class="gdh">Takımların kart istatistiği</p><table class="stt"><thead><tr><th>Bu sezon</th><th>${esc(m.h)}</th><th>${esc(m.a)}</th></tr></thead><tbody>${row("Maç", (T) => T.n)}${row("Gördüğü kart / maç", (T) => av(T, "k"))}${row("Rakibinin gördüğü / maç", (T) => av(T, "r"))}${row("Maçlarında toplam kart", (T) => (T.n ? f1((T.k + T.r) / T.n) : "—"))}${row("Evinde / deplasmanda", (T) => av(T, "vt", T.vn))}${row("Kırmızı kart", (T) => T.kz)}${row("Faul / maç", (T) => av(T, "f", T.fn))}${row("3,5 Üst biten", (T) => rt(T, "u35"))}${row("4,5 Üst biten", (T) => rt(T, "u45"))}</tbody></table>
 <p class="hint">${x.l ? `${esc(x.l[0])} ortalaması maç başı ${f1(x.l[1])}. ` : ""}"Evinde / deplasmanda" satırı maç başı toplam karttır; ${esc(m.h)} için iç saha, ${esc(m.a)} için deplasman maçları sayılır. Kupa maçları dahildir.</p></section>
 <section class="pick krs"><p class="gdh">Son maçlarda toplam kart</p><div class="kson">${son(m.h, H)}${son(m.a, A)}</div></section>`;
