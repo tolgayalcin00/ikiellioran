@@ -94,8 +94,8 @@ body { color: var(--ink); overflow-x: hidden; }
 ikiellioran</span></div><div class="rgt"><button type="button" class="dg" data-ac="login">Giriş yap</button></div></div></header>
 <main>
 <div class="w gust"><div class="l"><h1>Maça bakmadan önce buraya bak.</h1><p>Gol ve taraf tahmini, oran, form ve puan durumu tek ekranda.</p><button type="button" class="dg k" data-ac="register">Ücretsiz üye ol</button><small>Örnek ekranlar 26 Aralık 2026 maçlarından.</small></div>
-<div class="gtel"><div class="a"><img src="tanitim-liste.webp?v=8" width="640" height="1385" alt="Bitmiş günün sinyalleri: tutanlar yeşil, tutmayanlar kırmızı"></div><div class="b"><img src="tanitim-mac.webp?v=8" width="640" height="1385" alt="Maç sayfası: Bolton Wanderers 2, Burnley 1 ve gol tahminleri"></div></div></div>
-<section class="gson"><div class="w"><div><img class="ac" src="tanitim-sonuc.webp?v=8" width="708" height="570" loading="lazy" alt="Bitmiş maçın gol tahminleri, yanlarında Kazandı ve Kaybetti"><img class="ko" src="tanitim-sonuc-koyu.webp?v=8" width="708" height="570" loading="lazy" alt=""></div>
+<div class="gtel"><div class="a"><img src="tanitim-liste.webp?v=9" width="640" height="1385" alt="Bitmiş günün sinyalleri: tutanlar yeşil, tutmayanlar kırmızı"></div><div class="b"><img src="tanitim-mac.webp?v=9" width="640" height="1385" alt="Maç sayfası: Peterborough United 2, Wycombe Wanderers 1 ve gol tahminleri"></div></div></div>
+<section class="gson"><div class="w"><div><img class="ac" src="tanitim-sonuc.webp?v=9" width="708" height="622" loading="lazy" alt="Bitmiş maçın gol tahminleri, yanlarında Kazandı ve Kaybetti"><img class="ko" src="tanitim-sonuc-koyu.webp?v=9" width="708" height="622" loading="lazy" alt=""></div>
 <div><h2>Dün ne dedik, ne oldu?</h2><p>Biten maçı aç, tahminle skoru yan yana gör.</p></div></div></section>
 <div class="w"><footer class="ft ft4"><div class="fti"><div class="ft-age"><b>18+</b><p>Tahminler garanti değildir; kaybetmeyi göze alamayacağın parayla oynama. Türkiye'de yalnızca lisanslı kanallar yasaldır.</p></div><div class="ft-end"><span>© <?= date('Y') ?> ikiellioran</span></div></div></footer></div>
 </main>
