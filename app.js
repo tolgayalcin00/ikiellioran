@@ -741,7 +741,7 @@ ${lbN(bar, rows.length, "takım")}
       return wire();
     }
     const nw = () => ({ n: 0, s: 0, w: 0, os: 0, on: 0, wos: 0, won: 0, g: [0, 0], t: [0, 0] });
-    const T = nw(), D = {}, L = {}, LIST = {}, ESK = [YORAN, YORAN2, null].map((B) => ({ B, s: 0, w: 0, wos: 0, a: [0, 0], b: [0, 0] })), NEW2 = { a: [0, 0], b: [0, 0] };
+    const T = nw(), D = {}, L = {}, LIST = {}, ESK = [[YORAN, null, "lig elemesi olmadan", "elemesiz"], [YORAN3, SIGL, "önceki kural, aynı ligler"], [YORAN2, null, "28 Aralık kuralı"], [null, null, "ilk kural"]].map(([B, LG, ad, kis]) => ({ B, LG, ad, kis: kis || (B ? yAd(B) : "yüksek olasılık"), s: 0, w: 0, wos: 0, a: [0, 0], b: [0, 0] })), NEW2 = { a: [0, 0], b: [0, 0] };
     const mid = GEC.m.length ? [...new Set(GEC.m.map((r) => r.g))].sort()[Math.floor(new Set(GEC.m.map((r) => r.g)).size / 2)] : "";
     GEC.m.forEach((r) => {
       const m = { id: r.id, g: r.g, t: r.t, c: r.c, h: r.h, a: r.a, lh: r.lh, la: r.la },
@@ -751,7 +751,7 @@ ${lbN(bar, rows.length, "takım")}
         l = L[lg] || (L[lg] = nw());
       [T, d, l].forEach((x) => x.n++);
       /* önceki kurallarla karşılaştırma */
-      ESK.forEach((E) => (E.B ? sigItems(m, r.o || {}, E.B, null) : sigEski(m, r.o || {})).forEach((x) => {
+      ESK.forEach((E) => (E.B ? sigItems(m, r.o || {}, E.B, E.LG) : sigEski(m, r.o || {})).forEach((x) => {
         const res = evalBet(x.k, st);
         if (res != "W" && res != "L") return;
         const h = r.g < mid ? E.a : E.b;
@@ -828,7 +828,7 @@ ${lbN(bar, rows.length, "takım")}
 <section class="pane gec">
 <div class="karne k3 gsum">${cell(`${T.w}/${T.s}`, "<em>Tutan</em>sinyal")}${cell(T.s ? "%" + rt(T) : "—", "<em>İsabet</em>tüm sinyaller")}${cell(od(T.os, T.on), `<em>Oran</em>ortalama${T.on && T.on < T.s ? ` · ${T.on} sinyalde` : ""}`)}</div>
 <div class="karne gsum2">${cell(`${T.g[1]}/${T.g[0]}`, `<em>Gol</em>${T.g[0] ? "%" + Math.round((T.g[1] / T.g[0]) * 100) : "—"}`)}${cell(`${T.t[1]}/${T.t[0]}`, `<em>Taraf</em>${T.t[0] ? "%" + Math.round((T.t[1] / T.t[0]) * 100) : "—"}`)}</div>
-<div class="sec gcmp"><h3>Kural karşılaştırması</h3><table class="stt"><thead><tr><th>Kural</th><th>Tutan</th><th>İsabet</th><th>100 TL'de</th></tr></thead><tbody><tr><td class="nohi"><b>Oran ${yAd()}</b><small>bugünkü kural, ${Object.keys(SIGL).length} lig</small></td><td class="num">${T.w}/${T.s}</td><td class="num"><b>${T.s ? "%" + rt(T) : "—"}</b></td><td class="num">${tl(T)}</td></tr>${ESK.map((E) => `<tr><td class="nohi">${E.B ? "Oran " + yAd(E.B) : "Yüksek olasılık"}<small>${E.B == YORAN ? "lig elemesi olmadan" : E.B ? "28 Aralık kuralı" : "ilk kural"}</small></td><td class="num">${E.w}/${E.s}</td><td class="num">${E.s ? "%" + rt(E) : "—"}</td><td class="num">${tl(E)}</td></tr>`).join("")}</tbody></table><p class="hint">Son sütun, her sinyale 100 TL oynansaydı sinyal başına kâr ya da zarar. Dönemin iki yarısında isabet · bugünkü: ${pq(NEW2.a)} ve ${pq(NEW2.b)}${ESK.map((E) => ` · ${E.B == YORAN ? "elemesiz" : E.B ? yAd(E.B) : "yüksek olasılık"}: ${pq(E.a)} ve ${pq(E.b)}`).join("")}. Sinyal listesine girebilen ligler ve 2017'den beri bu oran aralığında tutma yüzdeleri: ${Object.entries(SIGL).map(([l, p]) => `${esc(l)} %${p}`).join(", ")}. Yüzdeler, bahis sitesi oranları yaklaşık hesaplanarak bulundu.</p></div>
+<div class="sec gcmp"><h3>Kural karşılaştırması</h3><table class="stt"><thead><tr><th>Kural</th><th>Tutan</th><th>İsabet</th><th>100 TL'de</th></tr></thead><tbody><tr><td class="nohi"><b>Oran ${yAd()}</b><small>bugünkü kural, ${Object.keys(SIGL).length} lig</small></td><td class="num">${T.w}/${T.s}</td><td class="num"><b>${T.s ? "%" + rt(T) : "—"}</b></td><td class="num">${tl(T)}</td></tr>${ESK.map((E) => `<tr><td class="nohi">${E.B ? "Oran " + yAd(E.B) : "Yüksek olasılık"}<small>${E.ad}</small></td><td class="num">${E.w}/${E.s}</td><td class="num">${E.s ? "%" + rt(E) : "—"}</td><td class="num">${tl(E)}</td></tr>`).join("")}</tbody></table><p class="hint">Son sütun, her sinyale 100 TL oynansaydı sinyal başına kâr ya da zarar. Dönemin iki yarısında isabet · bugünkü: ${pq(NEW2.a)} ve ${pq(NEW2.b)}${ESK.map((E) => ` · ${E.kis}: ${pq(E.a)} ve ${pq(E.b)}`).join("")}. Sinyal listesine girebilen ligler ve 2017'den beri bu oran aralığında tutma yüzdeleri: ${Object.entries(SIGL).map(([l, p]) => `${esc(l)} %${p}`).join(", ")}. Yüzdeler, bahis sitesi oranları yaklaşık hesaplanarak bulundu.</p></div>
 <div class="sec"><h3>Tarihe göre</h3><div class="ghd">${sh("Gün", "g", "d")}${sh("Maç", "n", "d")}${sh("Sinyal", "s", "d")}${sh("Tutan", "w", "d")}${sh("İsabet", "r", "d")}</div>${dayRows}<p class="hint">Bir güne dokununca o günün sinyalleri ve skorları açılır.</p></div>
 <div class="sec"><h3>Lige göre</h3><table class="stt"><thead><tr>${sh("Turnuva", "c", "l", "th")}${sh("Sinyal", "s", "l", "th")}${sh("Tutan", "w", "l", "th")}${sh("İsabet", "r", "l", "th")}${sh("Ort. oran", "o", "l", "th")}</tr></thead><tbody>${lgRows || `<tr><td colspan="5">Sinyal yok.</td></tr>`}</tbody></table>${nos ? `<p class="hint">${nos} turnuvada bu dönemde sinyal çıkmadı.</p>` : ""}</div>
 <p class="hint">Tahminde oran, xG ve sakat/cezalı bilgisi kullanılmadı. Oranlar maç öncesi son oranlardır; KG oranı yalnızca son günlerin maçlarında kayıtlı. Kâr eden satırlar yeşil, zarar edenler kırmızıdır; 5'ten az sinyalli satırlar renklendirilmez. Rapor günde bir kez yenilenir.</p></section>${footHTML()}</div>`;
@@ -1690,17 +1690,18 @@ ${hpSec}${tpSec}<div class="sec"><h3>Yüksek olasılıklı seçeneklerin isabeti
     kart: [["4.5", "4,5 Üst %", -1], ["3.5", "3,5 Üst %", -1], ["5.5", "5,5 Üst %", -1], ["m", "Beklenen kart", -1], ["t", "Saat", 1]],
   };
   const ligOpts = (L, f) => [["", "Tüm ligler"], ...[...new Set(L.map(f))].sort((a, b) => a.localeCompare(b, "tr")).map((x) => [x, x])];
-  /* Sinyal kuralı (29 Aralık): oranı YORAN aralığında olan seçeneklerden modelin en olası bulduğu, maç başına bir tane (28 Aralık'ta aralık 1,90–2,10'du).
+  /* Sinyal kuralı (29 Aralık): oranı YORAN aralığında olan seçeneklerden modelin en olası bulduğu, maç başına bir tane (28 Aralık'ta aralık 1,90–2,10, 29 Aralık'ta 1,45–1,55'ti).
      Model yüzdesine alt sınır konmadı: son 60 günün gerçek oranlarında alt sınır isabeti artırmadı (sınırsız 341/615, model %55+ 167/313). */
-  const YORAN = [1.45, 1.55],
+  const YORAN = [1.28, 1.42],
     YORAN2 = [1.9, 2.1],
+    YORAN3 = [1.45, 1.55],
     YSEC = ["Üst 2.5", "KG Var", "1", "2"],
     yAd = (B = YORAN) => `${oddf(B[0])}–${oddf(B[1])}`;
   /* 29 Aralık: Tolga lig başarısına göre eleme istedi. 19 Avrupa liginde 2017'den beri bu kurala uyan bahislerin tutma yüzdesi (az maçı olan lig ortalamaya çekilir);
-     %57,5 ve üstü ligler. Ölçülmemiş ligler ve kupalar sinyal vermez. Kart sinyali bu elemeye girmez. Hesap: isabet-testi/lig.py */
+     sayılar 1,28–1,42 oran içindir. Ligler 1,45–1,55'te seçildi; bu aralıkta yeniden seçmek kör testte daha iyi sonuç vermedi. Ölçülmemiş ligler ve kupalar sinyal vermez. Kart sinyali bu elemeye girmez. Hesap: isabet-testi/lig.py */
   const SIGL = {
-    "İskoçya Premiership": 63, "Fransa Ligue 2": 62, "İtalya Serie B": 61, "İspanya LaLiga 2": 61, "İtalya Serie A": 59, "Türkiye Süper Lig": 59,
-    "Portekiz Liga": 58, "Yunanistan Süper Lig": 58, "İspanya LaLiga": 58, "Fransa Ligue 1": 58, "İngiltere League One": 58,
+    "İtalya Serie B": 70, "Yunanistan Süper Lig": 68, "İspanya LaLiga": 67, "Türkiye Süper Lig": 67, "İspanya LaLiga 2": 67, "Fransa Ligue 2": 66,
+    "İtalya Serie A": 65, "İngiltere League One": 64, "Portekiz Liga": 64, "Fransa Ligue 1": 64, "İskoçya Premiership": 63,
   };
   /* LG: lig listesi (Geçmiş'teki karşılaştırma null verir, eleme yapılmaz) · I: maçın oranları (verilmezse yüklü oranlar) · B: oran aralığı (Geçmiş'teki karşılaştırma başka aralık verir) */
   function sigItems(m, I = iddI(m), B = YORAN, LG = SIGL) {

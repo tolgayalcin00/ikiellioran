@@ -18,7 +18,7 @@ if (!defined('IKO')) { http_response_code(403); exit; }
 <link rel="icon" href="logo.svg?v=7" type="image/svg+xml">
 <link rel="icon" href="icon-192.png?v=7" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=7">
-<link rel="manifest" href="manifest.webmanifest?v=3">
+<link rel="manifest" href="manifest.webmanifest?v=4">
 <script>
 (function(){var d=document.documentElement;
 try{if(localStorage.getItem("ma-theme")!=="light")d.classList.add("dark")}catch(e){d.classList.add("dark")}
