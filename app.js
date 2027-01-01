@@ -745,7 +745,7 @@ ${lbN(bar, rows.length, "takım")}
     const mid = GEC.m.length ? [...new Set(GEC.m.map((r) => r.g))].sort()[Math.floor(new Set(GEC.m.map((r) => r.g)).size / 2)] : "";
     GEC.m.forEach((r) => {
       const m = { id: r.id, g: r.g, t: r.t, c: r.c, h: r.h, a: r.a, lh: r.lh, la: r.la },
-        st = { st: "post", s: r.s, ht: r.ht },
+        st = { st: "post", s: r.s, ht: r.ht, n9: r.n9 },
         lg = comp(m),
         d = D[r.g] || (D[r.g] = nw()),
         l = L[lg] || (L[lg] = nw());
@@ -2220,7 +2220,9 @@ ${(() => {
   }
   function evalBet(k, st) {
     if (!st || st.st == "pre" || !st.s) return null;
-    const fin = st.st == "post";
+    /* 1 Ocak: uzatmaya giden maçta bahis 90 dakikanın skoruyla sonuçlanır (n9); 0 ise o skor bilinmiyor */
+    const uz = st.n9 !== undefined && st.n9 !== null,
+      fin = st.st == "post" || uz;
     let h,
       a,
       dec = fin,
@@ -2228,10 +2230,12 @@ ${(() => {
     /* 25 Aralık: kart bahsi yalnızca maç bitip kart puanı gelince sonuçlanır */
     let mm = k.match(/^(Korner|Kart) (Üst|Alt) (\d+\.\d)$/);
     if (mm) {
-      const v = mm[1] == "Korner" ? st.c : fin ? st.kr : null;
+      const v = mm[1] == "Korner" ? st.c : st.st == "post" ? st.kr : null;
       if (!v) return null;
       const t = v[0] + v[1],
         n = +mm[3];
+      /* sayılar uzatmayı da kapsar: çizgi aşılmadıysa kesin, aşıldıysa ne zaman aşıldığı bilinmez */
+      if (uz && (t > n || st.st != "post")) return null;
       return mm[2] == "Üst" ? (t > n ? "W" : fin ? "L" : "l") : t > n ? "L" : fin ? "W" : "w";
     }
     if (/^İY /.test(k)) {
@@ -2245,6 +2249,9 @@ ${(() => {
         [h, a] = st.s;
         dec = false;
       }
+    } else if (uz) {
+      if (!st.n9) return null;
+      [h, a] = st.n9;
     } else [h, a] = st.s;
     const t = h + a,
       res = (c) => (dec ? (c ? "W" : "L") : c ? "w" : "l");
@@ -3655,7 +3662,7 @@ ${
     app.innerHTML = `<div class="w"><section class="mh" style="--t1:${tcol(m.h, 0)[0]}22;--t2:${tcol(m.a, 1)[0]}22"><button class="back" id="bk">← Geri</button>${custom ? "" : favBtn(m.id)}<div class="c">${esc(m.c)}</div><div class="vs"><div class="club" style="--k1:${tcol(m.h, 0)[0]};--k2:${tcol(m.h, 0)[1]};--kt:${txt(tcol(m.h, 0)[0])}">${clg(m.h)}<b>${esc(m.h)}</b></div>${(() => {
       const st = stOf(m);
       return st && st.s && st.st != "pre"
-        ? `<div class="kscore"><b class="num">${st.s[0]} - ${st.s[1]}</b><span class="lsc${st.st == "in" ? " on" : ""}">${st.st == "in" ? "<i></i>" + esc(st.min || "canlı") : "MS"}${st.ht ? ` · İY ${st.ht[0]}-${st.ht[1]}` : ""}</span></div>`
+        ? `<div class="kscore"><b class="num">${st.s[0]} - ${st.s[1]}</b><span class="lsc${st.st == "in" ? " on" : ""}">${st.st == "in" ? "<i></i>" + esc(st.min || "canlı") : "MS"}${st.ht ? ` · İY ${st.ht[0]}-${st.ht[1]}` : ""}</span>${st.n9 ? `<small class="k90">Uzatma · 90 dk ${st.n9[0]}-${st.n9[1]}</small>` : ""}</div>`
         : "";
     })()}${stOf(m) && stOf(m).s && stOf(m).st != "pre" ? "" : `<div class="kick num">${m.t ? esc(m.t) : "vs"}<small>${m.t ? ((m.g || DAY.today) == DAY.today ? "bugün" : esc(dayShort(m.g))) : ""}</small></div>`}<div class="club" style="--k1:${tcol(m.a, 1)[0]};--k2:${tcol(m.a, 1)[1]};--kt:${txt(tcol(m.a, 1)[0])}">${clg(m.a)}<b>${esc(m.a)}</b></div></div>${evList(m)}${custom ? "" : refLine(m)}</section>${custom ? "" : tipBox(m)}
 ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${esc(C.h)}"></label><label>Deplasman<input id="c_a" value="${esc(C.a)}"></label><label>Ev sahibi attığı / maç<input id="c_hS" class="num" type="number" step="0.05" min="0" inputmode="decimal" value="${C.hS}"></label><label>Deplasman attığı / maç<input id="c_aS" class="num" type="number" step="0.05" min="0" inputmode="decimal" value="${C.aS}"></label><label>Ev sahibi yediği / maç<input id="c_hC" class="num" type="number" step="0.05" min="0" inputmode="decimal" value="${C.hC}"></label><label>Deplasman yediği / maç<input id="c_aC" class="num" type="number" step="0.05" min="0" inputmode="decimal" value="${C.aC}"></label></form>` : ""}
@@ -4218,7 +4225,7 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
         SNS.add(x.id + "~" + x.k); /* aynı oturumda yeniden sorulmaz */
         const z = j.r[x.id];
         if (!z) return;
-        const r = evalBet(x.k, { st: "post", s: z.s, ht: z.ht || undefined, kr: z.kr });
+        const r = evalBet(x.k, { st: "post", s: z.s, ht: z.ht || undefined, n9: z.n9, kr: z.kr });
         x.o.s = z.s.join("-");
         if (r == "W" || r == "L") (x.o.r = r), n++;
       });
@@ -4227,26 +4234,28 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
     saveLocal();
     if (view == "profil") profilePage();
   }
+  const kesin = (st) => !!st && st.st == "post" && !!st.s && st.src != "mk";
   function matchState(id, o) {
     const m = macBul(id),
       st = m ? stOf(m) : null;
     if (st && st.st == "post" && st.s) o.s = st.s.join("-");
     if (!o.sig) return null;
-    if (o.r) return o.r;
-    if (!m) return null;
+    /* kayıtlı sonuç, maçın kesin skoru gelince yeniden hesaplanır (önceden yanlış skorla yazılmış olabilir) */
+    if (!m) return o.r || null;
+    if (o.r && !kesin(st)) return o.r;
     const r = evalBet(o.sig.k, st);
     if (r == "W" || r == "L") o.r = r;
-    return r;
+    return o.r || r;
   }
   function legState(x) {
     const m = macBul(x.id),
       st = m ? stOf(m) : null;
     if (st && st.st == "post" && st.s) x.s = st.s.join("-");
-    if (x.r) return x.r;
-    if (!m) return null;
+    if (!m) return x.r || null;
+    if (x.r && !kesin(st)) return x.r;
     const r = evalBet(x.k, st);
     if (r == "W" || r == "L") x.r = r;
-    return r;
+    return x.r || r;
   }
   function couponState(c) {
     if (c.r) return c.r;
@@ -4937,7 +4946,7 @@ ${A.length ? `<section class="bnk fkr"><div class="fkg">${fcip("n", "Maç sayıs
     GEC.m.forEach((r) => {
       const x = kuralUy(r, f, r.o || {});
       if (!x) return;
-      const s = evalBet(x.k, { st: "post", s: r.s, ht: r.ht });
+      const s = evalBet(x.k, { st: "post", s: r.s, ht: r.ht, n9: r.n9 });
       if (s != "W" && s != "L") return;
       z.n++;
       z.os += x.o;

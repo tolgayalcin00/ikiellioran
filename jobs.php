@@ -78,7 +78,8 @@ function run_due($force = '') {
     meta('t_eo', $now); try { $r = job_eski_oran(); } catch (Throwable $e) { $r = 'eski oran: hata ' . $e->getMessage(); logm($r); } lock_free('eo'); if ($r) $out[] = $r;
   }
   /* Geçmiş sayfası (23 Aralık): son 60 günün biten maçları, günde bir kez kör olarak yeniden hesaplanır */
-  if (($force === 'gecmis' || meta('gecmis_day') !== today()) && lock_get('gecmis', 600)) {
+  if (($force === 'gecmis' || meta('gecmis_day') !== today() || meta('gecmis_n90') !== '1') && lock_get('gecmis', 600)) {
+    meta('gecmis_n90', 1); /* 1 Ocak: uzatmalı maçlar için bir kez yeniden */
     $r = build_gecmis(); if ($r >= 0) meta('gecmis_day', today()); $out[] = "geçmiş: $r maç"; lock_free('gecmis');
   }
   /* kart verisi (24 Aralık): 5 dakikada bir küçük parça (en çok 80 maç, 90 saniye) */
@@ -915,7 +916,7 @@ function build_gecmis($days = 60) {
     $x = $g['xd'];
     $c = comp_name($lg) . ' · ' . (is_league($lg) ? 'lig maçı' : (($x['note'] ?? '') ?: (isset(EUR[$lg]) ? 'maç' : 'kupa maçı')));
     $R[] = ['id' => $g['id'], 'g' => date('Y-m-d', $g['ts']), 't' => date('H:i', $g['ts']), 'c' => $c, 'h' => $g['home'], 'a' => $g['away'],
-      'lh' => round($p['lh'], 2), 'la' => round($p['la'], 2), 's' => [$g['hs'], $g['as_']]] + (isset($x['ht']) ? ['ht' => $x['ht']] : []);
+      'lh' => round($p['lh'], 2), 'la' => round($p['la'], 2), 's' => [$g['hs'], $g['as_']]] + (isset($x['ht']) ? ['ht' => $x['ht']] : []) + (($n9 = n90_of($x, $g['hs'], $g['as_'])) !== null ? ['n9' => $n9] : []);
     $ids[] = $g['id'];
   }
   /* o günlerin iddaa oranları (varsa) */
@@ -1081,6 +1082,8 @@ function calibration($GP, $P) {
     $g = $byId[$id] ?? null;
     if (!empty($p['m3']['lh'])) { $p['lh'] = $p['m3']['lh']; $p['la'] = $p['m3']['la']; } /* doğruluk ölçümü de M3 ile */
     if (!$g || $g['st'] !== 'post' || $g['hs'] === null || $g['ts'] > $now || !isset($p['lh'], $p['la'])) continue;
+    $n9 = n90_of($g['xd'] ?? [], $g['hs'], $g['as_']); if ($n9 === 0) continue;
+    if ($n9) { $g['hs'] = $n9[0]; $g['as_'] = $n9[1]; } /* bahis 90 dakikaya göre */
     $lam = $p['lh'] + $p['la']; $tot = $g['hs'] + $g['as_'];
     $pr = ['Üst 1.5' => 1 - pois_cdf($lam, 1), 'Üst 2.5' => 1 - pois_cdf($lam, 2), 'Üst 3.5' => 1 - pois_cdf($lam, 3), 'KG Var' => (1 - exp(-$p['lh'])) * (1 - exp(-$p['la']))];
     $hit = ['Üst 1.5' => $tot >= 2, 'Üst 2.5' => $tot >= 3, 'Üst 3.5' => $tot >= 4, 'KG Var' => $g['hs'] > 0 && $g['as_'] > 0];

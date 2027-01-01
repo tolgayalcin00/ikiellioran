@@ -24,6 +24,12 @@ function kupon_tuttu($k, $h, $a, $ht) {
   }
   return null;
 }
+/* mac_sonuc satırıyla: uzatmaya giden maçta 90 dakikanın skoru geçerli, o bilinmiyorsa sonuç verilmez */
+function mac_tuttu($k, $g) {
+  $s = $g['n9'] ?? $g['s'];
+  if (!$s) return strpos($k, 'İY ') === 0 ? kupon_tuttu($k, 0, 0, $g['ht']) : null;
+  return kupon_tuttu($k, $s[0], $s[1], $g['ht']);
+}
 /* paylaşılacak kuponu denetler; hata metni ya da temiz kayıt döner */
 function kupon_temiz($d) {
   if (!is_array($d) || !is_array($d['legs'] ?? null)) return 'Kupon okunamadı.';
@@ -59,6 +65,7 @@ function mac_sonuc($L) {
   $put = function ($id, $g) use (&$R) {
     $x = json_decode($g['x'] ?: '{}', true) ?: [];
     $R[$id] = ['gid' => $g['id'], 'ts' => (int)$g['ts'], 'h' => $g['home'], 'a' => $g['away'], 's' => [(int)$g['hs'], (int)$g['as_']], 'ht' => ht_of($x, $g['hs'], $g['as_'])];
+    if (($n9 = n90_of($x, $g['hs'], $g['as_'])) !== null) $R[$id]['n9'] = $n9;
   };
   foreach (array_chunk(array_map('strval', array_keys($ids)), 400) as $C) {
     $s = db()->prepare('SELECT id,ts,home,away,hs,as_,st,x FROM games WHERE id IN (' . implode(',', array_fill(0, count($C), '?')) . ')'); $s->execute($C);
@@ -102,7 +109,7 @@ function kupon_liste() {
     foreach ($c['legs'] as &$l) {
       if (!empty($l['r']) || !isset($G[$l['id']])) continue;
       $g = $G[$l['id']];
-      $w = kupon_tuttu($l['k'], $g['s'][0], $g['s'][1], $g['ht']);
+      $w = mac_tuttu($l['k'], $g);
       if ($w === null) continue;
       $l['r'] = $w ? 'W' : 'L'; $l['s'] = $g['s'][0] . '-' . $g['s'][1]; $new = true;
     }
@@ -170,7 +177,7 @@ function tutanlar() {
     list($uid, $n, $t, $at, $L) = $c; $o = 1.0; $son = 0;
     foreach ($L as $l) {
       $g = $G[$l['id']] ?? null;
-      if (!$g || $at >= $g['ts'] || kupon_tuttu($l['k'], $g['s'][0], $g['s'][1], $g['ht']) !== true) continue 2;
+      if (!$g || $at >= $g['ts'] || mac_tuttu($l['k'], $g) !== true) continue 2;
       $son = max($son, $g['ts']); $o = $o && $l['o'] ? $o * $l['o'] : null;
     }
     if ($son < $min) continue;

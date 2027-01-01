@@ -163,7 +163,7 @@ function bil_kuponlar($uids) {
     list($uid, $cid, $c) = $x; $bek = 0; $kay = []; $son = 0;
     foreach ($c['legs'] as $l) {
       $g = $G[(string)$l['id']] ?? null; $w = null;
-      if ($g) { $w = kupon_tuttu((string)$l['k'], $g['s'][0], $g['s'][1], $g['ht']); $son = max($son, $g['ts']); }
+      if ($g) { $w = mac_tuttu((string)$l['k'], $g); $son = max($son, $g['ts']); }
       /* sunucunun hesaplayamadığı seçenekte (kart, korner) tarayıcının yazdığı sonuç geçerlidir */
       if ($w === null && in_array($l['r'] ?? '', ['W', 'L'], true)) $w = $l['r'] === 'W';
       if ($w === null) $bek++;

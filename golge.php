@@ -89,10 +89,12 @@ function golge_ozet() {
   $B = json_decode(@file_get_contents(__DIR__ . '/cache/base.json') ?: '{}', true) ?: []; $rho = $B['cal']['side']['rho'] ?? -0.05; unset($B);
   $col = ['Üst 2.5' => 'o25', 'KG Var' => 'kgv', '1' => 'ms1', '2' => 'ms2', '1X' => 'c1x', 'X2' => 'cx2'];
   $R = ['bugun' => ['mevcut' => [], 'yeni' => []], 'eski' => ['mevcut' => [], 'yeni' => []]]; $ll = ['mevcut' => 0.0, 'yeni' => 0.0]; $n = 0; $from = null;
-  $s = db()->prepare("SELECT s.ts,s.lh,s.la,g.hs,g.as_,p.j,o.o25,o.kgv,o.ms1,o.ms2,o.c1x,o.cx2 FROM golge s JOIN games g ON g.id=s.id JOIN preds p ON p.id=s.id LEFT JOIN odds o ON o.id=s.id WHERE g.st='post' AND g.hs IS NOT NULL AND s.ts<? ORDER BY s.ts");
+  $s = db()->prepare("SELECT s.ts,s.lh,s.la,g.hs,g.as_,g.x,p.j,o.o25,o.kgv,o.ms1,o.ms2,o.c1x,o.cx2 FROM golge s JOIN games g ON g.id=s.id JOIN preds p ON p.id=s.id LEFT JOIN odds o ON o.id=s.id WHERE g.st='post' AND g.hs IS NOT NULL AND s.ts<? ORDER BY s.ts");
   $s->execute([time()]);
   foreach ($s as $r) {
     $p = json_decode($r['j'], true); $m = !empty($p['m3']['lh']) ? $p['m3'] : $p; if (empty($m['lh']) || empty($m['la'])) continue;
+    $n9 = n90_of(json_decode($r['x'] ?: '{}', true) ?: [], $r['hs'], $r['as_']); if ($n9 === 0) continue;
+    if ($n9) { $r['hs'] = $n9[0]; $r['as_'] = $n9[1]; }
     $n++; $from = $from ?: date('Y-m-d', $r['ts']); $h = (int)$r['hs']; $a = (int)$r['as_']; $I = [];
     foreach ($col as $kk => $cc) $I[$kk] = (float)($r[$cc] ?? 0);
     foreach (['mevcut' => [(float)$m['lh'], (float)$m['la'], $rho], 'yeni' => [(float)$r['lh'], (float)$r['la'], GOLGE_RHO]] as $k => $v) {

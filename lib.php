@@ -369,6 +369,23 @@ function ht_of($x, $hs, $as) {
   }
   return $all['h'] === (int)$hs && $all['a'] === (int)$as ? [$f['h'], $f['a']] : null;
 }
+/* uzatmaya giden maçta 90 dakika sonundaki skor (1 Ocak): iddaa bahisleri 90 dakikaya göre sonuçlandırır.
+   null = uzatma yok, [ev, dep] = 90 dakika skoru, 0 = uzatma var ama goller skorla tutmuyor (bahis sonuçlandırılmaz).
+   Eski kayıtlarda penaltı atışları da gol gibi durduğu için penaltılı maçta gol sayısının fazla olması kabul edilir. */
+function n90_of($x, $hs, $as) {
+  $per = (int)($x['per'] ?? 0);
+  if ($per < 3 || $hs === null || $as === null) return null;
+  if ((int)$hs + (int)$as === 0) return [0, 0];
+  $all = ['h' => 0, 'a' => 0]; $n = $all;
+  foreach (($x['ev'] ?? []) as $e) {
+    if (!in_array($e['k'] ?? '', ['g', 'p', 'o'], true) || !isset($all[$e['t'] ?? ''])) continue;
+    if (!preg_match('/^(\d+)/', (string)($e['m'] ?? ''), $m)) return 0;
+    $all[$e['t']]++; if ((int)$m[1] <= 90) $n[$e['t']]++;
+  }
+  $tam = $all['h'] === (int)$hs && $all['a'] === (int)$as;
+  $pen = $per >= 5 && $all['h'] >= (int)$hs && $all['a'] >= (int)$as && $n['h'] <= (int)$hs && $n['a'] <= (int)$as;
+  return $tam || $pen ? [$n['h'], $n['a']] : 0;
+}
 function espn_store($lg, $events) {
   $n = 0; $R = [];
   $q = db()->prepare('INSERT INTO games(id,lg,ts,home,away,hid,aid,hs,as_,st,x,upd) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
@@ -397,6 +414,7 @@ function espn_store($lg, $events) {
       $oh = $stat($H, 'shotsOnTarget'); $oa = $stat($A, 'shotsOnTarget'); if ($oh !== null && $oa !== null) $x['sot'] = [$oh, $oa];
       $side = [$H['team']['id'] => 'h', $A['team']['id'] => 'a']; $evs = [];
       foreach (($c['details'] ?? []) as $d) {
+        if (!empty($d['shootout'])) continue; /* seri penaltı atışı gol değil */
         $k = !empty($d['redCard']) ? 'r' : (!empty($d['yellowCard']) ? 'y' : (!empty($d['ownGoal']) ? 'o' : ((!empty($d['penaltyKick']) && !empty($d['scoringPlay'])) ? 'p' : (!empty($d['scoringPlay']) ? 'g' : null))));
         if (!$k) continue;
         $p = $d['athletesInvolved'][0]['displayName'] ?? '';

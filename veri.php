@@ -36,6 +36,7 @@ function veri_kur() {
         $o = ['s' => [(int)$r['hs'], (int)$r['as_']], 'st' => $r['st']];
         foreach (['ht', 'c', 'y', 'ev'] as $k) if (isset($x[$k])) $o[$k] = $x[$k];
         if (!isset($o['ht']) && ($r['st'] === 'post' || ($x['per'] ?? 1) >= 2) && ($hy = ht_of($x, $r['hs'], $r['as_']))) $o['ht'] = $hy;
+        if (($n9 = n90_of($x, $r['hs'], $r['as_'])) !== null) $o['n9'] = $n9;
         if ($r['st'] === 'in') { $o['min'] = $x['min'] ?? ''; $o['per'] = $x['per'] ?? 1; }
         if (isset($lzf[$r['id']])) unset($o['ev']);
         $live[$r['id']] = $o;
@@ -202,6 +203,7 @@ function veri_kur() {
     if (r.min) o.min = r.min;
     if (cur && cur.ev) o.ev = cur.ev;
     if (cur && cur.c) o.c = cur.c;
+    if (cur && cur.n9 !== undefined) o.n9 = cur.n9;
     LIVE[d.id] = o;
   });
   /* iddaa oranı olmayan maçlar: bültenle aynı gün + iki takım adı (önce aynı saat), yoksa aynı gün ve saat + bir takım */
