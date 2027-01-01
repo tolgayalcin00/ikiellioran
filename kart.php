@@ -137,7 +137,7 @@ function job_kart() {
   return $m;
 }
 /* data.php için: hakem adı, biten maçın kart puanı ve iddaa'da kart oranı açılmış maçta toplam kart olasılıkları (u: Üst) ile oranları.
-   29 Aralık: 1,28–1,42 oranlı kart Üst bahisleri sinyallerde ve Tüm maçlar'da da gösterilir (app.js kartSig, kartBul). */
+   29 Aralık: 1,28–1,42 oranlı (1 Ocak: ve en az %60 olasılıklı) kart Üst bahisleri sinyallerde ve Tüm maçlar'da da gösterilir (app.js kartSig, kartBul). */
 function kart_out($ids) {
   migrate9();
   $R = [];

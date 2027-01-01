@@ -65,11 +65,11 @@ function golge_yaz($G, $GP, $HHM, $byT, $pk) {
   }
   meta('golge_last', date('Y-m-d H:i', $now) . ' · ' . $n . ' maç');
 }
-/* sitedeki sinyal kuralı (app.js sigItems, YORAN ile aynı aralık): oranı 1,28–1,42 olan 2,5 Üst, KG Var, MS 1, MS 2 içinden modelin en olası bulduğu */
+/* sitedeki sinyal kuralı (app.js sigItems, YORAN ve YMIN ile aynı): oranı 1,28–1,42, olasılığı en az %60 olan 2,5 Üst, KG Var, MS 1, MS 2 içinden modelin en olası bulduğu */
 function golge_sinyal($lh, $la, $rho, $I) {
   $P = side_p($lh, $la, $rho); $b = null;
   $p = ['Üst 2.5' => 1 - pois_cdf($lh + $la, 2), 'KG Var' => (1 - exp(-$lh)) * (1 - exp(-$la)), '1' => $P['1'], '2' => $P['2']];
-  foreach ($p as $k => $v) { $o = $I[$k] ?? 0; if ($o >= 1.28 - 1e-9 && $o <= 1.42 + 1e-9 && (!$b || $v > $b[1])) $b = [(string)$k, $v]; }
+  foreach ($p as $k => $v) { $o = $I[$k] ?? 0; if ($o >= 1.28 - 1e-9 && $o <= 1.42 + 1e-9 && round($v * 100) >= 60 && (!$b || $v > $b[1])) $b = [(string)$k, $v]; }
   return $b;
 }
 /* 28 Aralık'a kadarki kural (app.js sigEski): 2,5 Üst / KG Var ≥ %70, maç sonucu ≥ %70, yoksa çifte şans ≥ %80; en olası tek seçenek */
