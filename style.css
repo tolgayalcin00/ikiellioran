@@ -4480,27 +4480,65 @@ html .srw .ska .ohr { margin-left: 0; }
 .fkl2 .fkz { min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line2); background: var(--card); color: var(--ink); font-weight: 700; font-size: 12.5px; white-space: nowrap; }
 .fkl2 .fkz[aria-pressed="true"] { background: var(--acf); border-color: var(--acf); color: var(--acx); }
 @media (max-width: 600px) { .fkg .lbg label:last-child { grid-column: 1 / -1; } }
-/* 1 Ocak 2027: kupon yapıcıda oran çubuğu, üç kupon, maç altı düğmeleri, geçmiş karnesi */
-.yor { grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 2px 10px; }
-.yor label { font-size: 12px; font-weight: 700; color: var(--mut); }
-.yor output { text-align: right; font-size: 12.5px; color: var(--mut); }
-.yor output b { font-size: 20px; color: var(--ink); margin-right: 4px; }
-.yor input { grid-column: 1 / -1; -webkit-appearance: none; appearance: none; width: 100%; height: 36px; margin: 0; background: none; cursor: pointer; touch-action: pan-y; }
-.yor input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--acf) var(--d, 0%), var(--line2) var(--d, 0%)); }
-.yor input::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--acf) var(--d, 0%), var(--line2) var(--d, 0%)); }
-.yor input::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -10px; border-radius: 50%; border: 3px solid var(--card); background: var(--acf); box-shadow: 0 0 0 1px var(--line2); }
-.yor input::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--card); background: var(--acf); box-shadow: 0 0 0 1px var(--line2); }
-.yor input:focus-visible { outline: 2px solid var(--acf); outline-offset: 2px; border-radius: 8px; }
-html .fkg .ysa { grid-template-columns: 1fr 1fr; }
-html .fkg .ysa label:last-child { grid-column: auto; }
-.yks { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; padding: 2px 0 8px; }
-.yks button { min-height: 46px; padding: 5px 4px; border-radius: 12px; border: 1px solid var(--line2); background: var(--card); color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 700; line-height: 1.25; cursor: pointer; }
-.yks small { display: block; font-size: 12px; font-weight: 500; }
-.yks button[aria-pressed="true"] { background: var(--acf); border-color: var(--acf); color: var(--acx); }
-.ysr { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
-.ysr .yuy { flex: 1 1 150px; font-size: 13px; line-height: 1.35; color: var(--tr); }
-.ysr button, .ysr select { flex: none; min-height: 34px; max-width: 190px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--line2); background: var(--card); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
-.ysr button[aria-pressed="true"] { background: var(--acf); border-color: var(--acf); color: var(--acx); }
+/* 2 Ocak 2027: kupon yapıcı (Tolga, Örnek 2): seçimler tek satırda, renkli oran çubuğu, kutusuz maç satırları, geçmiş karnesi */
+.ysc { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 4px 0 12px; }
+.ysc button { min-width: 0; min-height: 44px; padding: 2px 0 6px; border: 0; border-bottom: 1px solid var(--line2); background: none; color: var(--ink); font: inherit; font-size: 14.5px; font-weight: 700; text-align: left; cursor: pointer; }
+.ysc small { display: block; font-size: 12px; font-weight: 500; color: var(--mut); }
+.ysc span { display: block; width: fit-content; max-width: 100%; position: relative; padding-right: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ysc span::after { content: "▾"; position: absolute; right: 0; top: 0; }
+.ysc button[aria-expanded="true"] { border-bottom: 2px solid var(--ink); padding-bottom: 5px; }
+.ysc button[aria-expanded="true"] span::after { content: "▴"; }
+.ysp { padding: 0 0 14px; }
+.ysp .lbf > span { display: none; }
+.ysp .lbsel > span { display: block; }
+html .fkg.ysp .ysa, html .ysp .ysa { grid-template-columns: 1fr 1fr; }
+html .ysp .ysa label:last-child { grid-column: auto; }
+.yus { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.yus output { font-size: 34px; line-height: 1; font-weight: 800; letter-spacing: -.02em; }
+.yus div { min-height: 2.8em; display: grid; align-content: end; text-align: right; font-size: 13.5px; line-height: 1.4; color: var(--mut); }
+/* çubuğun ilk %24'ü hep dolu durur ki en düşük oranda da renkler görünsün; tutamak kalan bölümde kayar */
+.yor { --b: 24%; --t: 20px; position: relative; height: 36px; margin: 4px 0 0; }
+.yor::before { content: ""; position: absolute; inset: 8px 0; border-radius: 7px; background: var(--chip); }
+.yoc { position: absolute; left: 0; top: 8px; bottom: 8px; display: flex; gap: 2px; overflow: hidden; border-radius: 7px 0 0 7px; background: var(--line2); width: calc(var(--b) + var(--t) / 2 + var(--d, 0) * (100% - var(--b) - var(--t))); }
+.yoc span { min-width: 0; overflow: hidden; padding-left: 6px; color: #1C1A17; font-size: 12.5px; font-weight: 800; line-height: 20px; white-space: nowrap; }
+.yoc.dar span { color: transparent; }
+.yor input { position: absolute; left: var(--b); top: 0; width: calc(100% - var(--b)); height: 36px; margin: 0; -webkit-appearance: none; appearance: none; background: none; cursor: pointer; touch-action: pan-y; }
+.yor input::-webkit-slider-runnable-track { height: 36px; background: none; }
+.yor input::-moz-range-track { height: 36px; background: none; }
+.yor input::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 28px; margin-top: 4px; border: 0; border-radius: 7px; background: linear-gradient(var(--acx), var(--acx)) 7px 9px / 1.5px 10px no-repeat, linear-gradient(var(--acx), var(--acx)) 11.5px 9px / 1.5px 10px no-repeat, var(--acf); box-shadow: 0 0 0 2px var(--bg); }
+.yor input::-moz-range-thumb { width: 20px; height: 28px; border: 0; border-radius: 7px; background: var(--acf); box-shadow: 0 0 0 2px var(--bg); }
+.yor input:focus-visible { outline: none; }
+.yor input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--acf); }
+.yor input:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--acf); }
+.yol { display: flex; justify-content: space-between; gap: 12px; margin: 1px 0 12px; font-size: 12.5px; color: var(--mut); }
+.yks { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--line2); border-radius: 10px; margin-bottom: 4px; }
+.yks button { min-height: 38px; border: 0; border-radius: 9px; background: none; color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.yks button[aria-pressed="true"] { background: var(--acf); color: var(--acx); }
+.ykm2 { list-style: none; margin: 0; padding: 0; }
+.ykm2 li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 9px 0 9px 16px; }
+.ykm2 li::before { content: ""; position: absolute; left: 0; top: 11px; bottom: 11px; width: 5px; border-radius: 3px; background: var(--yc); }
+.ykm2 .pli b { font-size: 15.5px; line-height: 1.3; }
+.ykm2 .pli small { font-size: 12.5px; }
+.ykm2 .po { align-content: center; font-size: 15.5px; }
+.ykm2 .po small { font-size: 13px; }
+.ykm2 .yuy { grid-column: 1 / -1; font-size: 13px; line-height: 1.35; color: var(--tr); }
+.ysr { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ysr button, .ysr select { min-width: 0; width: 100%; min-height: 34px; padding: 0 10px; border: 0; border-radius: 8px; background: var(--chip); color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 600; text-align: center; text-align-last: center; cursor: pointer; }
+.ysr button[aria-pressed="true"] { background: var(--acf); color: var(--acx); }
+.yek { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 2px 0 4px; }
+.yek button { min-height: 34px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 13.5px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.yak { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin: 6px 0 12px; }
+.yak p { grid-column: 1 / -1; margin: 0; font-size: 13.5px; color: var(--mut); }
+.yak p ~ button { grid-row: 2; }
+.yak button { min-height: 46px; border: 1.5px solid var(--acf); border-radius: 12px; background: var(--acf); color: var(--acx); font: inherit; font-size: 15.5px; font-weight: 800; cursor: pointer; }
+.yak .iki { background: none; color: var(--ink); }
+.ykb { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; margin: 0; border-top: 1px solid var(--line2); font-size: 14px; }
+summary.ykb { cursor: pointer; list-style: none; }
+summary.ykb::-webkit-details-marker { display: none; }
+summary.ykb b::after { content: " ▾"; }
+details[open] > summary.ykb b::after { content: " ▴"; }
+.ykn { margin: 0 0 10px; font-size: 13.5px; line-height: 1.45; color: var(--mut); }
+.ykn b { color: var(--ink); }
 .ykl { list-style: none; margin: 0; padding: 0; }
 .ykl li { padding: 7px 0 7px 9px; border-top: 1px solid var(--line); box-shadow: inset 3px 0 0 #e5484d; }
 .ykl li.w { box-shadow: inset 3px 0 0 #2f9e5b; }
