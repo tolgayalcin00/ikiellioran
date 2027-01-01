@@ -4480,8 +4480,8 @@ html .srw .ska .ohr { margin-left: 0; }
 .fkl2 .fkz { min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line2); background: var(--card); color: var(--ink); font-weight: 700; font-size: 12.5px; white-space: nowrap; }
 .fkl2 .fkz[aria-pressed="true"] { background: var(--acf); border-color: var(--acf); color: var(--acx); }
 @media (max-width: 600px) { .fkg .lbg label:last-child { grid-column: 1 / -1; } }
-/* 2 Ocak 2027: kupon yapıcı (Tolga, Örnek 2): seçimler tek satırda, renkli oran çubuğu, kutusuz maç satırları, geçmiş karnesi */
-.ysc { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 4px 0 12px; }
+/* 2 Ocak 2027: kupon yapıcı (Tolga, Örnek 2): seçimler tek satırda, oran çubuğu, kutusuz maç satırları, geçmiş karnesi */
+.ysc { display: grid; grid-template-columns: 1fr 1fr 1.1fr 1.25fr 1.1fr; gap: 8px; margin: 4px 0 12px; }
 .ysc button { min-width: 0; min-height: 44px; padding: 2px 0 6px; border: 0; border-bottom: 1px solid var(--line2); background: none; color: var(--ink); font: inherit; font-size: 14.5px; font-weight: 700; text-align: left; cursor: pointer; }
 .ysc small { display: block; font-size: 12px; font-weight: 500; color: var(--mut); }
 .ysc span { display: block; width: fit-content; max-width: 100%; position: relative; padding-right: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -4493,30 +4493,24 @@ html .srw .ska .ohr { margin-left: 0; }
 .ysp .lbsel > span { display: block; }
 html .fkg.ysp .ysa, html .ysp .ysa { grid-template-columns: 1fr 1fr; }
 html .ysp .ysa label:last-child { grid-column: auto; }
-.yus { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
-.yus output { font-size: 34px; line-height: 1; font-weight: 800; letter-spacing: -.02em; }
-.yus div { min-height: 2.8em; display: grid; align-content: end; text-align: right; font-size: 13.5px; line-height: 1.4; color: var(--mut); }
-/* çubuğun ilk %24'ü hep dolu durur ki en düşük oranda da renkler görünsün; tutamak kalan bölümde kayar */
-.yor { --b: 24%; --t: 20px; position: relative; height: 36px; margin: 4px 0 0; }
-.yor::before { content: ""; position: absolute; inset: 8px 0; border-radius: 7px; background: var(--chip); }
-.yoc { position: absolute; left: 0; top: 8px; bottom: 8px; display: flex; gap: 2px; overflow: hidden; border-radius: 7px 0 0 7px; background: var(--line2); width: calc(var(--b) + var(--t) / 2 + var(--d, 0) * (100% - var(--b) - var(--t))); }
-.yoc span { min-width: 0; overflow: hidden; padding-left: 6px; color: #1C1A17; font-size: 12.5px; font-weight: 800; line-height: 20px; white-space: nowrap; }
-.yoc.dar span { color: transparent; }
-.yor input { position: absolute; left: var(--b); top: 0; width: calc(100% - var(--b)); height: 36px; margin: 0; -webkit-appearance: none; appearance: none; background: none; cursor: pointer; touch-action: pan-y; }
-.yor input::-webkit-slider-runnable-track { height: 36px; background: none; }
-.yor input::-moz-range-track { height: 36px; background: none; }
-.yor input::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 28px; margin-top: 4px; border: 0; border-radius: 7px; background: linear-gradient(var(--acx), var(--acx)) 7px 9px / 1.5px 10px no-repeat, linear-gradient(var(--acx), var(--acx)) 11.5px 9px / 1.5px 10px no-repeat, var(--acf); box-shadow: 0 0 0 2px var(--bg); }
-.yor input::-moz-range-thumb { width: 20px; height: 28px; border: 0; border-radius: 7px; background: var(--acf); box-shadow: 0 0 0 2px var(--bg); }
-.yor input:focus-visible { outline: none; }
-.yor input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--acf); }
-.yor input:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--acf); }
-.yol { display: flex; justify-content: space-between; gap: 12px; margin: 1px 0 12px; font-size: 12.5px; color: var(--mut); }
+.ylb { margin: 0; font-size: 13px; line-height: 1.4; color: var(--mut); }
+.yus { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 13.5px; color: var(--mut); }
+.yus output { margin-left: 4px; font-size: 28px; line-height: 1.1; font-weight: 800; letter-spacing: -.02em; color: var(--ink); }
+.yor { position: relative; height: 40px; cursor: pointer; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.yor::before { content: ""; position: absolute; left: 0; right: 0; top: 18px; height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--acf) calc(12px + var(--d, 0) * (100% - 24px)), var(--line2) 0); }
+.yor::after { content: ""; position: absolute; top: 8px; left: calc(var(--d, 0) * (100% - 24px)); width: 24px; height: 24px; border-radius: 50%; background: var(--acf); }
+.yor input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+.yor:has(input:focus-visible)::after { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--acf); }
+.yol { display: flex; justify-content: space-between; margin: -4px 0 12px; font-size: 12.5px; color: var(--mut); }
+.yko { display: flex; align-items: baseline; gap: 6px; margin: 10px 0 2px; font-size: 14px; color: var(--mut); }
+.yko b { font-size: 18px; color: var(--ink); }
+.yko span { margin-left: auto; }
 .yks { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--line2); border-radius: 10px; margin-bottom: 4px; }
 .yks button { min-height: 38px; border: 0; border-radius: 9px; background: none; color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 .yks button[aria-pressed="true"] { background: var(--acf); color: var(--acx); }
 .ykm2 { list-style: none; margin: 0; padding: 0; }
-.ykm2 li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 9px 0 9px 16px; }
-.ykm2 li::before { content: ""; position: absolute; left: 0; top: 11px; bottom: 11px; width: 5px; border-radius: 3px; background: var(--yc); }
+.ykm2 li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.ykm2 li:first-child { border-top: 0; }
 .ykm2 .pli b { font-size: 15.5px; line-height: 1.3; }
 .ykm2 .pli small { font-size: 12.5px; }
 .ykm2 .po { align-content: center; font-size: 15.5px; }
