@@ -5082,7 +5082,7 @@ ${A.length ? `<div class="ysc" role="group" aria-label="Seçimler">${SC.map(([k,
       geri = YAP.x.length ? `<button type="button" id="ygr">Çıkarılan ${YAP.x.length} maçı geri al</button>` : "";
     /* çubuğun renkli bölümü: her maç, toplam orana kattığı kadar (logaritmayla) yer kaplar */
     const yoc = document.getElementById("yoc");
-    yoc.innerHTML = K ? K.L.map((x, i) => `<span class="num" style="flex:${Math.log(x.o).toFixed(4)};background:${YAPR[i]}">${oddf(x.o)}</span>`).join("") : "";
+    yoc.innerHTML = K ? K.L.map((x, i) => `<span class="num" style="flex:${(Math.log(x.o) * 100).toFixed(2)};background:${YAPR[i]}">${oddf(x.o)}</span>`).join("") : "";
     yapDar();
     if (K) {
       document.getElementById("yoo").textContent = oddf(K.o);
