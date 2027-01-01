@@ -5026,7 +5026,7 @@ ${kat("kt", "Bahis türü", YAPK, mkName)}${kat("lg", "Ligler", LG, (x) => x)}
     /* çubuk kayarken yalnızca yazı değişir, kupon parmak durunca kurulur */
     const r = document.getElementById("yor"),
       yaz = () => {
-        document.getElementById("yoo").innerHTML = `<b class="num">${oddf(YAP.o)}</b> ${tl(KUP.st)} yatırırsan yaklaşık ${tl(KUP.st * YAP.o)}`;
+        document.getElementById("yoo").innerHTML = `<b class="num">${oddf(YAP.o)}</b> ${bnzN(KUP.st)} TL yatırırsan ~${bnzN(Math.round(KUP.st * YAP.o))} TL`;
         r.setAttribute("aria-valuetext", oddf(YAP.o));
         r.style.setProperty("--d", (YO.length > 1 ? (r.value / (YO.length - 1)) * 100 : 0) + "%");
       };
