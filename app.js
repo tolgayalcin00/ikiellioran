@@ -4775,8 +4775,8 @@ ${C.L.length < YAPN ? `<button type="button" class="ktm" id="ktm">Kalanını Kup
   /* tek maçın oranı 1,10 ile 2,85 arasında kalır (olasılık en az %30, iddaa payı düşülünce); o maç sayısıyla ulaşılamayan toplam oran çubukta olmaz */
   const yapO = (n) => YAPO.filter((v) => v <= 2.85 ** n && v >= 1.1 ** n);
   const yapYakin = (v, n) => yapO(n).reduce((a, b) => (Math.abs(Math.log(b / v)) < Math.abs(Math.log(a / v)) ? b : a));
-  /* sb: sabit maçlar [{id, k}] · x: üyenin çıkardığı maçlar · i: açık kupon · d: elle değişen kuponlar {sec, K: [[[maç, seçenek], …] | null]} */
-  let YAP = { n: 3, o: 2.5, g: "", kt: [], s0: 0, s1: 24, sb: [], x: [], i: 0, d: null, lb: 0 };
+  /* sb: sabit maçlar [{id, k}] · x: üyenin çıkardığı maçlar · d: elle değişen kupon {sec, L: [[maç, seçenek], …]} */
+  let YAP = { n: 3, o: 2.5, g: "", kt: [], s0: 0, s1: 24, sb: [], x: [], d: null, lb: 0 };
   /* Her maçtan en çok bir seçenek. Olasılık, oranın verdiği (paysız) olasılıktır: testte bizim modelden daha isabetliydi.
      Modelin oranın 10 puandan fazla altında kaldığı seçenek alınmaz. Kupondaki oranlar birbirine yakındır (30 Aralık, Tolga: 1,10 ile 1,91 yan yana gelmesin):
      en yüksek oran en düşüğün önce en çok 1,15 katı; öyle kupon çıkmazsa en çok 1,25 katı. O da yoksa kupon kurulmaz.
@@ -4921,7 +4921,7 @@ ${C.L.length < YAPN ? `<button type="button" class="ktm" id="ktm">Kalanını Kup
         if (view == "yap") YAP.lb || YAP.ac == "lb" ? yerinde(yapPage) : yapKarne();
       });
   }
-  /* seçimlerle kurulan en çok üç kupon; sabit maçlar dışında maçları ayrıdır */
+  /* seçimlerle kurulan kupon (2 Ocak: Tolga 2. ve 3. kupon seçeneğini kaldırttı) */
   function yapHesap() {
     const S = YAP.sb.map((x) => yapLeg(macBul(x.id), x.k)).filter(Boolean);
     YAP.sb = S.map((x) => ({ id: x.m.id, k: x.k }));
@@ -4929,25 +4929,15 @@ ${C.L.length < YAPN ? `<button type="button" class="ktm" id="ktm">Kalanını Kup
       T = YAP.o,
       sid = new Set(S.map((x) => x.m.id)),
       GM = M.filter((m) => acikMac(m) && fairP(iddI(m), "1") != null && (YAP.g == "hep" || (m.g || DAY.today) == YAP.g) && ylUyar(ylTum(), comp(m), YAP.lb) && yapSaat(m)),
-      C = GM.filter((m) => !sid.has(m.id) && !YAP.x.includes(m.id)).map((m) => yapAday(m, T * 1.2)).filter((X) => X.length),
-      R = [null, null, null],
-      kul = new Set();
-    if (YAP.d && YAP.d.sec != sec) YAP.d = null;
-    if (YAP.d)
-      YAP.d.K.forEach((D, i) => {
-        const L = D && D.map(([id, k]) => yapLeg(macBul(id), k));
-        /* maçı başlayan ya da yeni sabitlenen maçı içermeyen kupon bırakılır */
-        if (L && L.every(Boolean) && S.every((s) => L.some((y) => y.m.id == s.m.id && y.k == s.k))) (R[i] = yapTop(L)), L.forEach((x) => kul.add(x.m.id));
-        else YAP.d.K[i] = null;
-      });
-    const bos = () => C.filter((X) => !kul.has(X[0].m.id));
-    for (let i = 0; i < (S.length >= YAP.n ? 1 : 3); i++)
-      if (!R[i]) {
-        R[i] = yapAra(bos(), YAP.n, T, S);
-        if (R[i]) R[i].L.forEach((x) => kul.add(x.m.id));
-      }
-    if (!R[YAP.i]) YAP.i = Math.max(0, R.findIndex(Boolean));
-    return { S, C, R, sec, T, kul, mac: GM.length };
+      C = GM.filter((m) => !sid.has(m.id) && !YAP.x.includes(m.id)).map((m) => yapAday(m, T * 1.2)).filter((X) => X.length);
+    let K = null;
+    if (YAP.d) {
+      const L = YAP.d.sec == sec ? YAP.d.L.map(([id, k]) => yapLeg(macBul(id), k)) : [null];
+      /* seçim değişince, maçı başlayınca ya da yeni sabitlenen maçı içermeyince bırakılır */
+      if (L.every(Boolean) && S.every((s) => L.some((y) => y.m.id == s.m.id && y.k == s.k))) K = yapTop(L);
+      else YAP.d = null;
+    }
+    return { S, C, K: K || yapAra(C, YAP.n, T, S), sec, T };
   }
   /* istenen toplam oranla kupon çıkmıyorsa çıkan en yakın oran */
   function yapOner(H) {
@@ -4960,7 +4950,7 @@ ${C.L.length < YAPN ? `<button type="button" class="ktm" id="ktm">Kalanını Kup
     if (S.length >= YAPN) return kupToast(`Kupon yapıcı en çok ${YAPN} maçlık kupon kurar`, 3500);
     const n = Math.max(YAP.n, S.length + 1),
       o = S.reduce((s, x) => s * x.o, 1);
-    YAP = { ...YAP, n, o: yapYakin(o ** (n / S.length), n), g: S.every((x) => x.m.g == S[0].m.g) ? S[0].m.g || DAY.today : "hep", s0: 0, s1: 24, sb: S.map((x) => ({ id: x.m.id, k: x.k })), x: YAP.x.filter((id) => !S.some((s) => s.m.id == id)), i: 0, d: null };
+    YAP = { ...YAP, n, o: yapYakin(o ** (n / S.length), n), g: S.every((x) => x.m.g == S[0].m.g) ? S[0].m.g || DAY.today : "hep", s0: 0, s1: 24, sb: S.map((x) => ({ id: x.m.id, k: x.k })), x: YAP.x.filter((id) => !S.some((s) => s.m.id == id)), d: null };
     kupOpen = false;
     kupPaint();
     if (S.length < L.length) kupToast(`${L.length - S.length} maçın açık oranı yok, yapıcıya alınmadı`, 3500);
@@ -5056,7 +5046,7 @@ ${A.length ? `<div class="ysc" role="group" aria-label="Seçimler">${SC.map(([k,
 <div class="yor" id="yoc"><input type="range" id="yor" min="0" max="${YO.length - 1}" step="1" value="${YO.indexOf(YAP.o)}" aria-label="Toplam oran"></div>
 <div class="yol num"><span>${oddf(YO[0])}</span><span>${oddf(YO[YO.length - 1])}</span></div>
 <section id="yks"></section><section id="ykr"></section>
-<p class="sint">Maç sayısını seç, toplam oranı kaydırarak belirle; oranları birbirine yakın maçlardan tutma ihtimali en yüksek kuponlar kurulur. Beğendiğin maçı sabitle, beğenmediğini değiştir. Kendi maçından başlamak için maç sayfasındaki ya da açık kuponundaki düğmeyi kullan. İhtimal, oranlardan sitenin payı çıkarılarak hesaplanır; modelimizin katılmadığı seçenekler alınmaz.</p>`
+<p class="sint">Maç sayısını seç, toplam oranı kaydırarak belirle; oranları birbirine yakın maçlardan tutma ihtimali en yüksek kupon kurulur. Beğendiğin maçı sabitle, beğenmediğini değiştir. Kendi maçından başlamak için maç sayfasındaki ya da açık kuponundaki düğmeyi kullan. İhtimal, oranlardan sitenin payı çıkarılarak hesaplanır; modelimizin katılmadığı seçenekler alınmaz.</p>`
       : `<p class="emptyp">Şu an oranı açık maç yok. Oranlar gelince kupon buradan kurulur.</p>`}${footHTML()}</div>`;
     document.getElementById("bk").onclick = () => goBack();
     if (!A.length) return;
@@ -5124,8 +5114,7 @@ ${A.length ? `<div class="ysc" role="group" aria-label="Seçimler">${SC.map(([k,
   /* kuponların ve karnenin bölümü; seçim düğmelerine dokunmaz */
   function yapCiz(odak) {
     const H = yapHesap(),
-      { S, R, sec, T } = H,
-      K = R[YAP.i],
+      { S, K, sec, T } = H,
       VAR = yapVar(),
       el = document.getElementById("yks"),
       sabit = (x) => S.some((s) => s.m.id == x.m.id),
@@ -5144,8 +5133,7 @@ ${A.length ? `<div class="ysc" role="group" aria-label="Seçimler">${SC.map(([k,
     if (K) {
       const ac = KUP.legs.length,
         ust = KUP.legs.every((l) => K.L.some((x) => x.m.id == l.id && x.k == l.k));
-      el.innerHTML = `${R.filter(Boolean).length > 1 ? `<div class="yks" role="group" aria-label="Kupon seçenekleri">${R.map((X, i) => (X ? `<button type="button" data-yi="${i}" aria-pressed="${i == YAP.i}">${i + 1}. kupon</button>` : "")).join("")}</div>` : ""}
-<p class="yko">Kuponun oranı <b class="num">${oddf(K.o)}</b><span>${pc(K.p)} tutma ihtimali</span></p>
+      el.innerHTML = `<p class="yko">Kuponun oranı <b class="num">${oddf(K.o)}</b><span>${pc(K.p)} tutma ihtimali</span></p>
 <ul class="ykm2">${K.L.map((x) => mac(x, sbt(x))).join("")}</ul>
 ${geri || AYNI.length > 1 ? `<div class="yek">${geri}${AYNI.length > 1 ? `<button type="button" id="yhep">Aynı maçların hepsini değiştir</button>` : ""}</div>` : ""}<div class="yak">${
         YAP.sor && ac && !ust ? `<p>Açık kuponunda ${ac} maç var</p><button type="button" class="iki" data-yak="ekle">Üstüne ekle</button><button type="button" data-yak="yeni">Yerine koy</button>` : `<button type="button" data-yak="${ac && !ust ? "sor" : "yeni"}">Kuponuma aktar</button>`
@@ -5172,28 +5160,25 @@ ${geri || AYNI.length > 1 ? `<div class="yek">${geri}${AYNI.length > 1 ? `<butto
         yapCiz(od);
         scrollTo(0, y);
       },
-      /* açık kuponu olduğu gibi tutar; öbür ikisi yeniden kurulur */
-      tut = (Y) => (YAP.d = { sec, K: R.map((X, i) => (i == YAP.i && Y ? Y.L.map((x) => [x.m.id, x.k]) : null)) }),
-      hepsi = (i, Y) => (YAP.d = { sec, K: R.map((X, j) => ((j == i ? Y : X) ? (j == i ? Y : X).L.map((x) => [x.m.id, x.k]) : null)) }),
-      dig = new Set(R.flatMap((X, i) => (X && i != YAP.i ? X.L.map((x) => x.m.id) : []))),
-      kalan = (X) => H.C.filter((Z) => !VAR[Z[0].m.id] && !X.includes(Z[0].m.id) && !dig.has(Z[0].m.id)),
+      /* kuponu olduğu gibi tutar */
+      tut = (Y) => (YAP.d = { sec, L: Y.L.map((x) => [x.m.id, x.k]) }),
+      kalan = (X) => H.C.filter((Z) => !VAR[Z[0].m.id] && !X.includes(Z[0].m.id)),
       degis = (Y, X, t) => {
         if (!Y) return kupToast("Yerine konacak uygun maç yok. Toplam oranı, günü ya da seçimleri değiştir.", 3500);
         YAP.x = [...new Set([...YAP.x, ...X])];
-        hepsi(YAP.i, Y);
+        tut(Y);
         ciz("[data-yak]");
         kupToast(t);
       },
       her = (s, f) => el.querySelectorAll(s).forEach((b) => (b.onclick = () => f(b)));
     her("[data-open]", (b) => go("mac-" + b.dataset.open));
-    her("[data-yi]", (b) => ((YAP.i = +b.dataset.yi), ciz(`[data-yi="${YAP.i}"]`)));
     her("[data-ysb]", (b) => {
       const id = b.dataset.ysb,
         var_ = S.some((s) => s.m.id == id);
       YAP.sb = var_ ? YAP.sb.filter((s) => s.id != id) : [...YAP.sb, { id, k: b.dataset.k }];
       if (K) tut(K);
       ciz(`[data-ysb="${CSS.escape(id)}"]`);
-      kupToast(var_ ? "Maç artık sabit değil" : "Maç sabitlendi, bütün kuponlarda kalır");
+      kupToast(var_ ? "Maç artık sabit değil" : "Maç sabitlendi, kuponda kalır");
     });
     el.querySelectorAll("[data-ybs]").forEach((s) => (s.onchange = () => {
       YAP.sb = YAP.sb.map((x) => (x.id == s.dataset.ybs ? { id: x.id, k: s.value } : x));

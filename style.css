@@ -4502,12 +4502,9 @@ html .ysp .ysa label:last-child { grid-column: auto; }
 .yor input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
 .yor:has(input:focus-visible)::after { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--acf); }
 .yol { display: flex; justify-content: space-between; margin: -4px 0 12px; font-size: 12.5px; color: var(--mut); }
-.yko { display: flex; align-items: baseline; gap: 6px; margin: 10px 0 2px; font-size: 14px; color: var(--mut); }
+.yko { display: flex; align-items: baseline; gap: 6px; margin: 0; padding-top: 8px; border-top: 1px solid var(--line2); font-size: 14px; color: var(--mut); }
 .yko b { font-size: 18px; color: var(--ink); }
 .yko span { margin-left: auto; }
-.yks { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--line2); border-radius: 10px; margin-bottom: 4px; }
-.yks button { min-height: 38px; border: 0; border-radius: 9px; background: none; color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
-.yks button[aria-pressed="true"] { background: var(--acf); color: var(--acx); }
 .ykm2 { list-style: none; margin: 0; padding: 0; }
 .ykm2 li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 10px 0; border-top: 1px solid var(--line); }
 .ykm2 li:first-child { border-top: 0; }
