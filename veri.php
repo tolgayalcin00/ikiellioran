@@ -159,20 +159,50 @@ function veri_kur() {
     if (B.idd[m.id]) { IDD[m.id] = B.idd[m.id]; IDDS[m.id] = "iddaa"; if (B.idi && B.idi[m.id]) IDI[m.id] = B.idi[m.id]; }
     if (B.kr && B.kr[m.id]) KRT[m.id] = B.kr[m.id];
   });
-  /* Mackolik skorları: aynı gün, iki takım adı (ya da aynı saat + bir takım) tutan maça yazılır */
+  /* Mackolik skorları (1 Ocak'ta sıkılaştırıldı): eskiden "City", "United" gibi ortak bir kelime ya da aynı saat yetiyordu,
+     Norwich City - Lincoln City maçına York City - Salford City skoru yazılabiliyordu. Artık her satır tek maça, her maç tek satıra
+     en iyi puanla eşlenir; emin olunamazsa skor yazılmaz, ESPN'den gelen kalır. */
+  var ORT = ["real", "city", "united", "sporting", "athletic", "atletico", "union", "olympique", "manchester", "red", "saint", "san", "town", "rovers", "racing", "deportivo", "dynamo", "dinamo", "stade", "sport", "spor", "county", "wanderers", "albion", "wednesday", "athletico", "rangers"];
+  var KIS = { man: "manchester", utd: "united", wed: "wednesday", atl: "atletico", ath: "athletic" };
+  var TC = {};
+  var tks = function (s) { return Object.prototype.hasOwnProperty.call(TC, s) ? TC[s] : (TC[s] = nrm(s).map(function (w) { return KIS[w] || w; })); };
+  /* 3 aynı ad, 2+ ayırt edici kelime tutuyor, 0,5 yalnızca ortak kelime, 0 hiç; iki adda da artan kelime varsa puan düşer */
+  var yan = function (x, y) {
+    var p = tks(x), q = tks(y), oz = 0, ort = 0, kul = [];
+    if (x == y || (p.length && p.slice().sort().join(" ") == q.slice().sort().join(" "))) return 3;
+    p.forEach(function (w) {
+      var i = q.findIndex(function (v, j) { return !kul[j] && tok(w, v); });
+      if (i < 0) return;
+      kul[i] = 1;
+      if (ORT.indexOf(w) < 0 && ORT.indexOf(q[i]) < 0) oz++; else ort++;
+    });
+    var n = oz + ort, ek = p.length > n && q.length > n;
+    return oz ? 2 + Math.min(0.6, 0.3 * (n - 1)) - (ek ? 0.6 : 0) : ort ? (ek ? 0.2 : 0.5) : 0;
+  };
+  var GM = {}, AD = [];
+  M.forEach(function (s) { (GM[s.g] = GM[s.g] || []).push(s); });
   (B.mk || []).forEach(function (r) {
     if (r.st == "pre") return;
-    var d = M.find(function (s) { return s.g == r.d && same(s.h, r.h) && same(s.a, r.a); }) ||
-      M.find(function (s) { return s.g == r.d && s.t == r.t && (same(s.h, r.h) || same(s.a, r.a)); });
-    if (!d) return;
+    (GM[r.d] || []).forEach(function (s) {
+      var h = yan(s.h, r.h), a = yan(s.a, r.a), t = s.t == r.t;
+      /* iki takım da tutuyor; ya da saat aynı ve bir takımın adı aynı (öbürünün Türkçe adı farklı olabilir: Kızılyıldız / Red Star) */
+      if ((h >= 1.4 && a >= 1.4 && h + a >= 3.4) || (t && Math.max(h, a) >= 3)) AD.push([h + a + (t ? 0.5 : 0), s, r]);
+    });
+  });
+  AD.sort(function (x, y) { return y[0] - x[0]; });
+  var KM = new Set(), KR = new Set();
+  AD.forEach(function (e) {
+    var d = e[1], r = e[2];
+    if (KM.has(d) || KR.has(r)) return;
+    KM.add(d); KR.add(r);
     var cur = LIVE[d.id];
-    if (cur && cur.st == "post" && r.st != "post") return;
+    if (cur && cur.st == "post") return;
     var o = { s: r.s, st: r.st, src: "mk" };
     if (r.ht) o.ht = r.ht;
     if (r.min) o.min = r.min;
     if (cur && cur.ev) o.ev = cur.ev;
     if (cur && cur.c) o.c = cur.c;
-    if (!cur || cur.st != "post" || cur.src == "mk") LIVE[d.id] = o;
+    LIVE[d.id] = o;
   });
   /* iddaa oranı olmayan maçlar: bültenle aynı gün + iki takım adı (önce aynı saat), yoksa aynı gün ve saat + bir takım */
   if (B.ie && B.ie.length && typeof IDD != "undefined") {
