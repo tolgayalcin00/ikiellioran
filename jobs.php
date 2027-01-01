@@ -1246,8 +1246,23 @@ function job_lineups() {
 }
 
 /* ================= Sakat ve cezalılar (API-Football) ================= */
-const APIF_LG = ['tur' => 203, 'eng' => 39, 'esp' => 140, 'ita' => 135, 'ger' => 78, 'fra' => 61, 'por' => 94, 'den' => 119, 'usa' => 253, 'nor' => 103, 'tur2' => 204, 'den2' => 120, 'nor2' => 104,
+/* Günlük istek lige göre değil güne göre yapılır: buraya lig eklemek istek sayısını artırmaz (1 Ocak). */
+const APIF_LG = ['tur' => 203, 'eng' => 39, 'esp' => 140, 'ita' => 135, 'ger' => 78, 'fra' => 61, 'por' => 94, 'den' => 119, 'usa' => 253, 'nor' => 103,
+  'ned' => 88, 'bel' => 144, 'sco' => 179, 'aut' => 218, 'gre' => 197, 'rus' => 235, 'eng3' => 41, 'ksa' => 307, 'aus' => 188, 'mex' => 262, 'arg' => 128, 'bra' => 71, 'swe' => 113, 'jpn' => 98, 'chn' => 169,
+  'tur2' => 204, 'eng2' => 40, 'esp2' => 141, 'ita2' => 136, 'ger2' => 79, 'fra2' => 62, 'ned2' => 89, 'sco2' => 180, 'eng32' => 42, 'por2' => 95, 'den2' => 120, 'nor2' => 104,
   'ucl' => 2, 'uel' => 3, 'uecl' => 848, 'fa' => 45, 'efl' => 48, 'cdr' => 143, 'cit' => 137, 'dfb' => 81, 'cdf' => 66, 'tpt' => 96, 'tk' => 206];
+/* API-Football'un eksiklik nedeni: [durum, Türkçe neden]. Sakatlık olmayan nedenler "Kadroda yok" yazılır (1 Ocak). */
+const APIF_NED = ['knee injury' => 'Diz sakatlığı', 'ankle injury' => 'Ayak bileği sakatlığı', 'hamstring injury' => 'Arka adale sakatlığı', 'muscle injury' => 'Kas sakatlığı', 'thigh injury' => 'Uyluk sakatlığı', 'calf injury' => 'Baldır sakatlığı', 'groin injury' => 'Kasık sakatlığı', 'foot injury' => 'Ayak sakatlığı', 'back injury' => 'Sırt sakatlığı', 'shoulder injury' => 'Omuz sakatlığı', 'head injury' => 'Kafa sakatlığı', 'hip injury' => 'Kalça sakatlığı', 'leg injury' => 'Bacak sakatlığı', 'heel injury' => 'Topuk sakatlığı', 'rib injury' => 'Kaburga sakatlığı', 'toe injury' => 'Ayak parmağı sakatlığı', 'arm injury' => 'Kol sakatlığı', 'hand injury' => 'El sakatlığı', 'wrist injury' => 'El bileği sakatlığı', 'finger injury' => 'Parmak sakatlığı', 'elbow injury' => 'Dirsek sakatlığı', 'neck injury' => 'Boyun sakatlığı', 'eye injury' => 'Göz sakatlığı', 'facial injury' => 'Yüz sakatlığı', 'face injury' => 'Yüz sakatlığı', 'nose injury' => 'Burun sakatlığı', 'jaw injury' => 'Çene sakatlığı', 'chest injury' => 'Göğüs sakatlığı', 'shin injury' => 'Kaval kemiği sakatlığı', 'quad injury' => 'Ön adale sakatlığı', 'quadriceps injury' => 'Ön adale sakatlığı', 'adductor injury' => 'Kasık sakatlığı', 'abdominal injury' => 'Karın sakatlığı', 'pelvis injury' => 'Leğen kemiği sakatlığı', 'pelvic injury' => 'Leğen kemiği sakatlığı', 'ligament injury' => 'Bağ sakatlığı', 'tendon injury' => 'Tendon sakatlığı', 'achilles tendon injury' => 'Aşil tendonu sakatlığı', 'achilles injury' => 'Aşil tendonu sakatlığı', 'meniscus injury' => 'Menisküs sakatlığı', 'knock' => 'Darbe', 'concussion' => 'Beyin sarsıntısı', 'broken leg' => 'Bacak kırığı', 'broken fibula' => 'Kaval kemiği kırığı', 'broken foot' => 'Ayak kırığı', 'broken nose' => 'Burun kırığı', 'broken arm' => 'Kol kırığı', 'broken toe' => 'Ayak parmağı kırığı', 'broken ankle' => 'Ayak bileği kırığı', 'fracture' => 'Kırık', 'surgery' => 'Ameliyat', 'injury' => 'Sakatlık', 'illness' => 'Hastalık', 'health problems' => 'Sağlık sorunu', 'heart problems' => 'Kalp rahatsızlığı', 'virus' => 'Hastalık', 'coronavirus' => 'Hastalık',
+  'suspended' => 'Cezalı', 'red card' => 'Kırmızı kart cezası', 'yellow cards' => 'Sarı kart cezası'];
+const APIF_YOK = ['personal reasons' => 'Özel nedenler', 'inactive' => 'Kadro dışı', "coach's decision" => 'Teknik karar', 'lacking match fitness' => 'Maç formunda değil', 'rest' => 'Dinlendiriliyor', 'rested' => 'Dinlendiriliyor', 'international duty' => 'Milli takımda', 'national selection' => 'Milli takımda', 'loan agreement' => 'Kiralık sözleşmesi', 'transfer' => 'Transfer', 'transfer negotiations' => 'Transfer görüşmesi', 'not in squad' => 'Kadro dışı', 'unknown' => 'Neden bildirilmedi', '' => 'Neden bildirilmedi'];
+function apif_neden($type, $reason) {
+  $r = mb_strtolower(trim(str_replace('’', "'", (string)$reason)));
+  $b = preg_replace('/ - (acl|mcl|lcl|pcl)$/', '', $r); /* "Knee Injury - ACL" */
+  if (isset(APIF_YOK[$b])) { $st = 'Kadroda yok'; $tx = APIF_YOK[$b]; }
+  elseif (preg_match('/suspen|\bcards?\b|\bban\b/', $b)) { $st = 'Cezalı'; $tx = APIF_NED[$b] ?? 'Cezalı'; }
+  else { $st = 'Sakat'; $tx = APIF_NED[$b] ?? 'Sakatlık'; if ($b !== $r) $tx .= ' (' . (substr($r, -3) === 'acl' ? 'ön çapraz bağ' : (substr($r, -3) === 'pcl' ? 'arka çapraz bağ' : 'yan bağ')) . ')'; }
+  return [$type === 'Questionable' ? 'Şüpheli' : $st, $tx];
+}
 function apif($path) {
   static $last = 0;
   $w = (defined('IKO_MOCK') ? 0 : 7) - (microtime(true) - $last); if ($last && $w > 0) usleep((int)($w * 1e6)); /* dakikada ~8-9 istek: ücretsiz plan sınırının altında */
@@ -1286,11 +1301,10 @@ function job_injuries() {
   }
   /* eksikler: bugün ve sonraki 4 gün, gün başına tek istek */
   $lgIds = array_flip(APIF_LG);
-  $s = db()->prepare("SELECT g.id,g.ts,g.home,g.away,th.raw hr,ta.raw ar FROM games g LEFT JOIN teams th ON th.tid=CONCAT(LEFT(g.hid,1),':',SUBSTRING(g.hid,2)) LEFT JOIN teams ta ON ta.tid=CONCAT(LEFT(g.aid,1),':',SUBSTRING(g.aid,2)) WHERE g.ts BETWEEN ? AND ? AND g.st='pre'");
+  $s = db()->prepare("SELECT g.id,g.lg,g.ts,g.home,g.away,th.raw hr,ta.raw ar FROM games g LEFT JOIN teams th ON th.tid=CONCAT(LEFT(g.hid,1),':',SUBSTRING(g.hid,2)) LEFT JOIN teams ta ON ta.tid=CONCAT(LEFT(g.aid,1),':',SUBSTRING(g.aid,2)) WHERE g.ts BETWEEN ? AND ? AND g.st='pre'");
   $s->execute([$now, strtotime(addday(today(), 4) . ' 23:59:59')]);
   $G = $s->fetchAll();
   $q = db()->prepare('INSERT INTO absences(id,j,upd) VALUES(?,?,?) ON DUPLICATE KEY UPDATE j=VALUES(j),upd=VALUES(upd)');
-  $tr = function ($t) { return strtr($t, ['Knee Injury' => 'Diz sakatlığı', 'Ankle Injury' => 'Ayak bileği', 'Hamstring Injury' => 'Arka adale', 'Muscle Injury' => 'Kas sakatlığı', 'Thigh Injury' => 'Uyluk', 'Calf Injury' => 'Baldır', 'Groin Injury' => 'Kasık', 'Foot Injury' => 'Ayak', 'Back Injury' => 'Sırt', 'Shoulder Injury' => 'Omuz', 'Head Injury' => 'Kafa', 'Illness' => 'Hastalık', 'Suspended' => 'Cezalı', 'Red Card' => 'Kırmızı kart cezası', 'Yellow Cards' => 'Sarı kart cezası', 'Injury' => 'Sakatlık', 'Lacking Match Fitness' => 'Maç formunda değil', 'Coach\'s decision' => 'Teknik karar', 'Unknown' => 'Bilinmiyor']); };
   $hit = 0; $rows = 0;
   for ($d = 0; $d <= 4; $d++) {
     [$r, $e] = apif('/injuries?date=' . addday(today(), $d));
@@ -1303,14 +1317,14 @@ function job_injuries() {
     foreach ($byFix as $items) {
       $ts = (int)($items[0]['fixture']['timestamp'] ?? 0);
       $teams = array_values(array_unique(array_map(function ($x) { return $x['team']['name']; }, $items)));
-      $best = null; $bs = 0;
+      $lk = $lgIds[$items[0]['league']['id']]; $best = null; $bs = 0;
       foreach ($G as $g) {
-        if (abs($g['ts'] - $ts) > 3 * 3600) continue;
+        if ($g['lg'] !== $lk || abs($g['ts'] - $ts) > 3 * 3600) continue; /* aynı lig: alt liglerdeki çok sayıda City/United karışmasın */
         $sc = 0;
         foreach ($teams as $tn) $sc = max($sc, max(iddaa_side($tn, $g['home']), $g['hr'] ? iddaa_side($tn, $g['hr']) : 0) + 0.001, max(iddaa_side($tn, $g['away']), $g['ar'] ? iddaa_side($tn, $g['ar']) : 0));
         if ($sc > $bs) { $bs = $sc; $best = $g; }
       }
-      if (!$best || $bs < 1) continue;
+      if (!$best || $bs < 1.5) continue; /* yalnızca ortak kelime (City, Town) tutuyorsa yazma */
       $A = ['h' => [], 'a' => []];
       foreach ($items as $it) {
         $tn = $it['team']['name'];
@@ -1319,9 +1333,8 @@ function job_injuries() {
         if (!$sh && !$sa) continue;
         $side = $sh >= $sa ? 'h' : 'a';
         $P = $it['player']; $T = $top[$P['id'] ?? 0] ?? null;
-        $reason = $P['reason'] ?? '';
-        $status = ($P['type'] ?? '') === 'Questionable' ? 'Şüpheli' : (preg_match('/Suspend|Card/i', $reason) ? 'Cezalı' : 'Sakat');
-        $A[$side][] = [$P['name'] ?? '?', $T['p'] ?? '', $status, $T['g'] ?? 0, $T['a'] ?? 0, $T ? $T['m'] : '', $tr($reason)];
+        [$status, $neden] = apif_neden($P['type'] ?? '', $P['reason'] ?? '');
+        $A[$side][] = [$P['name'] ?? '?', $T['p'] ?? '', $status, $T['g'] ?? 0, $T['a'] ?? 0, $T ? $T['m'] : '', $neden];
       }
       if ($A['h'] || $A['a']) { $q->execute([$best['id'], json_encode($A, JSON_UNESCAPED_UNICODE), $now]); $hit++; }
     }
