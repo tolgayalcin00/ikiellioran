@@ -68,8 +68,8 @@ function run_due($force = '') {
     meta('t_hist', $now); $out[] = job_hist($force === 'hist' ? 30 : 6); lock_free('hist'); if (meta('hist7_done') === '1') $reb = true;
   }
   /* sakat ve cezalılar (API-Football anahtarı varsa): 6 saatte bir */
-  if (defined('APIF_KEY') && APIF_KEY && ($force === 'injuries' || $now - (int)meta('t_inj') >= 6 * 3600) && lock_get('inj', 600)) {
-    meta('t_inj', $now); $out[] = job_injuries(); lock_free('inj'); $reb = true;
+  if (defined('APIF_KEY') && APIF_KEY && ($force === 'injuries' || $now - (int)meta('t_inj') >= ((int)meta('t_inj_ok') >= (int)meta('t_inj') ? 6 : 2) * 3600) && lock_get('inj', 600)) { /* yarıda kalan tur 2 saat sonra yeniden denenir */
+    meta('t_inj', $now); try { $out[] = job_injuries(); } catch (Throwable $e) { meta('apif_err', 'site hatası: ' . $e->getMessage()); logm('injuries: hata ' . $e->getMessage()); } lock_free('inj'); $reb = true;
   }
   if ($reb) build_base(); elseif ($lu) base_lineups();
   if ($reb || $lu) veri_kur();
@@ -1282,33 +1282,18 @@ function apif($path) {
 function job_injuries() {
   @set_time_limit(600);
   $now = time(); $season = (int)date('Y', season_start()); $err = [];
-  /* golcüler (günde bir): eksik oyuncunun gol/asist/maç bilgisi için */
   $top = json_decode(meta('apif_top') ?: '{}', true) ?: [];
-  if (meta('apif_top_day') !== today()) {
-    $top = [];
-    foreach (['tur', 'eng', 'esp', 'ita', 'ger', 'fra', 'por', 'den'] as $k) {
-      foreach (['topscorers', 'topassists'] as $ep) {
-        [$r, $e] = apif('/players/' . $ep . '?league=' . APIF_LG[$k] . '&season=' . $season);
-        if ($e) { $err[$e] = 1; continue; }
-        foreach ($r as $p) {
-          $pid = $p['player']['id'] ?? null; $st = $p['statistics'][0] ?? []; if (!$pid) continue;
-          $pos = $st['games']['position'] ?? '';
-          $top[$pid] = ['g' => (int)($st['goals']['total'] ?? 0), 'a' => (int)($st['goals']['assists'] ?? 0), 'm' => (int)($st['games']['appearences'] ?? 0), 'p' => ['Goalkeeper' => 'G', 'Defender' => 'D', 'Midfielder' => 'M', 'Attacker' => 'F'][$pos] ?? ''];
-        }
-      }
-    }
-    if ($top) { meta('apif_top', json_encode($top)); meta('apif_top_day', today()); }
-  }
   /* eksikler: bugün ve sonraki 4 gün, gün başına tek istek */
   $lgIds = array_flip(APIF_LG);
   $s = db()->prepare("SELECT g.id,g.lg,g.ts,g.home,g.away,th.raw hr,ta.raw ar FROM games g LEFT JOIN teams th ON th.tid=CONCAT(LEFT(g.hid,1),':',SUBSTRING(g.hid,2)) LEFT JOIN teams ta ON ta.tid=CONCAT(LEFT(g.aid,1),':',SUBSTRING(g.aid,2)) WHERE g.ts BETWEEN ? AND ? AND g.st='pre'");
   $s->execute([$now, strtotime(addday(today(), 4) . ' 23:59:59')]);
   $G = $s->fetchAll();
   $q = db()->prepare('INSERT INTO absences(id,j,upd) VALUES(?,?,?) ON DUPLICATE KEY UPDATE j=VALUES(j),upd=VALUES(upd)');
-  $hit = 0; $rows = 0;
+  $hit = 0; $rows = 0; $okd = 0;
   for ($d = 0; $d <= 4; $d++) {
     [$r, $e] = apif('/injuries?date=' . addday(today(), $d));
-    if ($e) { $err[$e] = 1; continue; }
+    if ($e) { $err[$e] = 1; if (stripos($e, 'access to this date') !== false) break; continue; } /* paket bu günü kapatıyorsa sonrakileri sorma */
+    $okd++;
     $byFix = [];
     foreach ($r as $it) {
       if (!isset($lgIds[$it['league']['id'] ?? 0])) continue;
@@ -1339,6 +1324,24 @@ function job_injuries() {
       if ($A['h'] || $A['a']) { $q->execute([$best['id'], json_encode($A, JSON_UNESCAPED_UNICODE), $now]); $hit++; }
     }
   }
+  if ($okd) meta('t_inj_ok', time());
+  /* golcüler (günde bir): eksik oyuncunun gol/asist/maç bilgisi için. Eksikler yazıldıktan sonra okunur, sonraki turda kullanılır.
+     Paket bu sezonu kapatıyorsa ilk yanıtta bırakılır, ertesi gün yeniden denenir (2 Ocak). */
+  if (meta('apif_top_day') !== today()) {
+    $top = [];
+    foreach (['tur', 'eng', 'esp', 'ita', 'ger', 'fra', 'por', 'den'] as $k) {
+      foreach (['topscorers', 'topassists'] as $ep) {
+        [$r, $e] = apif('/players/' . $ep . '?league=' . APIF_LG[$k] . '&season=' . $season);
+        if ($e) { $err[$e] = 1; if (stripos($e, 'access to this season') !== false) { meta('apif_top_day', today()); meta('apif_top_err', $e); break 2; } continue; }
+        foreach ($r as $p) {
+          $pid = $p['player']['id'] ?? null; $st = $p['statistics'][0] ?? []; if (!$pid) continue;
+          $pos = $st['games']['position'] ?? '';
+          $top[$pid] = ['g' => (int)($st['goals']['total'] ?? 0), 'a' => (int)($st['goals']['assists'] ?? 0), 'm' => (int)($st['games']['appearences'] ?? 0), 'p' => ['Goalkeeper' => 'G', 'Defender' => 'D', 'Midfielder' => 'M', 'Attacker' => 'F'][$pos] ?? ''];
+        }
+      }
+    }
+    if ($top) { meta('apif_top', json_encode($top)); meta('apif_top_day', today()); meta('apif_top_err', ''); }
+  } elseif ($e = (string)meta('apif_top_err')) $err[$e] = 1;
   meta('apif_err', $err ? implode(' | ', array_keys($err)) : '');
   $m = "injuries: $hit maça eksik listesi ($rows kayıt)" . ($err ? ' · API-Football hatası: ' . implode(' | ', array_keys($err)) : '');
   logm($m);

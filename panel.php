@@ -64,7 +64,7 @@ function panel_jobs() {
     ['Geçmiş raporu', $D('gecmis_day'), 1440, 'günde bir'],
     ['xG verisi', $D('xg_day'), 1440, 'günde bir'],
   ];
-  if (defined('APIF_KEY') && APIF_KEY) $J[] = ['Sakat ve cezalılar', $T('t_inj'), 360, (string)meta('apif_err')];
+  if (defined('APIF_KEY') && APIF_KEY) $J[] = ['Sakat ve cezalılar', $T('t_inj_ok'), 360, (string)meta('apif_err')];
   else $J[] = ['Sakat ve cezalılar', 0, 0, 'API-Football anahtarı girilmemiş'];
   $ab = 0; try { $ab = (int)db()->query('SELECT COUNT(*) FROM abone a JOIN sessions s ON s.token=a.tok')->fetchColumn(); } catch (Throwable $e) { }
   $J[] = ['Kupon sonucu bildirimi', $T('t_bil'), 0, $ab . ' cihazda açık'];
