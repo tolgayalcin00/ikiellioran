@@ -1995,6 +1995,9 @@ ${(() => {
   };
   const favBtn = (id) =>
     `<button class="fav${isFav(id) ? " on" : ""}" type="button" data-fav="${id}" aria-pressed="${isFav(id)}" aria-label="${isFav(id) ? "Favorilerden çıkar" : "Favorilere ekle"}">${STAR}</button>`;
+  /* 2 Ocak: maç sayfasında paylaş düğmesi (yıldızın solunda) */
+  const shrBtn = (id) =>
+    `<button class="fav shr" type="button" data-shr="${esc(id)}" aria-label="Maçı paylaş"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14.5V3.5M8 7.2l4-3.9 4 3.9M7.5 10.5H5.5v9.5h13v-9.5h-2"/></svg></button>`;
   const trn = (t) =>
     (t || "")
       .toLocaleLowerCase("tr")
@@ -3661,7 +3664,7 @@ ${
                       : emptyPane("Aralarındaki maçlar", F[m.id] ? "Bu iki takım bu sezon ve geçen sezon programın kapsadığı turnuvalarda karşılaşmadı." : "Bu maç için aralarındaki maç verisi yok.")
                     : "";
     const paneX = pane && pane.replace(/<[^>]+>/g, "").trim() ? pane : emptyPane({ ozel: "Özel durumlar", dakika: "Dakika · Canlı", puan: "Puan durumu", analiz: "Analiz" }[tab] || "Bilgi", tab == "ozel" ? "Bu maç için öne çıkan bir seri, rekor ya da özel durum yok." : tab == "dakika" ? "Bu maç için gol dakikası dağılımı verisi yok; maç başlayınca canlı olaylar burada görünür." : "Bu bölüm için veri yok.");
-    app.innerHTML = `<div class="w"><section class="mh" style="--t1:${tcol(m.h, 0)[0]}22;--t2:${tcol(m.a, 1)[0]}22"><button class="back" id="bk">← Geri</button>${custom ? "" : favBtn(m.id)}<div class="c">${esc(m.c)}</div><div class="vs"><div class="club" style="--k1:${tcol(m.h, 0)[0]};--k2:${tcol(m.h, 0)[1]};--kt:${txt(tcol(m.h, 0)[0])}">${clg(m.h)}<b>${esc(m.h)}</b></div>${(() => {
+    app.innerHTML = `<div class="w"><section class="mh" style="--t1:${tcol(m.h, 0)[0]}22;--t2:${tcol(m.a, 1)[0]}22"><button class="back" id="bk">← Geri</button>${custom ? "" : shrBtn(m.id) + favBtn(m.id)}<div class="c">${esc(m.c)}</div><div class="vs"><div class="club" style="--k1:${tcol(m.h, 0)[0]};--k2:${tcol(m.h, 0)[1]};--kt:${txt(tcol(m.h, 0)[0])}">${clg(m.h)}<b>${esc(m.h)}</b></div>${(() => {
       const st = stOf(m);
       return st && st.s && st.st != "pre"
         ? `<div class="kscore"><b class="num">${st.s[0]} - ${st.s[1]}</b><span class="lsc${st.st == "in" ? " on" : ""}">${st.st == "in" ? "<i></i>" + esc(st.min || "canlı") : "MS"}${st.ht ? ` · İY ${st.ht[0]}-${st.ht[1]}` : ""}</span>${st.n9 ? `<small class="k90">Uzatma · 90 dk ${st.n9[0]}-${st.n9[1]}</small>` : ""}</div>`
@@ -4534,6 +4537,33 @@ ${custom ? `<form class="fm" id="cf"><label>Ev sahibi<input id="c_h" value="${es
     clearTimeout(e._t);
     e._t = setTimeout(() => e.classList.remove("on"), ms || 1800);
   }
+  /* maçı paylaş: telefonda paylaşım menüsü açılır, yoksa bağlantı kopyalanır */
+  async function macPaylas(id) {
+    const m = macBul(id);
+    if (!m) return;
+    const st = stOf(m),
+      son = st && st.s && st.st == "post",
+      ad = son ? `${m.h} ${st.s[0]}-${st.s[1]} ${m.a}` : `${m.h} – ${m.a}`,
+      text = `${ad}\n${comp(m)} · ${dayShort(m.g || DAY.today)}${m.t && !son ? " " + m.t : ""}`,
+      url = location.origin + location.pathname + "#mac-" + encodeURIComponent(m.id);
+    if (navigator.share) {
+      try {
+        return await navigator.share({ title: ad, text, url });
+      } catch (e) {
+        if (e && e.name == "AbortError") return; /* kullanıcı vazgeçti */
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(text + "\n" + url);
+      kupToast("Maç bağlantısı kopyalandı.");
+    } catch (e) {
+      prompt("Maçın bağlantısı:", url);
+    }
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-shr]");
+    if (b) macPaylas(b.dataset.shr);
+  });
   function kupToggle(key) {
     const i0 = key.indexOf("~"),
       id = key.slice(0, i0),

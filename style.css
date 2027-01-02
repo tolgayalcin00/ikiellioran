@@ -4597,3 +4597,9 @@ html .pick .opt .sgt { flex: none; margin-left: 6px; padding: 2px 7px; border-ra
 .krs .stt td small { margin-right: 0; font-weight: 400; font-size: 12px; color: var(--mut); }
 
 .kscore .k90{display:block;margin-top:4px;font-size:11px;line-height:1.35;opacity:.75}
+
+/* maç sayfasında paylaş düğmesi, yıldızın solunda (2 Ocak) */
+html .mh .fav, html .mh:has(.evs) .fav { top: -1px; right: 3px; transform: none; }
+html .mh .fav.shr, html .mh:has(.evs) .fav.shr { right: 37px; }
+html .mh .fav.shr svg { stroke-linecap: round; }
+@media (max-width: 385px) { html .mh .c { padding-right: 70px; } }
